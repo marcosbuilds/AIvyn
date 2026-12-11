@@ -25,4 +25,4 @@ Nunca copie valores reais para issues, PRs, README, frontend ou arquivos de depl
 
 ## Deploy
 
-O frontend é estático e pode ser publicado no Netlify/Cloudflare a partir de `frontend/`. O backend é extraído na raiz do ACLClouds e iniciado com `python main.py`. Antes de promover, rode o CI, gere um artefato limpo e valide o health check e as rotas públicas. O agente Windows é distribuído separadamente.
+O frontend é estático e é publicado no Worker/Pages da Cloudflare a partir de `frontend/`. O backend é extraído na raiz do ACLClouds e iniciado com `python main.py`. Antes de promover, rode o CI, gere um artefato limpo e valide o health check e as rotas públicas. O agente Windows é distribuído separadamente.

@@ -2,7 +2,7 @@
 
 AI that helps you Visualize Your Mind.
 
-aivyn aproxima celular e PC por uma ponte segura. O celular solicita a conexão; o PC decide se aprova ou não. O backend roda no ACLClouds e o frontend estático roda no Netlify.
+aivyn aproxima celular e PC por uma ponte segura. O celular solicita a conexão; o PC decide se aprova ou não. O backend roda no ACLClouds e o frontend estático é publicado no Worker/Pages da Cloudflare\.
 
 ## Estrutura
 

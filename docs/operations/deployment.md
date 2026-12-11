@@ -23,9 +23,9 @@ de Host na origem.
 - Backup e restore documentados.
 - CDN e cache sem expor respostas privadas.
 
-## Netlify
+## Frontend na Cloudflare
 
-Pode continuar sendo avaliado para frontend estático/PWA. Não colocar credenciais, tokens ou lógica privilegiada no frontend.
+O frontend estático/PWA deste projeto é publicado no Worker/Pages da Cloudflare. Não colocar credenciais, tokens ou lógica privilegiada no frontend.
 
 ## Backend
 
