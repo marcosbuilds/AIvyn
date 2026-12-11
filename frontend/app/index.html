@@ -7,7 +7,7 @@
     <meta name="description" content="Entre com sua conta @itsaivyn.com." />
     <link rel="icon" type="image/webp" href="/assets/aivyn-ai-icon-256.webp" />
     <link rel="manifest" href="/manifest.webmanifest" />
-    <link rel="stylesheet" href="/app/app.css" />
+    <link rel="stylesheet" href="/app/app.css?v=20261211-turnstile1" />
     <link rel="stylesheet" href="/mascot.css" />
     <title>Entrar · AIvyn</title>
   </head>
@@ -40,12 +40,12 @@
               </div>
 
               <div class="login-step" id="login-step-confirm" data-login-step="confirm" hidden>
-                <div class="panel-heading"><div><span class="eyebrow">CONFIRMAÇÃO</span><h2>Confirme que é você</h2></div><span class="panel-count">2 / 3</span></div>
+                <div class="panel-heading"><div><span class="eyebrow">CONFIRMAÇÃO</span><h2 id="confirm-title" tabindex="-1">Confirme que é você</h2></div><span class="panel-count">2 / 3</span></div>
                 <p class="step-copy">A AIvyn quer confirmar antes de proteger sua conta. <a class="helper-link" href="/help/#login">Saiba mais</a></p>
                 <div class="account-preview"><span class="account-avatar" id="confirm-avatar">A</span><span><strong id="confirm-name">Sua conta AIvyn</strong><small id="confirm-email">—</small></span></div>
-                <label class="check-row" for="confirm-check"><input id="confirm-check" type="checkbox" /><span>Não sou um robô</span></label>
+                <div class="turnstile-wrap"><div id="login-turnstile" class="turnstile-widget" hidden></div><p class="turnstile-status" id="turnstile-status" role="status" aria-live="polite">Conclua a verificação para continuar.</p><button class="turnstile-retry" id="turnstile-retry" type="button" hidden>Tentar novamente</button></div>
                 <div id="confirm-error" class="form-error" role="alert"></div>
-                <div class="login-actions"><button class="button button-quiet" id="confirm-back" type="button">Voltar</button><button class="button button-primary" id="confirm-next" type="button">Avançar</button></div>
+                <div class="login-actions"><button class="button button-quiet" id="confirm-back" type="button">Voltar</button><button class="button button-primary" id="confirm-next" type="button" disabled>Avançar</button></div>
               </div>
 
               <div class="login-step" id="login-step-password" data-login-step="password" hidden>

@@ -53,6 +53,19 @@ def init_db() -> None:
             );
             CREATE INDEX IF NOT EXISTS idx_account_sessions_user
                 ON account_sessions(user_id, revoked_at, expires_at);
+            CREATE TABLE IF NOT EXISTS desktop_auth_codes (
+                code_hash TEXT PRIMARY KEY,
+                user_id TEXT NOT NULL,
+                account_session_hash TEXT NOT NULL,
+                return_uri TEXT NOT NULL,
+                state_hash TEXT NOT NULL,
+                issued_at TEXT NOT NULL,
+                expires_at TEXT NOT NULL,
+                consumed_at TEXT,
+                FOREIGN KEY(user_id) REFERENCES users(user_id)
+            );
+            CREATE INDEX IF NOT EXISTS idx_desktop_auth_codes_expiry
+                ON desktop_auth_codes(expires_at, consumed_at);
             CREATE TABLE IF NOT EXISTS audit_events (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 user_id TEXT,
@@ -399,6 +412,127 @@ def issue_account_session(*, user_id: str, user_agent: str | None = None) -> str
             (token_hash, user_id, now.isoformat(), expires_at, user_agent),
         )
     return token
+
+
+def issue_desktop_auth_code(
+    *, user_id: str, account_session_hash: str, return_uri: str, state: str
+) -> tuple[str, str] | None:
+    """Issue a short-lived browser-to-desktop code bound to one web session."""
+    code = secrets.token_urlsafe(48)
+    now = utc_now()
+    expires_at = datetime.fromtimestamp(
+        now.timestamp() + config.DESKTOP_AUTH_CODE_TTL_SECONDS, timezone.utc
+    ).isoformat()
+    code_hash = hashlib.sha256(code.encode("utf-8")).hexdigest()
+    state_hash = hashlib.sha256(state.encode("utf-8")).hexdigest()
+    with _connect() as connection:
+        # Serialize the limit check with the insert so concurrent browser
+        # requests cannot both observe the same pending-count snapshot.
+        connection.execute("BEGIN IMMEDIATE")
+        pending = connection.execute(
+            """
+            SELECT COUNT(*) AS count FROM desktop_auth_codes
+            WHERE account_session_hash = ? AND consumed_at IS NULL AND expires_at > ?
+            """,
+            (account_session_hash, now.isoformat()),
+        ).fetchone()
+        if pending is not None and pending["count"] >= config.DESKTOP_AUTH_MAX_PENDING_CODES:
+            return None
+        connection.execute(
+            """
+            INSERT INTO desktop_auth_codes (
+                code_hash, user_id, account_session_hash, return_uri, state_hash,
+                issued_at, expires_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                code_hash,
+                user_id,
+                account_session_hash,
+                return_uri,
+                state_hash,
+                now.isoformat(),
+                expires_at,
+            ),
+        )
+    return code, expires_at
+
+
+def exchange_desktop_auth_code(
+    *, code: str, return_uri: str, state: str, user_agent: str | None = None
+) -> dict[str, Any] | None:
+    """Consume one desktop code and mint a fresh account session atomically."""
+    if not code or len(code) > 256:
+        return None
+    code_hash = hashlib.sha256(code.encode("utf-8")).hexdigest()
+    state_hash = hashlib.sha256(state.encode("utf-8")).hexdigest()
+    now = utc_now()
+    session_token = secrets.token_urlsafe(48)
+    session_hash = hashlib.sha256(session_token.encode("utf-8")).hexdigest()
+    session_expires_at = datetime.fromtimestamp(
+        now.timestamp() + config.ACCOUNT_SESSION_TTL_SECONDS, timezone.utc
+    ).isoformat()
+
+    with _connect() as connection:
+        connection.execute("BEGIN IMMEDIATE")
+        row = connection.execute(
+            """
+            SELECT desktop_auth_codes.*, account_sessions.revoked_at AS source_revoked_at,
+                   account_sessions.expires_at AS source_expires_at,
+                   users.email, users.display_name, users.profile_json, users.status,
+                   users.created_at
+            FROM desktop_auth_codes
+            JOIN account_sessions
+              ON account_sessions.token_hash = desktop_auth_codes.account_session_hash
+             AND account_sessions.user_id = desktop_auth_codes.user_id
+            JOIN users ON users.user_id = desktop_auth_codes.user_id
+            WHERE desktop_auth_codes.code_hash = ?
+            """,
+            (code_hash,),
+        ).fetchone()
+        if (
+            row is None
+            or row["consumed_at"] is not None
+            or row["return_uri"] != return_uri
+            or row["state_hash"] != state_hash
+            or datetime.fromisoformat(row["expires_at"]) <= now
+            or row["source_revoked_at"] is not None
+            or datetime.fromisoformat(row["source_expires_at"]) <= now
+            or row["status"] != "active"
+        ):
+            connection.rollback()
+            return None
+
+        consumed = connection.execute(
+            """
+            UPDATE desktop_auth_codes SET consumed_at = ?
+            WHERE code_hash = ? AND consumed_at IS NULL
+            """,
+            (now.isoformat(), code_hash),
+        )
+        if consumed.rowcount != 1:
+            connection.rollback()
+            return None
+        connection.execute(
+            """
+            INSERT INTO account_sessions (token_hash, user_id, issued_at, expires_at, user_agent)
+            VALUES (?, ?, ?, ?, ?)
+            """,
+            (session_hash, row["user_id"], now.isoformat(), session_expires_at, user_agent),
+        )
+        connection.commit()
+
+    return {
+        "session_token": session_token,
+        "expires_at": session_expires_at,
+        "user": {
+            "user_id": row["user_id"],
+            "email": row["email"],
+            "display_name": row["display_name"],
+            "profile_json": row["profile_json"],
+            "created_at": row["created_at"],
+        },
+    }
 
 
 def validate_account_session(token: str) -> dict[str, Any] | None:

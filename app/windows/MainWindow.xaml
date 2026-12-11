@@ -14,7 +14,8 @@
         Background="Transparent"
         ResizeMode="CanResize"
         SnapsToDevicePixels="True"
-        SizeChanged="Window_SizeChanged">
+        SizeChanged="Window_SizeChanged"
+        Loaded="Window_Loaded">
   <shell:WindowChrome.WindowChrome>
     <shell:WindowChrome CaptionHeight="38" ResizeBorderThickness="7" CornerRadius="24" GlassFrameThickness="0" UseAeroCaptionButtons="False" />
   </shell:WindowChrome.WindowChrome>

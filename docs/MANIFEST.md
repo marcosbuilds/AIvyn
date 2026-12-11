@@ -4,7 +4,7 @@ Esta lista identifica a árvore documental vigente. Os hashes abaixo são uma
 fotografia local da revisão de 2026-12-11; regenerar quando qualquer documento
 for alterado. O arquivo não inclui o próprio MANIFEST.md.
 
-- architecture/accounts.md — SHA-256 3d3b480a93077a0eca79655b5f6672555ef7a034fe28998ac849763bff0ee543
+- architecture/accounts.md — SHA-256 e2b2766cfaad99d2ccbbc8bc85f93093a87d609a55b0d56f63ecc29cd518ff8f
 - architecture/browser.md — SHA-256 09c34d185e8af32c1e19fe8bcf47fb9f1fcd7be7a35949eb0a93aa632fd3ac0c
 - architecture/current-state.md — SHA-256 74c41a040e0035cbd5d15b255f45b529286231108540ac4430b16fe266a14ea2
 - architecture/devices.md — SHA-256 eb45ce0fd5c4c76e72cdd18d9493ccbce4188544bac55fa99504a923602eac5a
@@ -14,7 +14,7 @@ for alterado. O arquivo não inclui o próprio MANIFEST.md.
 - architecture/memory.md — SHA-256 34322da0f4a403a087999318929a79653c2641e9aff59b7aa11108f85a6bb787
 - architecture/overview.md — SHA-256 b628e8170dcb88efe30d4ea5a8d4cdd4c71ee362e560959f3e3676a0ea7ad67a
 - architecture/specialists.md — SHA-256 def5cb49874ad24100553028b2de3177c42e0c2e928adc24dd19a4a65773223c
-- architecture/windows-app.md — SHA-256 53f8149c1f781b54c4abece2b63b34132c652c62397e046f6be0bfa302906a72
+- architecture/windows-app.md — SHA-256 67342e4cfa660542a298b4124c138a052bef6a176a49143a5ab4643701439454
 - brand/assets/README.md — SHA-256 bf3904310b3f4880bdf879d788955e036b7303deff6ef72ec64942068ac32077
 - brand/identity.md — SHA-256 fb441b2f4bc543aeef13a737897cb301eddfdedaebf4edd910c236ad34890baf
 - brand/logo.md — SHA-256 9e787dd65fcef8049dd488a986851de7b3d6b64e205cdb9542f8d6eccd7ba766
@@ -56,5 +56,5 @@ for alterado. O arquivo não inclui o próprio MANIFEST.md.
 - README.md — SHA-256 9018599f551d4a363358901b5c542a6e15eb316130c909b358b6057a513a735b
 - security/model.md — SHA-256 3ec8b56a382ddddbbc9dac015bd222129ff232aa5a8a86712cade217945242bb
 - security/permissions.md — SHA-256 0f5c5d651cacac8370c1e614e04468f19966c40e11213eac4e8bb40b48a1ddc7
-- security/audit-2026-12-11.md — SHA-256 942da5a899719e9afc02b99e494f625a9aa84905f114548031963db91ca03523
+- security/audit-2026-12-11.md — SHA-256 adb11d86f28b68ad72b23a1b946b94c18a1f2aeecf40df74baf05fb547d92402
 - security/privacy.md — SHA-256 4caa3a269631d7951f69a5a33103b54574ca804b1d3f4cecb9ee45c9397b99ec

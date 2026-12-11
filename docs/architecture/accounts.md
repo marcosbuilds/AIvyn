@@ -29,7 +29,10 @@
 7. O cadastro na plataforma não deve exigir um PC.
 8. O seletor de contas do app pode lembrar contas aivyn neste navegador, mas
    cada sessão continua sendo autenticada e revogável no backend.
-9. Nome e sobrenome são dados de perfil. Gênero não é coletado pelo núcleo.
+9. O login desktop usa um código de callback de uso único, ligado à sessão web,
+   ao `return_uri` loopback e ao `state`; tokens de sessão nunca trafegam na
+   URL. A sessão recebida pelo Windows é protegida pela DPAPI do usuário.
+10. Nome e sobrenome são dados de perfil. Gênero não é coletado pelo núcleo.
    Data de nascimento completa só entra se uma finalidade legal ou de segurança
    for aprovada e explicada.
 

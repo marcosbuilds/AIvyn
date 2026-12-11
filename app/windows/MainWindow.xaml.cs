@@ -12,6 +12,7 @@ public partial class MainWindow : Window
     private readonly AivynAuthClient _authClient = new();
     private readonly BrowserAuthBridge _browserAuth = new();
     private readonly TurnstileBridge _turnstile = new();
+    private readonly WindowsSessionStore _sessionStore = new();
     private string _normalizedEmail = string.Empty;
     private bool _busy;
     private readonly BitmapImage _desktopBackground = new(new Uri("pack://application:,,,/Aivyn.Windows;component/Assets/Backgrounds/aivyn-desktop.png", UriKind.Absolute));
@@ -21,6 +22,26 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         SurfaceBackground.ImageSource = _desktopBackground;
+    }
+
+    private async void Window_Loaded(object sender, RoutedEventArgs e)
+    {
+        var savedSession = _sessionStore.Load();
+        if (savedSession is null) return;
+
+        StartView.Visibility = Visibility.Collapsed;
+        LoginView.Visibility = Visibility.Visible;
+        ShowStatus("Verificando a sessão salva…");
+        var result = await _authClient.ValidateSessionAsync(savedSession.SessionToken);
+        if (result.Account is not null)
+        {
+            ShowStatus($"Olá, {result.Account.DisplayName}. A sessão está protegida neste app.");
+            return;
+        }
+
+        if (result.Error is "A sessão salva expirou." or "A sessão salva não é válida.")
+            _sessionStore.Clear();
+        ShowStatus(result.Error ?? "Não foi possível verificar a sessão salva.", isError: true);
     }
 
     private void Window_SizeChanged(object sender, SizeChangedEventArgs e)
@@ -79,7 +100,17 @@ public partial class MainWindow : Window
             }
             else
             {
-                ShowStatus("Retorno recebido. A sessão do app será concluída pelo serviço.");
+                ShowStatus("Trocando o retorno por uma sessão protegida…");
+                var exchange = await _authClient.ExchangeDesktopCodeAsync(result.Code, result.ReturnUri, result.State);
+                if (exchange.Session is null)
+                {
+                    ShowStatus(exchange.Error ?? "Não foi possível concluir o login.", isError: true);
+                }
+                else
+                {
+                    _sessionStore.Save(exchange.Session);
+                    ShowStatus($"Olá, {exchange.Session.Account.DisplayName}. A conta está conectada neste app.");
+                }
             }
         }
         catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception)
@@ -157,6 +188,8 @@ public partial class MainWindow : Window
                 return;
             }
 
+            _sessionStore.Save(result.Session);
+            PasswordBox.Clear();
             CaptchaStage.Visibility = Visibility.Collapsed;
             ShowStatus($"Olá, {result.Session.Account.DisplayName}. A conta está conectada neste app.");
         }

@@ -24,6 +24,16 @@ PAIRING_TTL_SECONDS = int(os.getenv("ORBIT_PAIRING_TTL_SECONDS", "180"))
 # precisa fazer novo pareamento e aprovação.
 SESSION_TTL_SECONDS = int(os.getenv("ORBIT_SESSION_TTL_SECONDS", "2592000"))
 ACCOUNT_SESSION_TTL_SECONDS = int(os.getenv("AIVYN_ACCOUNT_SESSION_TTL_SECONDS", "2592000"))
+DESKTOP_AUTH_CODE_TTL_SECONDS = int(os.getenv("AIVYN_DESKTOP_AUTH_CODE_TTL_SECONDS", "300"))
+DESKTOP_AUTH_MAX_PENDING_CODES = int(os.getenv("AIVYN_DESKTOP_AUTH_MAX_PENDING_CODES", "4"))
+# Turnstile may only be bypassed when both switches explicitly identify a local
+# development environment. A missing secret is therefore fail-closed elsewhere.
+ENVIRONMENT = os.getenv("AIVYN_ENV", "production").strip().lower()
+ALLOW_INSECURE_TURNSTILE = os.getenv("AIVYN_ALLOW_INSECURE_TURNSTILE", "").strip().lower() in {
+    "1",
+    "true",
+    "yes",
+}
 # Limita tentativas de autenticação por origem observada diretamente pelo
 # servidor. O proxy pode adicionar X-Forwarded-For, mas esse cabeçalho não é
 # usado para a proteção contra brute force.

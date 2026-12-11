@@ -8,7 +8,7 @@ import time
 import uuid
 from datetime import datetime, timedelta, timezone
 from typing import Any
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 
 import httpx
 from fastapi import FastAPI, Header, HTTPException, Request, WebSocket, WebSocketDisconnect
@@ -35,6 +35,8 @@ from .protocol import (
     AgentHello,
     AgentTelemetry,
     DesktopActionRequest,
+    DesktopAuthCodeRequest,
+    DesktopAuthExchangeRequest,
     MobileHello,
     MobileHeartbeat,
     MobilePairingResponse,
@@ -97,10 +99,13 @@ def _public_detail(status_code: int, detail: Any) -> str:
 
 
 async def _verify_turnstile(token: str | None) -> None:
-    """Validate a Turnstile token when the deployment has a secret configured."""
+    """Validate Turnstile, allowing an explicit local-development bypass only."""
     secret = config.TURNSTILE_SECRET_KEY
     if not secret:
-        return
+        if config.ENVIRONMENT == "development" and config.ALLOW_INSECURE_TURNSTILE:
+            logger.warning("turnstile verification bypassed in explicit development mode")
+            return
+        raise HTTPException(status_code=503, detail="A verificação humana não está disponível agora.")
     if not token:
         raise HTTPException(status_code=400, detail="Conclua a verificação antes de continuar.")
 
@@ -201,13 +206,40 @@ def _client_ip(websocket: WebSocket) -> str | None:
 
 
 def _request_ip(request: Request) -> str | None:
-    forwarded = request.headers.get("x-forwarded-for", "").split(",", 1)[0].strip()
-    return forwarded or (request.client.host if request.client else None)
+    """Return the peer address; forwarded headers are never trusted for pairing."""
+    return _direct_request_ip(request)
 
 
 def _direct_request_ip(request: Request) -> str:
     """Return only the peer address; forwarded headers are not trusted here."""
     return request.client.host if request.client and request.client.host else "unknown"
+
+
+def _validate_desktop_return_uri(return_uri: str, state: str) -> str:
+    """Accept only the exact IPv4 loopback callback created by the Windows app."""
+    if not state or len(state) < 16 or len(state) > 128:
+        raise ValueError("invalid desktop callback state")
+    if any(character not in "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_" for character in state):
+        raise ValueError("invalid desktop callback state")
+    try:
+        parsed = urlsplit(return_uri)
+        port = parsed.port
+    except ValueError as exc:
+        raise ValueError("invalid desktop callback URI") from exc
+    query = parse_qs(parsed.query, keep_blank_values=True)
+    if (
+        parsed.scheme != "http"
+        or parsed.hostname != "127.0.0.1"
+        or not port
+        or parsed.username is not None
+        or parsed.password is not None
+        or parsed.fragment
+        or parsed.path != "/auth/callback/"
+        or set(query) != {"state"}
+        or query.get("state") != [state]
+    ):
+        raise ValueError("invalid desktop callback URI")
+    return return_uri
 
 
 def _login_rate_key(request: Request) -> str:
@@ -521,6 +553,64 @@ async def account_login(request: AccountLoginRequest, http_request: Request) -> 
     db.mark_audit_event(user_id=user["user_id"], event="account_login")
     token = db.issue_account_session(user_id=user["user_id"], user_agent=http_request.headers.get("user-agent"))
     return {"status": "ok", "account": _public_account(user), "session_token": token}
+
+
+@app.post("/api/auth/desktop/code")
+async def issue_desktop_auth_code(
+    request: DesktopAuthCodeRequest,
+    http_request: Request,
+    authorization: str | None = Header(default=None),
+) -> dict[str, Any]:
+    session = _account_session_from_header(authorization)
+    if session is None:
+        raise HTTPException(status_code=401, detail="active Aivyn account session required")
+    try:
+        return_uri = _validate_desktop_return_uri(request.return_uri, request.state)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail="retorno do app inválido") from exc
+    issued = db.issue_desktop_auth_code(
+        user_id=session["user_id"],
+        account_session_hash=session["token_hash"],
+        return_uri=return_uri,
+        state=request.state,
+    )
+    if issued is None:
+        raise HTTPException(status_code=429, detail="Muitas tentativas de conectar o app. Tente novamente em instantes.")
+    code, expires_at = issued
+    db.mark_audit_event(user_id=session["user_id"], event="desktop_auth_code_issued")
+    return {
+        "status": "issued",
+        "code": code,
+        "expires_at": expires_at,
+        "return_uri": return_uri,
+    }
+
+
+@app.post("/api/auth/desktop/exchange")
+async def exchange_desktop_auth_code(
+    request: DesktopAuthExchangeRequest,
+    http_request: Request,
+) -> dict[str, Any]:
+    try:
+        return_uri = _validate_desktop_return_uri(request.return_uri, request.state)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail="retorno do app inválido") from exc
+    exchanged = db.exchange_desktop_auth_code(
+        code=request.code,
+        return_uri=return_uri,
+        state=request.state,
+        user_agent=http_request.headers.get("user-agent"),
+    )
+    if exchanged is None:
+        raise HTTPException(status_code=401, detail="código de login do app inválido ou expirado")
+    user = exchanged["user"]
+    db.mark_audit_event(user_id=user["user_id"], event="desktop_auth_code_exchanged")
+    return {
+        "status": "ok",
+        "account": _public_account(user),
+        "session_token": exchanged["session_token"],
+        "expires_at": exchanged["expires_at"],
+    }
 
 
 @app.get("/api/auth/me")

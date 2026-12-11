@@ -36,10 +36,20 @@ código de uso único:
 http://127.0.0.1:<porta>/auth/callback/?state=<state>&code=<one-time-code>
 ```
 
-O app não aceita token de sessão na URL. A troca do código por sessão ainda
-precisa de um contrato de backend e da integração correspondente no frontend;
-até isso existir, o app informa que recebeu o retorno sem declarar login
-concluído.
+O app não aceita token de sessão na URL. O frontend autenticado chama
+`POST /api/auth/desktop/code` com a sessão web e `{ return_uri, state }`. O
+backend emite um código aleatório curto, vinculado ao hash da sessão web, ao
+`return_uri` exato e ao `state`; depois do redirecionamento, o app chama
+`POST /api/auth/desktop/exchange` com `{ code, return_uri, state }`. O código é
+consumido atomicamente e só pode ser trocado uma vez. A resposta contém uma
+nova sessão de conta, que o app grava apenas protegida pela DPAPI do usuário em
+`%LOCALAPPDATA%\Aivyn\account.session`; o token não é colocado na URL, na UI,
+em logs ou em arquivo plaintext.
+
+O contrato local está implementado e testado. A integração externa real do
+seletor itsaivyn ainda depende de a superfície publicada executar o contrato de
+callback acima; este checkpoint não faz deploy nem presume que essa versão já
+esteja publicada.
 
 ## CAPTCHA
 
@@ -48,4 +58,6 @@ O desafio é aberto em uma página loopback temporária no navegador. Configure
 `AIVYN_TURNSTILE_SECRET_KEY` no backend. O navegador envia o token por `POST`
 loopback; o app nunca o coloca na URL. O backend valida o token no
 `https://challenges.cloudflare.com/turnstile/v0/siteverify` antes de criar a
-sessão quando a chave secreta estiver configurada.
+sessão. Sem a chave secreta, o login falha fechado; o bypass só existe quando
+`AIVYN_ENV=development` e `AIVYN_ALLOW_INSECURE_TURNSTILE=true` estão definidos
+explicitamente para desenvolvimento local.

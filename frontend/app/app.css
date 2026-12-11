@@ -96,8 +96,12 @@ input::placeholder { color: var(--quiet); }
 .account-preview { display: flex; align-items: center; gap: 11px; margin-top: 22px; padding: 9px 0 14px; border-bottom: 1px solid var(--line); }
 .account-preview strong { font-size: .82rem; }
 .account-preview small { margin-top: 4px; color: var(--quiet); font-size: .68rem; }
-.check-row { display: flex; min-height: 48px; align-items: center; gap: 10px; margin: 15px 0 0; color: var(--bone); cursor: pointer; font-size: .78rem; }
-.check-row input { width: 18px; height: 18px; min-height: 18px; accent-color: var(--oxide); }
+.turnstile-wrap { display: grid; justify-items: start; gap: 5px; min-height: 0; margin-top: 15px; }
+.turnstile-widget:not([hidden]) { min-height: 140px; }
+.panel-heading h2[tabindex="-1"]:focus { outline: none; box-shadow: none; }
+.turnstile-status { min-height: 18px; margin: 0; color: var(--quiet); font-size: .7rem; line-height: 1.4; }
+.turnstile-status.is-error { color: var(--oxide); }
+.turnstile-retry { min-height: 44px; padding: 0; border: 0; background: transparent; color: var(--bone); cursor: pointer; font-size: .74rem; text-decoration: underline; text-decoration-color: var(--oxide); text-underline-offset: 4px; }
 .recovery-link { display: inline-flex; min-height: 44px; align-items: center; margin-top: 12px; }
 .auth-footer { display: flex; justify-content: space-between; gap: 16px; padding-block: 15px 25px; color: var(--quiet); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .59rem; text-transform: uppercase; }
 

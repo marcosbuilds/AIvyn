@@ -11,4 +11,7 @@ public sealed record AccountInfo(
     [property: JsonPropertyName("email")] string Email,
     [property: JsonPropertyName("display_name")] string DisplayName);
 
-public sealed record BrowserAuthResult(string Code, string State);
+public sealed record AccountMeResponse(
+    [property: JsonPropertyName("account")] AccountInfo Account);
+
+public sealed record BrowserAuthResult(string Code, string State, string ReturnUri);

@@ -69,6 +69,79 @@ public sealed class AivynAuthClient : IDisposable
         return (null, "Não foi possível conectar ao serviço agora.");
     }
 
+    public async Task<(AuthSession? Session, string? Error)> ExchangeDesktopCodeAsync(
+        string code,
+        string returnUri,
+        string state,
+        CancellationToken cancellationToken = default)
+    {
+        foreach (var origin in ApiOrigins.Distinct(StringComparer.OrdinalIgnoreCase))
+        {
+            try
+            {
+                using var response = await _httpClient.PostAsJsonAsync(
+                    $"{origin}/api/auth/desktop/exchange",
+                    new { code, return_uri = returnUri, state },
+                    cancellationToken);
+                var body = await response.Content.ReadAsStringAsync(cancellationToken);
+                if (response.IsSuccessStatusCode)
+                {
+                    var session = JsonSerializer.Deserialize<AuthSession>(body, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+                    return session is null
+                        ? (null, "A resposta de login não trouxe uma sessão válida.")
+                        : (session, null);
+                }
+
+                if ((int)response.StatusCode is >= 400 and < 500)
+                    return (null, ExtractError(body, "O retorno do navegador expirou. Tente novamente."));
+            }
+            catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+            {
+                return (null, "O serviço demorou para responder. Tente novamente.");
+            }
+            catch (HttpRequestException)
+            {
+                // Try the configured fallback origin before reporting unavailability.
+            }
+        }
+
+        return (null, "Não foi possível conectar ao serviço agora.");
+    }
+
+    public async Task<(AccountInfo? Account, string? Error)> ValidateSessionAsync(
+        string sessionToken,
+        CancellationToken cancellationToken = default)
+    {
+        foreach (var origin in ApiOrigins.Distinct(StringComparer.OrdinalIgnoreCase))
+        {
+            try
+            {
+                using var request = new HttpRequestMessage(HttpMethod.Get, $"{origin}/api/auth/me");
+                request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", sessionToken);
+                using var response = await _httpClient.SendAsync(request, cancellationToken);
+                var body = await response.Content.ReadAsStringAsync(cancellationToken);
+                if (response.IsSuccessStatusCode)
+                {
+                    var result = JsonSerializer.Deserialize<AccountMeResponse>(body, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+                    return result is null ? (null, "A sessão salva não é válida.") : (result.Account, null);
+                }
+
+                if ((int)response.StatusCode is >= 400 and < 500)
+                    return (null, ExtractError(body, "A sessão salva expirou."));
+            }
+            catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+            {
+                return (null, "O serviço demorou para responder. Tente novamente.");
+            }
+            catch (HttpRequestException)
+            {
+                // Try the configured fallback origin before reporting unavailability.
+            }
+        }
+
+        return (null, "Não foi possível verificar a sessão agora.");
+    }
+
     private static string ExtractError(string body, string fallback)
     {
         try

@@ -123,3 +123,14 @@ class AccountLoginRequest(StrictModel):
     password: str = Field(min_length=1, max_length=128)
     captcha_token: str | None = Field(default=None, min_length=1, max_length=4096)
 
+
+class DesktopAuthCodeRequest(StrictModel):
+    return_uri: str = Field(min_length=32, max_length=2048)
+    state: str = Field(min_length=16, max_length=128)
+
+
+class DesktopAuthExchangeRequest(StrictModel):
+    code: str = Field(min_length=32, max_length=256)
+    return_uri: str = Field(min_length=32, max_length=2048)
+    state: str = Field(min_length=16, max_length=128)
+

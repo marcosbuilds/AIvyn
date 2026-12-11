@@ -9,6 +9,9 @@ def _setup(tmp_path, monkeypatch):
     monkeypatch.setattr(config, "DATA_DIR", tmp_path)
     monkeypatch.setattr(config, "DB_PATH", tmp_path / "orbit.db")
     monkeypatch.setattr(config, "AGENT_TOKEN_PATH", tmp_path / "agent-token")
+    monkeypatch.setattr(config, "ENVIRONMENT", "development")
+    monkeypatch.setattr(config, "ALLOW_INSECURE_TURNSTILE", True)
+    main.login_failures.clear()
 
 
 def test_account_signup_login_and_logout_are_domain_bound(tmp_path, monkeypatch):
@@ -114,6 +117,27 @@ def test_account_login_requires_server_verified_turnstile_when_configured(tmp_pa
             },
         )
         assert valid.status_code == 200
+
+
+def test_account_login_fails_closed_without_turnstile_outside_explicit_development(tmp_path, monkeypatch):
+    _setup(tmp_path, monkeypatch)
+    monkeypatch.setattr(config, "ENVIRONMENT", "production")
+    monkeypatch.setattr(config, "ALLOW_INSECURE_TURNSTILE", False)
+    with TestClient(app) as client:
+        created = client.post(
+            "/api/auth/signup",
+            json={
+                "email": "closed@itsaivyn.com",
+                "password": "a-strong-password-123",
+                "display_name": "Closed",
+            },
+        )
+        assert created.status_code == 200
+        response = client.post(
+            "/api/auth/login",
+            json={"email": "closed@itsaivyn.com", "password": "a-strong-password-123"},
+        )
+        assert response.status_code == 503
 
 
 def test_account_login_is_rate_limited_without_trusting_forwarded_for(tmp_path, monkeypatch):
