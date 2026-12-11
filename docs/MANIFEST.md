@@ -56,5 +56,5 @@ for alterado. O arquivo não inclui o próprio MANIFEST.md.
 - README.md — SHA-256 9018599f551d4a363358901b5c542a6e15eb316130c909b358b6057a513a735b
 - security/model.md — SHA-256 3ec8b56a382ddddbbc9dac015bd222129ff232aa5a8a86712cade217945242bb
 - security/permissions.md — SHA-256 0f5c5d651cacac8370c1e614e04468f19966c40e11213eac4e8bb40b48a1ddc7
-- security/audit-2026-12-11.md — SHA-256 adb11d86f28b68ad72b23a1b946b94c18a1f2aeecf40df74baf05fb547d92402
+- security/audit-2026-12-11.md — SHA-256 fa1d6843d6c86b5a838f3a4dfeb7ab33e84d391647a87db83c8a4b7cbcd3793a
 - security/privacy.md — SHA-256 4caa3a269631d7951f69a5a33103b54574ca804b1d3f4cecb9ee45c9397b99ec

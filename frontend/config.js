@@ -7,7 +7,7 @@ window.AIVYN_CONFIG = Object.freeze({
   ],
   // Public Turnstile site key for browser login. Set this to the key paired
   // with AIVYN_TURNSTILE_SECRET_KEY on the backend; never place the secret here.
-  turnstileSiteKey: "",
+  turnstileSiteKey: "0x4AAAAAAGrfCcAsYcemamE8",
   surfaceOrigins: {
     public: "https://itsaivyn.com",
     app: "https://app.itsaivyn.com",
