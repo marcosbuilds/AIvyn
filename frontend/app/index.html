@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="pt-BR" data-type="software" data-site-kind="software">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#050505" />
+    <meta name="description" content="Entre com sua conta @itsaivyn.com." />
+    <link rel="icon" type="image/png" href="/assets/aivyn-ai-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="stylesheet" href="/app/app.css" />
+    <link rel="stylesheet" href="/mascot.css" />
+    <title>Entrar · AIvyn</title>
+  </head>
+  <body class="booting">
+    <a class="skip-link" href="#app-main">Pular para o conteúdo</a>
+    <main id="app-main">
+      <section class="login-screen" id="login-screen" aria-labelledby="login-title">
+        <a class="login-back" data-surface="public" href="/"><img class="back-icon" src="/assets/icons/ui/arrow-left.svg" alt="" width="16" height="16" />AIvyn</a>
+        <div class="login-layout wrap">
+          <div class="login-intro"><p class="eyebrow">ACESSO</p><h1 id="login-title">Entrar com <em>itsaivyn.</em></h1><p class="login-lede">Sua conta AIvyn, em qualquer lugar.</p></div>
+          <div class="login-panel">
+            <div class="login-provider-title"><span class="mascot-shell mascot-provider" data-load="visible"><img class="mascot-image" src="/assets/aivyn-mascot.png" alt="Mascote AIvyn" width="96" height="96" draggable="false" /></span><div><strong>@itsaivyn.com</strong><span>Conta AIvyn</span></div></div>
+
+            <section class="account-picker" id="account-picker" aria-labelledby="picker-title">
+              <div class="panel-heading"><div><span class="eyebrow">CONTAS</span><h2 id="picker-title">Escolha uma conta</h2></div><span class="panel-count" aria-hidden="true">AIVYN</span></div>
+              <div id="saved-accounts" class="saved-accounts"></div>
+              <button class="account-row account-row-add" id="use-other-account" type="button"><span class="mascot-shell mascot-avatar" data-load="visible"><img class="mascot-image" src="/assets/aivyn-mascot.png" alt="Mascote AIvyn" width="96" height="96" draggable="false" /></span><span><strong>Usar outra conta</strong><small>Entrar com @itsaivyn.com</small></span><span class="row-arrow" aria-hidden="true"><img src="/assets/icons/ui/arrow-right.svg" alt="" width="16" height="16" /></span></button>
+              <a class="create-account-link" data-surface="account" href="/account/">Criar conta AIvyn</a>
+            </section>
+
+            <form class="login-form" id="login-form" hidden novalidate>
+              <button class="back-picker" id="back-picker" type="button"><img class="back-icon" src="/assets/icons/ui/arrow-left.svg" alt="" width="16" height="16" />Escolher outra conta</button>
+              <div class="login-step is-active" id="login-step-email" data-login-step="email">
+                <div class="panel-heading"><div><span class="eyebrow">SUA CONTA</span><h2>Qual é seu e-mail?</h2></div><span class="panel-count">1 / 3</span></div>
+                <p class="step-copy">Somente endereços <strong>@itsaivyn.com</strong>.</p>
+                <label for="login-email">E-mail</label>
+                <div class="email-field"><input id="login-email" name="email" autocomplete="username" inputmode="email" placeholder="seu.nome" required /><span>@itsaivyn.com</span></div>
+                <div id="login-error" class="form-error" role="alert"></div>
+                <div class="login-actions"><a class="button button-quiet" data-surface="account" href="/account/">Criar conta</a><button class="button button-primary" id="email-next" type="button">Avançar</button></div>
+              </div>
+
+              <div class="login-step" id="login-step-confirm" data-login-step="confirm" hidden>
+                <div class="panel-heading"><div><span class="eyebrow">CONFIRMAÇÃO</span><h2>Confirme que é você</h2></div><span class="panel-count">2 / 3</span></div>
+                <p class="step-copy">A AIvyn quer confirmar antes de proteger sua conta. <a class="helper-link" href="/help/#login">Saiba mais</a></p>
+                <div class="account-preview"><span class="account-avatar" id="confirm-avatar">A</span><span><strong id="confirm-name">Sua conta AIvyn</strong><small id="confirm-email">—</small></span></div>
+                <label class="check-row" for="confirm-check"><input id="confirm-check" type="checkbox" /><span>Não sou um robô</span></label>
+                <div id="confirm-error" class="form-error" role="alert"></div>
+                <div class="login-actions"><button class="button button-quiet" id="confirm-back" type="button">Voltar</button><button class="button button-primary" id="confirm-next" type="button">Avançar</button></div>
+              </div>
+
+              <div class="login-step" id="login-step-password" data-login-step="password" hidden>
+                <div class="panel-heading"><div><span class="eyebrow">SENHA</span><h2>Digite sua senha</h2></div><span class="panel-count">3 / 3</span></div>
+                <div class="account-preview"><span class="account-avatar" id="password-avatar">A</span><span><strong id="password-name">Sua conta AIvyn</strong><small id="password-email">—</small></span></div>
+                <label for="login-password">Senha</label><input id="login-password" name="password" type="password" autocomplete="current-password" required placeholder="Sua senha" />
+                <div id="password-error" class="form-error" role="alert"></div>
+                <div class="login-actions"><button class="button button-quiet" id="password-back" type="button">Voltar</button><button class="button button-primary" id="login-button" type="submit">Entrar</button></div>
+                <a class="recovery-link" data-surface="account" href="/account/recovery/">Esqueci minha senha</a>
+              </div>
+            </form>
+          </div>
+        </div>
+        <p class="auth-footer wrap"><span>itsaivyn.com</span><span>AI that helps you Visualize Your Mind.</span></p>
+      </section>
+
+      <section class="workspace-screen" id="workspace-screen" hidden>
+        <div class="workspace-body wrap"><nav class="app-nav" aria-label="Navegação da aplicação"><a href="#home" data-route="home" aria-current="page"><img class="nav-icon" src="/assets/icons/ui/ai.svg" alt="" width="18" height="18" />Início</a><a href="#activity" data-route="activity"><img class="nav-icon" src="/assets/icons/ui/focus.svg" alt="" width="18" height="18" />Atividade</a><a href="#accounts" data-route="accounts"><img class="nav-icon" src="/assets/icons/ui/apps.svg" alt="" width="18" height="18" />Contas</a><a href="#memory" data-route="memory"><img class="nav-icon" src="/assets/icons/ui/memory.svg" alt="" width="18" height="18" />Memória</a><a href="#devices" data-route="devices"><img class="nav-icon" src="/assets/icons/ui/device.svg" alt="" width="18" height="18" />Dispositivos</a><a href="#settings" data-route="settings"><img class="nav-icon" src="/assets/icons/ui/settings.svg" alt="" width="18" height="18" />Configurações</a></nav>
+          <main class="app-content" id="app-content" tabindex="-1">
+            <section class="route-view is-active" data-view="home"><div class="route-intro"><p class="eyebrow">INÍCIO</p><h1>O que você quer <em>continuar?</em></h1><p>Comece por uma pergunta ou uma tarefa.</p></div><div class="home-grid"><section class="chat-card"><div class="chat-heading"><div class="chat-title"><img src="/assets/aivyn-ai-icon.png" alt="" width="72" height="72" /><div><span class="eyebrow">VYN</span><h2>Conversa</h2></div></div><span class="live-state" id="ai-state">VERIFICANDO</span></div><div class="chat-messages" id="chat-messages" aria-live="polite"><div class="chat-empty">Ainda não há uma conversa.<br /><span>Peça o próximo passo.</span></div></div><form class="chat-form" id="chat-form"><label class="sr-only" for="chat-input">Mensagem para Vyn</label><textarea id="chat-input" rows="1" maxlength="4000" placeholder="Escreva para Vyn…"></textarea><button class="send-button" id="chat-send" type="submit" aria-label="Enviar mensagem"><img src="/assets/icons/ui/arrow-right.svg" alt="" width="18" height="18" /></button></form></section><aside class="context-card"><span class="eyebrow">CAPACIDADE</span><h2>Capacidade local.</h2><p>Conecte um computador quando uma tarefa precisar de arquivos ou ações locais.</p><a class="outline-button" href="#devices">Ver dispositivos</a><div class="context-line"><span class="state-dot" id="device-dot" aria-hidden="true"></span><span id="device-state" role="status" aria-live="polite" data-state="loading">Carregando conexão</span></div></aside></div></section>
+            <section class="route-view" data-view="activity"><div class="route-intro"><p class="eyebrow">ATIVIDADE</p><h1>O trabalho fica <em>visível.</em></h1><p>Planos e resultados aparecem aqui quando você pedir algo.</p></div><div class="empty-panel"><span class="empty-mark"><img src="/assets/icons/ui/focus.svg" alt="" width="22" height="22" /></span><h2>Nenhuma tarefa ainda</h2><p>O andamento de uma tarefa aparecerá nesta área.</p></div></section>
+            <section class="route-view" data-view="accounts"><div class="route-intro"><p class="eyebrow">CONTAS</p><h1>Conexões com <em>permissão.</em></h1><p>Adicione um serviço somente quando precisar dele.</p></div><div class="empty-panel"><span class="empty-mark"><img src="/assets/icons/ui/apps.svg" alt="" width="22" height="22" /></span><h2>Nenhum serviço conectado</h2><p>As conexões ficam separadas e podem ser revogadas.</p></div></section>
+            <section class="route-view" data-view="memory"><div class="route-intro"><p class="eyebrow">MEMÓRIA</p><h1>Contexto que você <em>controla.</em></h1><p>Veja e remova o que Vyn pode lembrar.</p></div><div class="memory-summary" id="memory-summary"><span class="eyebrow">MEMÓRIA DA CONTA</span><strong id="memory-count">Verificando</strong><p>O conteúdo é separado por conta.</p></div></section>
+            <section class="route-view" data-view="devices"><div class="route-intro"><p class="eyebrow">DISPOSITIVOS</p><h1>O PC é uma <em>capacidade.</em></h1><p>Conecte um computador quando precisar de arquivos ou ações locais.</p></div><div class="devices-layout"><div class="device-list" id="device-list"></div><section class="pair-device-card" id="pair-device-card"><span class="eyebrow">CONECTAR PC</span><h2>Adicionar dispositivo</h2><p>O computador aprova cada nova conexão.</p><label for="pairing-code">Código exibido no PC <span>(opcional)</span></label><input id="pairing-code" inputmode="text" maxlength="11" placeholder="ABCDE-12345" autocomplete="off" /><div class="pair-actions"><button class="button button-primary" id="pair-button" type="button">Encontrar PC</button><button class="button button-quiet" id="pair-reset" type="button" hidden>Cancelar</button></div><div class="pair-status" id="pair-status" role="status" aria-live="polite">Aguardando conexão.</div></section></div></section>
+            <section class="route-view" data-view="settings"><div class="route-intro"><p class="eyebrow">CONFIGURAÇÕES</p><h1>Sua conta, seu <em>ritmo.</em></h1><p>Preferências e segurança ficam aqui.</p></div><div class="settings-panel"><div><span class="eyebrow">IDENTIDADE</span><strong id="settings-email">—</strong><p id="settings-profile">—</p></div><div><span class="eyebrow">SESSÃO</span><p>Encerre esta sessão neste navegador.</p><button class="outline-button" id="settings-logout" type="button">Sair da conta</button></div></div></section>
+          </main>
+        </div>
+      </section>
+    </main>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <script src="/config.js"></script><script src="/mascot.js" defer></script><script src="/site.js" defer></script><script src="/app/app.js" type="module"></script>
+  </body>
+</html>

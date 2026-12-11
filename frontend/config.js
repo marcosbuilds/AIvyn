@@ -1,0 +1,22 @@
+window.AIVYN_CONFIG = Object.freeze({
+  // app.itsaivyn.com prefers the canonical API host and keeps the current
+  // ACLClouds origin as a real fallback until the DNS cutover is complete.
+  apiOrigins: [
+    "https://api.itsaivyn.com",
+    "https://orbit-8781dee9.aclclouds.online",
+  ],
+  surfaceOrigins: {
+    public: "https://itsaivyn.com",
+    app: "https://app.itsaivyn.com",
+    account: "https://account.itsaivyn.com",
+    help: "https://help.itsaivyn.com",
+  },
+});
+
+window.aivynSurfaceUrl = (surface, path = "/") => {
+  const hostname = window.location.hostname.toLowerCase();
+  const isCanonicalDomain = hostname === "itsaivyn.com" || hostname.endsWith(".itsaivyn.com");
+  if (!isCanonicalDomain) return path;
+  const origin = window.AIVYN_CONFIG.surfaceOrigins[surface];
+  return origin ? `${origin}${path.startsWith("/") ? path : `/${path}`}` : path;
+};

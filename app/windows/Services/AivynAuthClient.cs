@@ -1,0 +1,90 @@
+using System.Net.Http;
+using System.Net.Http.Json;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+using Aivyn.Windows.Models;
+
+namespace Aivyn.Windows.Services;
+
+public sealed class AivynAuthClient : IDisposable
+{
+    private static readonly string[] ApiOrigins =
+    [
+        Environment.GetEnvironmentVariable("AIVYN_API_ORIGIN")?.TrimEnd('/') ?? "https://api.itsaivyn.com",
+        "https://orbit-8781dee9.aclclouds.online",
+    ];
+
+    private static readonly Regex LocalPartPattern = new("^[a-z0-9](?:[a-z0-9._-]{1,62}[a-z0-9])?$", RegexOptions.Compiled | RegexOptions.CultureInvariant);
+    private readonly HttpClient _httpClient = new() { Timeout = TimeSpan.FromSeconds(20) };
+
+    public static bool TryNormalizeEmail(string input, out string email)
+    {
+        var normalized = (input ?? string.Empty).Trim().ToLowerInvariant();
+        if (!normalized.Contains('@')) normalized += "@itsaivyn.com";
+        var parts = normalized.Split('@');
+        if (parts.Length != 2 || parts[1] != "itsaivyn.com" || !LocalPartPattern.IsMatch(parts[0]))
+        {
+            email = string.Empty;
+            return false;
+        }
+
+        email = normalized;
+        return true;
+    }
+
+    public async Task<(AuthSession? Session, string? Error)> LoginAsync(string email, string password, CancellationToken cancellationToken = default)
+    {
+        foreach (var origin in ApiOrigins.Distinct(StringComparer.OrdinalIgnoreCase))
+        {
+            try
+            {
+                using var response = await _httpClient.PostAsJsonAsync(
+                    $"{origin}/api/auth/login",
+                    new { email, password },
+                    cancellationToken);
+                var body = await response.Content.ReadAsStringAsync(cancellationToken);
+                if (response.IsSuccessStatusCode)
+                {
+                    var session = JsonSerializer.Deserialize<AuthSession>(body, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+                    return session is null
+                        ? (null, "A resposta de login não trouxe uma sessão válida.")
+                        : (session, null);
+                }
+
+                if ((int)response.StatusCode is >= 400 and < 500)
+                    return (null, ExtractError(body, "E-mail ou senha incorretos."));
+            }
+            catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+            {
+                return (null, "O serviço demorou para responder. Tente novamente.");
+            }
+            catch (HttpRequestException)
+            {
+                // Try the configured fallback origin before reporting unavailability.
+            }
+        }
+
+        return (null, "Não foi possível conectar ao serviço agora.");
+    }
+
+    private static string ExtractError(string body, string fallback)
+    {
+        try
+        {
+            using var document = JsonDocument.Parse(body);
+            var root = document.RootElement;
+            if (root.TryGetProperty("detail", out var detail) && detail.ValueKind == JsonValueKind.String)
+                return detail.GetString() ?? fallback;
+            if (root.TryGetProperty("message", out var message) && message.ValueKind == JsonValueKind.String)
+                return message.GetString() ?? fallback;
+        }
+        catch (JsonException)
+        {
+            // Keep a short user-facing fallback for malformed upstream responses.
+        }
+
+        return fallback;
+    }
+
+    public void Dispose() => _httpClient.Dispose();
+}

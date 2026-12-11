@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="pt-BR" data-type="software" data-site-kind="software">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#050505" />
+    <meta name="description" content="aivyn organiza o próximo passo do que você quer fazer." />
+    <meta property="og:title" content="aivyn" />
+    <meta property="og:description" content="aivyn organiza o próximo passo do que você quer fazer." />
+    <meta property="og:image" content="/assets/aivyn-horizontal.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" type="image/png" href="/assets/aivyn-ai-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="stylesheet" href="/mascot.css" />
+    <link rel="stylesheet" href="/site.css?v=20261211-home" />
+    <script>
+      (() => {
+        const host = window.location.hostname.toLowerCase();
+        const path = window.location.pathname.replace(/\/+$/, "") || "/";
+        const surfacePath = {
+          "account.itsaivyn.com": "/account/",
+          "app.itsaivyn.com": "/app/",
+          "help.itsaivyn.com": "/help/",
+        }[host];
+        if (surfacePath && (path === "/" || path === "/index.html")) {
+          window.location.replace(surfacePath + window.location.search + window.location.hash);
+          return;
+        }
+        document.documentElement.classList.add("m-enter");
+      })();
+    </script>
+    <title>aivyn — inteligência pessoal</title>
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">Pular para o conteúdo</a>
+
+    <header class="site-header wrap">
+      <a class="brand brand-lockup" href="/" aria-label="aivyn, início">
+        <span class="brand-mascot mascot-shell" data-load="visible">
+          <img class="mascot-image" data-mascot-image src="/assets/aivyn-mascot.png" alt="" width="48" height="48" draggable="false" />
+        </span>
+        <span class="brand-wordmark"><strong>a</strong><span>ivyn</span></span>
+      </a>
+      <nav class="site-nav" aria-label="Navegação principal">
+        <a href="/help/">Ajuda</a>
+        <a class="nav-login" data-surface="app" href="/app/">Entrar</a>
+      </nav>
+    </header>
+
+    <main id="main-content">
+      <section class="hero wrap" data-enter aria-labelledby="hero-title">
+        <div class="hero-copy">
+          <p class="eyebrow">inteligência pessoal</p>
+          <h1 id="hero-title">Você pede.<br /><em>Vyn continua.</em></h1>
+          <p class="hero-lead">Entende o contexto e transforma o próximo passo em algo visível.</p>
+          <a class="primary-action" data-surface="app" href="/app/">
+            <span>Entrar com itsaivyn</span>
+            <span class="action-arrow" aria-hidden="true"><img src="/assets/icons/ui/arrow-right.svg" alt="" width="16" height="16" /></span>
+          </a>
+        </div>
+
+        <div class="hero-visual" aria-label="Demonstração de um pedido sendo organizado">
+          <div class="visual-symbol" aria-hidden="true">
+            <img src="/assets/aivyn-ai-icon.png" alt="" width="720" height="720" />
+          </div>
+          <div class="workboard">
+            <div class="workboard-top">
+              <span class="workboard-status"><i aria-hidden="true"></i> agora</span>
+              <span>vyn</span>
+            </div>
+            <div class="work-request">
+              <span class="work-label">seu pedido</span>
+              <strong>Organizar a semana sem deixar tudo para depois.</strong>
+            </div>
+            <ol class="work-flow" aria-label="Etapas demonstradas">
+              <li class="flow-step is-done"><span>01</span><strong>entender</strong><small>o que precisa acontecer</small></li>
+              <li class="flow-step is-active"><span>02</span><strong>organizar</strong><small>o próximo passo</small></li>
+              <li class="flow-step"><span>03</span><strong>revisar</strong><small>antes de seguir</small></li>
+            </ol>
+            <div class="workboard-bottom"><span class="flow-pulse" aria-hidden="true"></span><span>pronto para você revisar</span></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="flow-section" aria-labelledby="flow-title">
+        <div class="wrap flow-layout">
+          <div class="flow-heading">
+            <p class="eyebrow">o trabalho aparece</p>
+            <h2 id="flow-title">Do pedido ao próximo passo.</h2>
+          </div>
+          <div class="flow-list">
+            <article class="flow-item">
+              <span class="flow-index">01</span>
+              <div><h3>Entender</h3><p>O contexto vem antes da ação.</p></div>
+            </article>
+            <article class="flow-item">
+              <span class="flow-index">02</span>
+              <div><h3>Organizar</h3><p>O plano fica curto e visível.</p></div>
+            </article>
+            <article class="flow-item">
+              <span class="flow-index">03</span>
+              <div><h3>Revisar</h3><p>Você decide quando algo precisa de aprovação.</p></div>
+            </article>
+          </div>
+          <a class="quiet-action" href="/help/">Ver os primeiros passos <span aria-hidden="true"><img src="/assets/icons/ui/arrow-right.svg" alt="" width="16" height="16" /></span></a>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer wrap">
+      <span>aivyn</span>
+      <span>AI that helps you Visualize Your Mind.</span>
+      <span class="footer-links"><a href="/privacy/">Privacidade</a><a href="/terms/">Termos</a><span>© <span id="year"></span></span></span>
+    </footer>
+
+    <script src="/config.js"></script>
+    <script src="/mascot.js" defer></script>
+    <script src="/site.js" defer></script>
+  </body>
+</html>

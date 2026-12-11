@@ -1,0 +1,20 @@
+{
+  "name": "aivyn",
+  "short_name": "aivyn",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#050505",
+  "theme_color": "#050505",
+  "description": "AI that helps you Visualize Your Mind. Uma inteligência que continua com você.",
+  "icons": [
+    {
+      "src": "/assets/aivyn-ai-icon.png",
+      "sizes": "1024x1024",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
+

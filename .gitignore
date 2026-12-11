@@ -1,0 +1,31 @@
+app/.venv/
+app/.cache/
+app/.tmp/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+htmlcov/
+
+backend/data/*.db
+backend/data/*.db-*
+backend/data/agent-token
+backend/data/nvidia-api-key
+backend/data/orbit-memory.db*
+backend/data/tls/
+backend/logs/*.log
+app/models/*.gguf
+app/runtime/*.zip
+app/runtime/*
+!app/runtime/llama.cpp-version.txt
+
+# Local secrets and environment overrides
+.env
+
+# Browser profiles/caches may contain cookies, history, login databases, and local state.
+app/runtime/chrome-*/
+
+# Desktop client build output
+app/windows/bin/
+app/windows/obj/
+
