@@ -48,4 +48,4 @@ jobs:
         with:
           dotnet-version: '8.0.x'
       - name: Build Windows agent
-        run: dotnet build app/windows/Aivyn.Windows.csproj --configuration Release --no-restore
+        run: dotnet build app/windows/Aivyn.Windows.csproj --configuration Release
