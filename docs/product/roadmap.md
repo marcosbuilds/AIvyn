@@ -47,7 +47,7 @@ A sequência abaixo é uma proposta de dependências. Não representa cronograma
 - Integração contextual com mensagens, arquivos e agenda.
 - Políticas de envio e ações externas.
 
-Para e-mail, o primeiro corte é: receber no domínio AIvyn; importar Gmail,
+Para e-mail, o primeiro corte é: receber no domínio aivyn; importar Gmail,
 iCloud e outros provedores somente por autorização oficial; apresentar tudo em
 uma caixa; e enviar somente por `@itsaivyn.com`. Rascunho, envio, resposta,
 exclusão e regras começam separados e auditáveis.

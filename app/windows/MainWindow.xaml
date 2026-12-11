@@ -7,6 +7,8 @@
         Height="600"
         MinWidth="720"
         MinHeight="520"
+         MaxWidth="1200"
+         MaxHeight="820"
         WindowStyle="None"
         AllowsTransparency="True"
         Background="Transparent"
@@ -40,73 +42,80 @@
 
         <Grid Grid.Row="1" x:Name="ViewHost" Margin="0,0,0,8">
           <Grid x:Name="StartView" Visibility="Visible">
-            <Border Width="500" MaxWidth="620" Margin="24" Padding="32" HorizontalAlignment="Center" VerticalAlignment="Center" Background="#E9F1E4CF" BorderBrush="#99F1E4CF" BorderThickness="1" CornerRadius="28">
+            <Border Width="470" MaxWidth="620" Margin="20" Padding="28" HorizontalAlignment="Center" VerticalAlignment="Center" Background="#E9F1E4CF" BorderBrush="#99F1E4CF" BorderThickness="1" CornerRadius="0,26,0,26">
               <StackPanel HorizontalAlignment="Center">
-                <Border Width="230" Height="230" HorizontalAlignment="Center" Background="#F1E4CF" BorderBrush="#80A96C4F" BorderThickness="1" CornerRadius="24" ClipToBounds="True">
+                <Border Width="250" Height="210" HorizontalAlignment="Center" Background="#F1E4CF" BorderBrush="#80A96C4F" BorderThickness="1" CornerRadius="0,18,0,18" ClipToBounds="True">
                   <Image Source="/Aivyn.Windows;component/Assets/aivyn-ai-icon-paper.png" Stretch="Uniform" />
                 </Border>
-                <TextBlock Text="AIvyn for Windows" Margin="0,24,0,18" HorizontalAlignment="Center" Foreground="{StaticResource InkBrush}" FontFamily="{StaticResource AivynDisplay}" FontSize="25" />
+                <TextBlock Text="AIvyn for Windows" Margin="0,18,0,16" HorizontalAlignment="Center" Foreground="{StaticResource InkBrush}" FontFamily="{StaticResource AivynDisplay}" FontSize="24" />
                 <Button Content="Começar" Width="210" HorizontalAlignment="Center" Style="{StaticResource AivynButton}" Click="BeginButton_Click" />
               </StackPanel>
             </Border>
           </Grid>
 
           <Grid x:Name="LoginView" Visibility="Collapsed">
-            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-              <Border Width="470" MaxWidth="620" Margin="24" Padding="30" HorizontalAlignment="Center" VerticalAlignment="Center" Background="#E30A0A09" BorderBrush="#70F1E4CF" BorderThickness="1" CornerRadius="28">
+              <Border Width="450" MaxWidth="620" Margin="16" Padding="24" HorizontalAlignment="Center" VerticalAlignment="Center" Background="#E30A0A09" BorderBrush="#70F1E4CF" BorderThickness="1" CornerRadius="0,26,0,26">
                 <StackPanel>
-                  <Image Width="64" Height="64" HorizontalAlignment="Center" Source="/Aivyn.Windows;component/Assets/aivyn-ai-icon-paper.png" Stretch="Uniform" />
-                  <TextBlock Text="Entrar" Margin="0,18,0,3" HorizontalAlignment="Center" Foreground="{StaticResource BoneBrush}" FontFamily="{StaticResource AivynDisplay}" FontSize="32" />
-                  <TextBlock Text="Sua conta AIvyn" HorizontalAlignment="Center" Foreground="{StaticResource MutedBoneBrush}" FontSize="13" />
+                  <Image Width="50" Height="50" HorizontalAlignment="Center" Source="/Aivyn.Windows;component/Assets/aivyn-ai-icon-paper.png" Stretch="Uniform" />
+                  <TextBlock Text="Entrar" Margin="0,10,0,2" HorizontalAlignment="Center" Foreground="{StaticResource BoneBrush}" FontFamily="{StaticResource AivynDisplay}" FontSize="28" />
+                  <TextBlock Text="Sua conta AIvyn" HorizontalAlignment="Center" Foreground="{StaticResource MutedBoneBrush}" FontSize="12" />
 
-                  <StackPanel x:Name="EmailStage" Margin="0,28,0,0">
+                  <StackPanel x:Name="EmailStage" Margin="0,18,0,0">
                     <Button x:Name="ItsaivynButton" Style="{StaticResource OptionButton}" Click="ItsaivynButton_Click" AutomationProperties.Name="Continuar com itsaivyn">
-                      <Grid>
-                        <Grid.ColumnDefinitions><ColumnDefinition Width="58" /><ColumnDefinition Width="*" /><ColumnDefinition Width="24" /></Grid.ColumnDefinitions>
-                        <Border Width="46" Height="46" Grid.Column="0" Background="#F1E4CF" CornerRadius="14" ClipToBounds="True">
+                      <Grid MinHeight="58">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="52" /><ColumnDefinition Width="*" /><ColumnDefinition Width="22" /></Grid.ColumnDefinitions>
+                        <Border Width="42" Height="42" Grid.Column="0" Background="#F1E4CF" CornerRadius="0,13,0,13" ClipToBounds="True">
                           <Image Source="/Aivyn.Windows;component/Assets/aivyn-mascot.png" Stretch="Uniform" />
                         </Border>
                         <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                          <TextBlock Text="Continuar com itsaivyn" Foreground="{StaticResource BoneBrush}" FontSize="14" FontWeight="SemiBold" />
-                          <TextBlock Text="Escolher uma conta" Margin="0,4,0,0" Foreground="{StaticResource MutedBoneBrush}" FontSize="12" />
+                          <TextBlock Text="Continuar com itsaivyn" Foreground="{StaticResource BoneBrush}" FontSize="13" FontWeight="SemiBold" />
+                          <TextBlock Text="Escolher uma conta" Margin="0,3,0,0" Foreground="{StaticResource MutedBoneBrush}" FontSize="11" />
                         </StackPanel>
-                        <TextBlock Grid.Column="2" Text="›" HorizontalAlignment="Right" VerticalAlignment="Center" Foreground="{StaticResource OxideBrush}" FontSize="25" />
+                        <TextBlock Grid.Column="2" Text="›" HorizontalAlignment="Right" VerticalAlignment="Center" Foreground="{StaticResource OxideBrush}" FontSize="22" />
                       </Grid>
                     </Button>
 
-                    <Grid Margin="0,22,0,18">
+                    <Grid Margin="0,14,0,12">
                       <Rectangle Height="1" Fill="#33F1E4CF" VerticalAlignment="Center" />
-                      <Border Background="#EA0A0A09" Padding="12,0" HorizontalAlignment="Center"><TextBlock Text="ou" Foreground="{StaticResource MutedBoneBrush}" FontSize="12" /></Border>
+                      <Border Background="#EA0A0A09" Padding="10,0" HorizontalAlignment="Center"><TextBlock Text="ou" Foreground="{StaticResource MutedBoneBrush}" FontSize="11" /></Border>
                     </Grid>
 
-                    <TextBlock Text="E-mail" Foreground="{StaticResource BoneBrush}" FontSize="13" FontWeight="SemiBold" />
-                    <Border Style="{StaticResource FieldBorder}" Margin="0,8,0,0">
-                      <Grid>
-                        <TextBox x:Name="EmailBox" TextChanged="EmailBox_TextChanged" Background="Transparent" Foreground="{StaticResource BoneBrush}" CaretBrush="{StaticResource OxideBrush}" SelectionBrush="{StaticResource OxideBrush}" BorderThickness="0" FontSize="14" Padding="0,10" SpellCheck.IsEnabled="False" AutomationProperties.Name="E-mail" />
-                        <TextBlock x:Name="EmailPlaceholder" Text="seu.nome@itsaivyn.com" IsHitTestVisible="False" Foreground="#78B9B2A6" FontSize="14" VerticalAlignment="Center" />
+                    <TextBlock Text="E-mail" Foreground="{StaticResource BoneBrush}" FontSize="12" FontWeight="SemiBold" />
+                    <Border Style="{StaticResource FieldBorder}" Margin="0,6,0,0">
+                      <Grid MinHeight="38">
+                        <TextBox x:Name="EmailBox" TextChanged="EmailBox_TextChanged" Background="Transparent" Foreground="{StaticResource BoneBrush}" CaretBrush="{StaticResource OxideBrush}" SelectionBrush="{StaticResource OxideBrush}" BorderThickness="0" FontSize="13" Padding="0,8" SpellCheck.IsEnabled="False" AutomationProperties.Name="E-mail" />
+                        <TextBlock x:Name="EmailPlaceholder" Text="seu.nome@itsaivyn.com" IsHitTestVisible="False" Foreground="#78B9B2A6" FontSize="13" VerticalAlignment="Center" />
                       </Grid>
                     </Border>
-                    <CheckBox x:Name="NotRobotCheck" Margin="0,16,0,0" Content="Não sou um robô" Style="{StaticResource AivynCheckBox}" />
-                    <TextBlock Margin="0,16,0,0" Foreground="{StaticResource MutedBoneBrush}" FontSize="11" TextWrapping="Wrap">
+                    <TextBlock Margin="0,12,0,0" Foreground="{StaticResource MutedBoneBrush}" FontSize="10" TextWrapping="Wrap">
                       Ao continuar, você declara estar ciente da <Hyperlink Click="PrivacyLink_Click" Foreground="{StaticResource BoneBrush}">política de privacidade</Hyperlink> da AIvyn.
                     </TextBlock>
-                    <Button x:Name="EmailContinueButton" Content="Continuar com e-mail" Margin="0,20,0,0" Style="{StaticResource AivynButton}" Click="EmailContinueButton_Click" />
+                    <Button x:Name="EmailContinueButton" Content="Continuar com e-mail" Margin="0,14,0,0" Style="{StaticResource AivynButton}" Click="EmailContinueButton_Click" />
                   </StackPanel>
 
-                  <StackPanel x:Name="PasswordStage" Visibility="Collapsed" Margin="0,28,0,0">
-                    <TextBlock Text="Sua senha" Foreground="{StaticResource BoneBrush}" FontSize="13" FontWeight="SemiBold" />
-                    <TextBlock x:Name="PendingEmailText" Margin="0,5,0,14" Foreground="{StaticResource MutedBoneBrush}" FontSize="12" />
+                  <StackPanel x:Name="PasswordStage" Visibility="Collapsed" Margin="0,18,0,0">
+                    <TextBlock Text="Sua senha" Foreground="{StaticResource BoneBrush}" FontSize="12" FontWeight="SemiBold" />
+                    <TextBlock x:Name="PendingEmailText" Margin="0,4,0,12" Foreground="{StaticResource MutedBoneBrush}" FontSize="11" />
                     <Border Style="{StaticResource FieldBorder}">
-                      <PasswordBox x:Name="PasswordBox" Background="Transparent" Foreground="{StaticResource BoneBrush}" CaretBrush="{StaticResource OxideBrush}" BorderThickness="0" FontSize="14" Padding="0,10" AutomationProperties.Name="Senha" />
+                      <PasswordBox x:Name="PasswordBox" Background="Transparent" Foreground="{StaticResource BoneBrush}" CaretBrush="{StaticResource OxideBrush}" BorderThickness="0" FontSize="13" Padding="0,8" AutomationProperties.Name="Senha" />
                     </Border>
-                    <Button x:Name="PasswordLoginButton" Content="Entrar" Margin="0,20,0,0" Style="{StaticResource AivynButton}" Click="PasswordLoginButton_Click" />
-                    <Button Content="Voltar" Margin="0,8,0,0" Style="{StaticResource QuietButton}" Click="BackToEmailButton_Click" />
+                    <Button x:Name="PasswordLoginButton" Content="Continuar" Margin="0,14,0,0" Style="{StaticResource AivynButton}" Click="PasswordLoginButton_Click" />
+                    <Button Content="Voltar" Margin="0,6,0,0" Style="{StaticResource QuietButton}" Click="BackToEmailButton_Click" />
+                  </StackPanel>
+
+                  <StackPanel x:Name="CaptchaStage" Visibility="Collapsed" Margin="0,18,0,0">
+                    <TextBlock Text="Verificação final" Foreground="{StaticResource BoneBrush}" FontSize="12" FontWeight="SemiBold" />
+                    <TextBlock Margin="0,5,0,0" Foreground="{StaticResource MutedBoneBrush}" FontSize="11" TextWrapping="Wrap">Confirme no navegador que você é uma pessoa para terminar o login.</TextBlock>
+                    <Border Margin="0,14,0,0" Padding="12" Background="#14000000" BorderBrush="#26F1E4CF" BorderThickness="1" CornerRadius="0,12,0,12">
+                      <TextBlock Foreground="{StaticResource MutedBoneBrush}" FontSize="10" TextWrapping="Wrap">A verificação abre em uma janela do navegador e volta para o AIvyn quando terminar.</TextBlock>
+                    </Border>
+                    <Button x:Name="CaptchaVerifyButton" Content="Abrir verificação" Margin="0,14,0,0" Style="{StaticResource AivynButton}" Click="CaptchaVerifyButton_Click" />
+                    <Button Content="Voltar" Margin="0,6,0,0" Style="{StaticResource QuietButton}" Click="BackToPasswordButton_Click" />
                   </StackPanel>
 
                   <TextBlock x:Name="StatusText" Margin="0,18,0,0" Foreground="{StaticResource MutedBoneBrush}" FontSize="12" TextWrapping="Wrap" Visibility="Collapsed" />
                 </StackPanel>
               </Border>
-            </ScrollViewer>
           </Grid>
         </Grid>
       </Grid>

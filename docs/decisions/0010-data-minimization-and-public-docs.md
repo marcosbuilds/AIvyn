@@ -1,6 +1,6 @@
 # 0010 — Minimização de dados e documentação pública
 
-**Estado:** direção acordada para o produto; implementação pendente onde o código ainda divergir.  
+**Estado:** implementada no cadastro web e no contrato de signup; fluxos legais de idade continuam abertos.
 **Data:** 2026-12-11  
 **Responsável:** Marcos
 
@@ -19,7 +19,7 @@ O fluxo anterior tratava data de nascimento e gênero como campos obrigatórios,
 
 ## Consequências
 
-O cadastro e o backend atuais precisam ser revisados antes de um beta para remover obrigatoriedades que não têm finalidade documentada. A política pública não deve afirmar provedor, caixa postal, retenção, exclusão imediata, criptografia ou treinamento sem contrato e teste correspondentes.
+O cadastro e o backend não coletam mais gênero nem data de nascimento completa. A política pública não deve afirmar provedor, caixa postal, retenção, exclusão imediata, criptografia ou treinamento sem contrato e teste correspondentes.
 
 ## Verificação
 

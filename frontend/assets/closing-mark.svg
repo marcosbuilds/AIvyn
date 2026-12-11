@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="360" viewBox="0 0 480 360" role="img" aria-labelledby="title desc">
+  <title id="title">Marca de continuidade</title>
+  <desc id="desc">Duas linhas suaves que se aproximam e se conectam em um ponto.</desc>
+  <path d="M48 260c70-134 139-174 205-116 42 37 67 93 179 42" fill="none" stroke="#e6e2d9" stroke-width="3"/>
+  <path d="M48 300c76-105 145-124 208-68 50 44 77 55 176 4" fill="none" stroke="#b87954" stroke-width="3"/>
+  <circle cx="256" cy="160" r="12" fill="#b87954" stroke="#e6e2d9" stroke-width="6"/>
+</svg>

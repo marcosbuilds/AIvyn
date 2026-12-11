@@ -1,6 +1,6 @@
-# Estado observado no projeto Orbit/Aivyn
+# Estado observado no projeto Orbit/aivyn
 
-**Base:** pacote `Orbit-for-analysis-2026-12-08.zip`, cópia de revisão e alterações locais até 2026-12-10.  
+**Base:** pacote `Orbit-for-analysis-2026-12-08.zip`, cópia de revisão e alterações locais verificadas até 2026-12-11.
 **Propósito:** registrar a diferença entre o ponto de partida e a visão do produto.  
 **Não é:** auditoria de segurança independente, garantia de deploy ou certificação de prontidão.
 
@@ -22,14 +22,17 @@ O README do pacote informa frontend estático no Netlify e backend/gateway no AC
 - Integrações iniciais de IA e memória.
 - Testes unitários e de fluxo para partes do backend.
 
-## Estado atual da migração Aivyn
+## Estado atual da migração aivyn
 
 - A identidade multiusuário inicial já tem User, sessão de conta, perfil,
   validação exclusiva de `@itsaivyn.com`, ownership de dispositivos e memória
   por `user_id` no caminho autenticado.
 - O frontend está organizado em superfícies independentes: público, conta, app
   autenticado e ajuda. O PC não é requisito para cadastro ou entrada no app.
-- O app já apresenta seletor de contas salvas no navegador, login Aivyn e áreas
+- O cadastro web e o endpoint de signup usam somente identificador, senha, nome
+  opcional, localidade e preferência de memória; gênero e data de nascimento
+  completa não fazem parte do núcleo.
+- O app já apresenta seletor de contas salvas no navegador, login aivyn e áreas
   iniciais de conversa, atividade, contas, memória, dispositivos e configurações.
 - A direção visual vigente usa os assets recebidos: símbolo circular para a IA,
   logo horizontal para a marca e mascote isolado como presença editorial, com
@@ -44,9 +47,10 @@ O README do pacote informa frontend estático no Netlify e backend/gateway no AC
 ## Lacunas para a próxima etapa
 
 - A caixa postal `@itsaivyn.com` ainda não está provisionada; o endereço de login não deve ser apresentado como caixa postal funcional.
-- Verificação de propriedade do domínio, recuperação de conta, MFA/passkeys,
-  limitação contra brute force e rotação operacional de segredos ainda precisam
-  de endurecimento antes de beta público.
+- Verificação de propriedade do domínio, recuperação de conta, MFA/passkeys e
+  rotação operacional de segredos ainda precisam de endurecimento antes de beta
+  público. O login já possui uma limitação básica de tentativas por origem
+  observada diretamente pelo serviço.
 - A memória atual continua sendo recuperação local leve por FTS/vetores
   determinísticos; isso não comprova memória semântica avançada.
 - O controle de PC pelo app depende de conexão do agente, aprovação no PC e
@@ -66,7 +70,7 @@ O armazenamento usa SQLite, FTS5 quando disponível e vetores determinísticos c
 
 ## Nota sobre testes
 
-Na última execução local registrada nesta tarefa, a suíte tinha 31 testes
+Na última execução local registrada nesta tarefa, a suíte tinha 36 testes
 aprovados. Reproduzir o número no ambiente de desenvolvimento antes de usá-lo
 como evidência atual. A suíte continua não comprovando prontidão de produção,
 entrega de e-mail ou todas as propriedades do controle remoto.

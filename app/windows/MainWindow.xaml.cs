@@ -11,6 +11,7 @@ public partial class MainWindow : Window
 {
     private readonly AivynAuthClient _authClient = new();
     private readonly BrowserAuthBridge _browserAuth = new();
+    private readonly TurnstileBridge _turnstile = new();
     private string _normalizedEmail = string.Empty;
     private bool _busy;
     private readonly BitmapImage _desktopBackground = new(new Uri("pack://application:,,,/Aivyn.Windows;component/Assets/Backgrounds/aivyn-desktop.png", UriKind.Absolute));
@@ -101,20 +102,15 @@ public partial class MainWindow : Window
             return;
         }
 
-        if (NotRobotCheck.IsChecked != true)
-        {
-            ShowStatus("Confirme que você não é um robô para continuar.", isError: true);
-            return;
-        }
-
         PendingEmailText.Text = _normalizedEmail;
         EmailStage.Visibility = Visibility.Collapsed;
         PasswordStage.Visibility = Visibility.Visible;
+        CaptchaStage.Visibility = Visibility.Collapsed;
         StatusText.Visibility = Visibility.Collapsed;
         PasswordBox.Focus();
     }
 
-    private async void PasswordLoginButton_Click(object sender, RoutedEventArgs e)
+    private void PasswordLoginButton_Click(object sender, RoutedEventArgs e)
     {
         if (_busy) return;
         if (string.IsNullOrWhiteSpace(PasswordBox.Password))
@@ -124,19 +120,49 @@ public partial class MainWindow : Window
             return;
         }
 
+        PasswordStage.Visibility = Visibility.Collapsed;
+        CaptchaStage.Visibility = Visibility.Visible;
+        StatusText.Visibility = Visibility.Collapsed;
+        CaptchaVerifyButton.Focus();
+    }
+
+    private async void CaptchaVerifyButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (_busy) return;
+        var siteKey = AivynAuthClient.TurnstileSiteKey;
+        if (string.IsNullOrWhiteSpace(siteKey))
+        {
+            ShowStatus("A verificação humana ainda não está configurada neste ambiente.", isError: true);
+            return;
+        }
+
         _busy = true;
         SetBusy(true);
-        ShowStatus("Entrando…");
+        ShowStatus("Abrindo a verificação no navegador…");
         try
         {
-            var result = await _authClient.LoginAsync(_normalizedEmail, PasswordBox.Password);
+            _turnstile.Start(siteKey);
+            var captchaToken = await _turnstile.WaitForTokenAsync(TimeSpan.FromMinutes(5));
+            if (string.IsNullOrWhiteSpace(captchaToken))
+            {
+                ShowStatus("A verificação não foi concluída. Tente novamente.", isError: true);
+                return;
+            }
+
+            ShowStatus("Verificando…");
+            var result = await _authClient.LoginAsync(_normalizedEmail, PasswordBox.Password, captchaToken);
             if (result.Session is null)
             {
                 ShowStatus(result.Error ?? "Não foi possível entrar.", isError: true);
                 return;
             }
 
+            CaptchaStage.Visibility = Visibility.Collapsed;
             ShowStatus($"Olá, {result.Session.Account.DisplayName}. A conta está conectada neste app.");
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception)
+        {
+            ShowStatus("Não foi possível abrir a verificação no navegador.", isError: true);
         }
         finally
         {
@@ -147,11 +173,20 @@ public partial class MainWindow : Window
 
     private void BackToEmailButton_Click(object sender, RoutedEventArgs e)
     {
+        CaptchaStage.Visibility = Visibility.Collapsed;
         PasswordStage.Visibility = Visibility.Collapsed;
         EmailStage.Visibility = Visibility.Visible;
         StatusText.Visibility = Visibility.Collapsed;
         PasswordBox.Clear();
         EmailBox.Focus();
+    }
+
+    private void BackToPasswordButton_Click(object sender, RoutedEventArgs e)
+    {
+        CaptchaStage.Visibility = Visibility.Collapsed;
+        PasswordStage.Visibility = Visibility.Visible;
+        StatusText.Visibility = Visibility.Collapsed;
+        PasswordBox.Focus();
     }
 
     private void PrivacyLink_Click(object sender, RoutedEventArgs e)
@@ -165,6 +200,7 @@ public partial class MainWindow : Window
         ItsaivynButton.IsEnabled = !busy;
         EmailContinueButton.IsEnabled = !busy;
         PasswordLoginButton.IsEnabled = !busy;
+        CaptchaVerifyButton.IsEnabled = !busy;
     }
 
     private void ShowStatus(string message, bool isError = false)
@@ -177,6 +213,7 @@ public partial class MainWindow : Window
     protected override void OnClosed(EventArgs e)
     {
         _browserAuth.Dispose();
+        _turnstile.Dispose();
         _authClient.Dispose();
         base.OnClosed(e);
     }

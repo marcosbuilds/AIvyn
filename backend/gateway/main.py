@@ -10,6 +10,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Any
 from urllib.parse import urlsplit
 
+import httpx
 from fastapi import FastAPI, Header, HTTPException, Request, WebSocket, WebSocketDisconnect
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
@@ -95,6 +96,31 @@ def _public_detail(status_code: int, detail: Any) -> str:
     return detail if isinstance(detail, str) else "Revise os dados enviados."
 
 
+async def _verify_turnstile(token: str | None) -> None:
+    """Validate a Turnstile token when the deployment has a secret configured."""
+    secret = config.TURNSTILE_SECRET_KEY
+    if not secret:
+        return
+    if not token:
+        raise HTTPException(status_code=400, detail="Conclua a verificação antes de continuar.")
+
+    try:
+        async with httpx.AsyncClient(timeout=5.0) as client:
+            response = await client.post(
+                "https://challenges.cloudflare.com/turnstile/v0/siteverify",
+                data={"secret": secret, "response": token},
+            )
+            if response.status_code >= 400:
+                raise httpx.HTTPError(f"Turnstile returned HTTP {response.status_code}")
+            payload = response.json()
+    except (httpx.HTTPError, ValueError) as exc:
+        logger.warning("turnstile verification unavailable: %s", exc.__class__.__name__)
+        raise HTTPException(status_code=503, detail="Não foi possível verificar agora. Tente novamente.") from exc
+
+    if not payload.get("success"):
+        raise HTTPException(status_code=400, detail="A verificação expirou ou não foi concluída. Tente novamente.")
+
+
 def _error_response(request: Request, status_code: int, message: str, *, code: str | None = None, fields: list[dict[str, str]] | None = None) -> JSONResponse:
     request_id = _request_id(request)
     payload: dict[str, Any] = {
@@ -149,6 +175,7 @@ device_agent_bindings: dict[str, int] = {}
 pairing_agent_bindings: dict[str, int] = {}
 pending_agent_connections: set[int] = set()
 pairing_code_failures: dict[str, tuple[int, float]] = {}
+login_failures: dict[str, tuple[int, float]] = {}
 mobile_sockets: set[int] = set()
 action_waiters: dict[str, asyncio.Future[dict[str, Any]]] = {}
 MAX_FRAME_BYTES = 64 * 1024
@@ -176,6 +203,38 @@ def _client_ip(websocket: WebSocket) -> str | None:
 def _request_ip(request: Request) -> str | None:
     forwarded = request.headers.get("x-forwarded-for", "").split(",", 1)[0].strip()
     return forwarded or (request.client.host if request.client else None)
+
+
+def _direct_request_ip(request: Request) -> str:
+    """Return only the peer address; forwarded headers are not trusted here."""
+    return request.client.host if request.client and request.client.host else "unknown"
+
+
+def _login_rate_key(request: Request) -> str:
+    return _direct_request_ip(request)
+
+
+def _login_allowed(request: Request) -> bool:
+    key = _login_rate_key(request)
+    now = time.monotonic()
+    failures, reset_at = login_failures.get(key, (0, now + config.LOGIN_RATE_WINDOW_SECONDS))
+    if now >= reset_at:
+        login_failures.pop(key, None)
+        return True
+    return failures < config.LOGIN_MAX_ATTEMPTS
+
+
+def _record_login_failure(request: Request) -> None:
+    key = _login_rate_key(request)
+    now = time.monotonic()
+    failures, reset_at = login_failures.get(key, (0, now + config.LOGIN_RATE_WINDOW_SECONDS))
+    if now >= reset_at:
+        failures, reset_at = 0, now + config.LOGIN_RATE_WINDOW_SECONDS
+    login_failures[key] = (failures + 1, reset_at)
+
+
+def _clear_login_failures(request: Request) -> None:
+    login_failures.pop(_login_rate_key(request), None)
 
 
 def _same_network(left: str | None, right: str | None) -> bool:
@@ -416,25 +475,12 @@ async def account_signup(request: AccountSignupRequest, http_request: Request) -
         raise HTTPException(status_code=422, detail="Informe como a Vyn deve chamar você.")
     if not first_name:
         first_name = display_name.split(" ", 1)[0]
-    if not request.birth_date:
-        raise HTTPException(status_code=422, detail="A data de nascimento é obrigatória.")
-    if request.gender not in {"feminino", "masculino", "nao-binario", "outro", "nao-informar"}:
-        raise HTTPException(status_code=422, detail="Escolha uma opção de gênero.")
     profile: dict[str, Any] = {
         "first_name": first_name,
         "last_name": last_name or None,
-        "birth_date": request.birth_date,
-        "gender": request.gender,
         "locale": request.locale,
         "memory_preference": request.memory_preference,
     }
-    if request.birth_date:
-        try:
-            birth_date = datetime.strptime(request.birth_date, "%Y-%m-%d").date()
-        except ValueError as exc:
-            raise HTTPException(status_code=422, detail="Informe uma data de nascimento válida.") from exc
-        if birth_date > _utc_now().date():
-            raise HTTPException(status_code=422, detail="A data de nascimento não pode estar no futuro.")
     if request.memory_preference not in {"ask", "automatic", "never"}:
         raise HTTPException(status_code=422, detail="Escolha uma preferência de memória válida.")
     if db.get_user_by_email(email):
@@ -458,13 +504,19 @@ async def account_signup(request: AccountSignupRequest, http_request: Request) -
 
 @app.post("/api/auth/login")
 async def account_login(request: AccountLoginRequest, http_request: Request) -> dict[str, Any]:
+    if not _login_allowed(http_request):
+        raise HTTPException(status_code=429, detail="Muitas tentativas. Tente novamente em alguns minutos.")
+    await _verify_turnstile(request.captcha_token)
     try:
         email = normalize_email(request.email)
     except ValueError as exc:
+        _record_login_failure(http_request)
         raise HTTPException(status_code=401, detail="E-mail ou senha incorretos.") from exc
     user = db.get_user_by_email(email)
     if not user or user.get("status") != "active" or not verify_password(request.password, user["password_hash"]):
+        _record_login_failure(http_request)
         raise HTTPException(status_code=401, detail="E-mail ou senha incorretos.")
+    _clear_login_failures(http_request)
     db.touch_user_login(user["user_id"])
     db.mark_audit_event(user_id=user["user_id"], event="account_login")
     token = db.issue_account_session(user_id=user["user_id"], user_agent=http_request.headers.get("user-agent"))

@@ -2,7 +2,9 @@
 
 ## Definição
 
-Aivyn é uma plataforma de inteligência pessoal. Vyn acompanha o usuário entre dispositivos, aplicações e serviços, mantém continuidade de contexto e pode realizar operações nos ambientes que o usuário autorizar.
+aivyn é uma plataforma de inteligência pessoal. Vyn acompanha a pessoa entre
+dispositivos, aplicações e serviços, mantém continuidade de contexto e pode
+realizar operações nos ambientes autorizados.
 
 ## Pilares
 
@@ -24,7 +26,7 @@ A Vyn pode usar ferramentas, integrações oficiais, navegador isolado e agentes
 
 Esse ciclo deve ser confiável antes de ampliar o número de integrações ou especialidades.
 
-## O que Aivyn não é
+## O que aivyn não é
 
 - Não é apenas um chatbot.
 - Não é um aplicativo de controle remoto.

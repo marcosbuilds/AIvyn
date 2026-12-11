@@ -1,4 +1,4 @@
-# 0006 — Conta Aivyn como identidade obrigatória
+# 0006 — Conta aivyn como identidade obrigatória
 
 Status: accepted
 Owner: Marcos
@@ -6,7 +6,7 @@ Date: 2026-12-10
 
 ## Decision
 
-No primeiro produto Aivyn, o login usa exclusivamente um endereço no domínio
+No primeiro produto aivyn, o login usa exclusivamente um endereço no domínio
 `itsaivyn.com` e uma senha. Não serão aceitos Google, GitHub, Apple, magic
 links ou outros provedores de identidade nesta etapa.
 
@@ -17,8 +17,8 @@ do PC e roteamento por proprietário e dispositivo.
 
 ## Consequences
 
-- A identidade da conta e a caixa postal Aivyn são conceitos diferentes, mesmo
-  que o identificador de login use o domínio Aivyn.
+- A identidade da conta e a caixa postal aivyn são conceitos diferentes, mesmo
+  que o identificador de login use o domínio aivyn.
 - O backend precisa validar o domínio, armazenar senhas com hash resistente,
   revogar sessões e testar isolamento entre usuários.
 - A criação de conta deve ter estados explícitos de validação, erro e sessão;

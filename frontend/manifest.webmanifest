@@ -10,9 +10,9 @@
   "description": "AI that helps you Visualize Your Mind. Uma inteligência que continua com você.",
   "icons": [
     {
-      "src": "/assets/aivyn-ai-icon.png",
-      "sizes": "1024x1024",
-      "type": "image/png",
+      "src": "/assets/aivyn-ai-icon-720.webp",
+      "sizes": "720x720",
+      "type": "image/webp",
       "purpose": "any"
     }
   ]

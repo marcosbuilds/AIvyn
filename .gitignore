@@ -28,4 +28,17 @@ app/runtime/chrome-*/
 # Desktop client build output
 app/windows/bin/
 app/windows/obj/
+app/windows/dist/
+
+# Local model payloads can be nested below the model family directory.
+app/models/**/*.gguf
+
+# Local visual-check output and generated previews
+.taste-skill/
+frontend/.taste-skill/
+frontend/deploys/
+backend/deploys/
+tools/mascot-preview.png
+tools/mascot-frames/
+tools/__pycache__/
 

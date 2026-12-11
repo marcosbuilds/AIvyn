@@ -5,7 +5,7 @@
 O frontend fica dividido em `itsaivyn.com`, `app.itsaivyn.com`,
 `account.itsaivyn.com` e `help.itsaivyn.com`, todos atendidos pelo Worker
 `aivyn` por meio de DNS proxied e Routes próprias por hostname. O backend de
-continuidade fica no serviço `AIvyn` do ACLClouds. O
+continuidade fica no serviço `aivyn` do ACLClouds. O
 hostname exibido pelo serviço é `orbit-8781dee9.aclclouds.online`; o painel
 também exibe `141.11.237.95:25198` como endereço/porta do servidor.
 
@@ -44,7 +44,7 @@ portas SMTP, backup, antispam, retenção, abuse desk e monitoramento de bounces
 
 Registros necessários: `MX`, `SPF`, `DKIM`, `DMARC` e, quando aplicável,
 `autoconfig`/`autodiscover`. O webmail não deve ser confundido com o login da
-AIvyn: `nome@itsaivyn.com` é o identificador nesta primeira etapa, enquanto
+aivyn: `nome@itsaivyn.com` é o identificador nesta primeira etapa, enquanto
 `mail.itsaivyn.com` só será anunciado como caixa postal após entrega e
 recebimento reais serem testados.
 
@@ -54,21 +54,21 @@ enviar, organizar e excluir; envio e exclusão começam com aprovação explíci
 
 ## Direção de recebimento e envio
 
-O requisito do produto é uma caixa unificada, não fingir que a AIvyn é Gmail ou
+O requisito do produto é uma caixa unificada, não fingir que a aivyn é Gmail ou
 iCloud:
 
-- mensagens recebidas em `@itsaivyn.com` entram pelo domínio AIvyn e ficam no
+- mensagens recebidas em `@itsaivyn.com` entram pelo domínio aivyn e ficam no
   armazenamento próprio, com SPF, DKIM, DMARC, antispam, bounce e retenção;
 - Gmail, iCloud e outros provedores podem ser conectados por OAuth ou API oficial
   para importar mensagens e sincronizar pastas, sempre com escopos separados;
 - a interface pode mostrar várias origens de recebimento, mas o remetente de
-  qualquer envio pela AIvyn será um endereço `@itsaivyn.com`;
+  qualquer envio pela aivyn será um endereço `@itsaivyn.com`;
 - nunca usar senha de Gmail/iCloud, nunca forjar o remetente desses provedores e
   nunca prometer envio externo antes de validar autorização, limites e política
   do provedor;
 - enviar, apagar ou responder começa como rascunho com aprovação explícita.
 
 Sequência de implementação: contrato de mensagem e identificadores; ingestão
-do domínio AIvyn; armazenamento criptografado e pesquisa; OAuth Gmail; adapter
-iCloud compatível com as APIs disponíveis; fila de saída AIvyn; bounces e
+do domínio aivyn; armazenamento criptografado e pesquisa; OAuth Gmail; adapter
+iCloud compatível com as APIs disponíveis; fila de saída aivyn; bounces e
 auditoria; por fim a tela `/inbox` no app.

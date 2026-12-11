@@ -7,7 +7,8 @@ site em `frontend/` e do agente local em `app/desktop_agent/`.
 
 - `MainWindow.xaml` e `MainWindow.xaml.cs`: janela sem título, estados inicial e de login.
 - `Services/AivynAuthClient.cs`: login direto da conta AIvyn pelo contrato HTTP existente.
-- `Services/BrowserAuthBridge.cs`: listener loopback para o retorno futuro do seletor itsaivyn.
+- `Services/BrowserAuthBridge.cs`: listener loopback para o retorno do seletor itsaivyn.
+- `Services/TurnstileBridge.cs`: página local temporária para o desafio real do Cloudflare Turnstile.
 - `Models/`: contratos mínimos da sessão.
 - `Assets/`: backgrounds fornecidos e assets de marca copiados do pacote aprovado.
 
@@ -39,3 +40,12 @@ O app não aceita token de sessão na URL. A troca do código por sessão ainda
 precisa de um contrato de backend e da integração correspondente no frontend;
 até isso existir, o app informa que recebeu o retorno sem declarar login
 concluído.
+
+## CAPTCHA
+
+O desafio é aberto em uma página loopback temporária no navegador. Configure
+`AIVYN_TURNSTILE_SITE_KEY` no ambiente do Windows e
+`AIVYN_TURNSTILE_SECRET_KEY` no backend. O navegador envia o token por `POST`
+loopback; o app nunca o coloca na URL. O backend valida o token no
+`https://challenges.cloudflare.com/turnstile/v0/siteverify` antes de criar a
+sessão quando a chave secreta estiver configurada.

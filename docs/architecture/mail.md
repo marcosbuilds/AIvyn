@@ -2,7 +2,7 @@
 
 ## Separação de conceitos
 
-- Conta Aivyn: identidade e autenticação na plataforma, com login limitado ao
+- Conta aivyn: identidade e autenticação na plataforma, com login limitado ao
   domínio `@itsaivyn.com` nesta primeira etapa.
 - Endereço de e-mail: endereço que o usuário pode possuir, como `nome@itsaivyn.com`.
 - Caixa postal: armazenamento, envio, recebimento, pesquisa e organização de mensagens.
@@ -43,7 +43,7 @@ independente.
 
 O usuário pode receber mensagens de Gmail, iCloud e outros domínios na mesma
 caixa, inclusive quando elas forem importadas por uma conexão autorizada. O
-envio feito pela AIvyn, porém, só sai por `@itsaivyn.com`. O adapter deve manter
+envio feito pela aivyn, porém, só sai por `@itsaivyn.com`. O adapter deve manter
 `received_via`, `from`, `to`, `reply_to`, `provider_message_id` e o escopo de
 autorização separados; a UI não pode transformar uma conta conectada em um
 remetente disponível.

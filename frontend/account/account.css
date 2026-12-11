@@ -8,9 +8,8 @@ a { color: inherit; }
 .wrap { width: var(--wrap); margin-inline: auto; }
 .skip-link { position: fixed; top: 12px; left: 16px; z-index: 10; padding: 11px 14px; border-radius: var(--radius-small); background: var(--bone); color: var(--black); transform: translateY(-150%); transition: transform .2s ease; }
 .skip-link:focus { transform: translateY(0); }
-:where(a, button, input, textarea, select) { outline: none; }
-:where(a, button, input, textarea, select):focus-visible { outline: none; box-shadow: 0 0 0 2px var(--oxide); }
-button:focus-visible { outline: none; box-shadow: none; }
+:where(a, button, input, textarea) { outline: none; }
+:where(a, button, input, textarea):focus-visible { outline: none; box-shadow: 0 0 0 2px var(--oxide); }
 .account-layout, .account-footer { position: relative; z-index: 1; }
 .mobile-back { position: absolute; top: 18px; left: 0; display: inline-flex; min-height: 44px; align-items: center; color: var(--muted); font-size: .72rem; text-decoration: none; }
 .mobile-back:hover { color: var(--bone); }
@@ -39,8 +38,8 @@ button:focus-visible { outline: none; box-shadow: none; }
 .step-copy { margin: 11px 0 19px; color: var(--muted); font-size: .8rem; line-height: 1.5; }
 label { display: block; margin: 17px 0 8px; color: var(--muted); font-size: .71rem; }
 label span { color: var(--quiet); }
-input, select { width: 100%; min-height: 48px; padding: 0 12px; border: 1px solid var(--line); border-radius: var(--radius-control); outline: none; background: rgb(5 5 5 / 45%); color: var(--bone); font: inherit; font-size: .86rem; }
-input:focus, select:focus { border-color: var(--oxide); box-shadow: 0 0 0 3px rgb(184 121 84 / 16%); }
+input { width: 100%; min-height: 48px; padding: 0 12px; border: 1px solid var(--line); border-radius: var(--radius-control); outline: none; background: rgb(5 5 5 / 45%); color: var(--bone); font: inherit; font-size: .86rem; }
+input:focus { border-color: var(--oxide); box-shadow: 0 0 0 3px rgb(184 121 84 / 16%); }
 input::placeholder { color: var(--quiet); }
 .profile-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .email-input { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius-control); background: rgb(5 5 5 / 45%); }
@@ -60,10 +59,6 @@ input::placeholder { color: var(--quiet); }
 .button-primary:hover { background: #cc8f68; }
 .button-quiet { padding-inline: 4px; background: transparent; color: var(--muted); }
 .button-quiet:hover { color: var(--bone); }
-select { appearance: none; -webkit-appearance: none; padding-right: 38px; background-color: rgb(5 5 5 / 45%); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 14 14' fill='none'%3E%3Cpath d='m3.2 5.2 3.8 3.8 3.8-3.8' stroke='%23b87954' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); background-position: right 12px center; background-repeat: no-repeat; }
-select option { background: #141210; color: var(--bone); }
-input[type="date"] { color-scheme: dark; }
-input[type="date"]::-webkit-calendar-picker-indicator { margin-right: 2px; cursor: pointer; filter: invert(58%) sepia(23%) saturate(730%) hue-rotate(337deg) brightness(90%); opacity: .9; }
 .step-actions { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 12px; margin-top: 15px; }
 .password-meter { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 10px; margin-top: 8px; color: var(--quiet); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .62rem; }
 .password-meter i { display: block; height: 3px; background: var(--line); }
@@ -94,7 +89,7 @@ input[type="date"]::-webkit-calendar-picker-indicator { margin-right: 2px; curso
   .step-copy { margin-block: 8px 13px; font-size: .73rem; }
   .profile-grid { grid-template-columns: 1fr 1fr; gap: 8px; }
   label { margin-top: 11px; font-size: .66rem; }
-  input, select { min-height: 44px; padding-inline: 10px; font-size: .8rem; }
+  input { min-height: 44px; padding-inline: 10px; font-size: .8rem; }
   .button { min-height: 45px; }
   .step-actions { margin-top: 11px; }
   .account-footer { display: grid; grid-template-columns: 1fr 1fr; margin-top: 0; font-size: .54rem; }

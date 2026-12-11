@@ -8,7 +8,7 @@
 - **Device:** computador, celular ou outro dispositivo vinculado.
 - **Agent:** executor instalado em um dispositivo, associado a um proprietário.
 - **Connection:** autorização concedida a um serviço externo.
-- **Mailbox:** caixa postal opcional vinculada à conta Aivyn.
+- **Mailbox:** caixa postal opcional vinculada à conta aivyn.
 - **Account profile:** nome e preferências declaradas pelo usuário, sempre
   separadas de credenciais e memória operacional. Dados de idade, quando
   necessários, ficam em campo separado e não são requisito do núcleo.
@@ -27,7 +27,7 @@
    provisionada enquanto o provedor não estiver integrado.
 6. Revogação de conta ou dispositivo deve invalidar tokens e impedir novas operações.
 7. O cadastro na plataforma não deve exigir um PC.
-8. O seletor de contas do app pode lembrar contas Aivyn neste navegador, mas
+8. O seletor de contas do app pode lembrar contas aivyn neste navegador, mas
    cada sessão continua sendo autenticada e revogável no backend.
 9. Nome e sobrenome são dados de perfil. Gênero não é coletado pelo núcleo.
    Data de nascimento completa só entra se uma finalidade legal ou de segurança

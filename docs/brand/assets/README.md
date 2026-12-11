@@ -8,6 +8,14 @@ Arquivos vigentes fornecidos pelo usuário:
 - `aivyn-horizontal-watercolor-paper.png`: logo completa sobre papel aquarelado.
 - `aivyn-mascot-watercolor.png`: mascote isolado, sem fundo.
 
+## Variantes de entrega
+
+- `frontend/assets/aivyn-mascot-96.webp`: derivado comprimido do mascote oficial para
+  controles pequenos e o acesso da ajuda; não é uma nova ilustração.
+- `frontend/assets/aivyn-ai-icon-256.webp`: derivado para favicon e superfícies de
+  leitura; `frontend/assets/aivyn-ai-icon-720.webp`: derivado para a demonstração da
+  home. Ambos preservam o símbolo aprovado e só reduzem dimensões e peso.
+
 Os arquivos foram copiados sem edição. Novas superfícies devem usar somente os
 arquivos acima; exports planos e marcas anteriores não fazem parte do frontend
 publicável.

@@ -19,7 +19,7 @@ marca também definem uma linguagem de aquarela, papel e pigmento.
 - `help.itsaivyn.com` é uma superfície pública de ajuda, inicialmente enxuta.
 - `mail.itsaivyn.com` continua reservado para um futuro atalho da caixa de entrada;
   não afirmar que a caixa postal já foi provisionada.
-- O símbolo circular conectado é o ícone de Vyn/Aivyn; a logo horizontal é a
+- O símbolo circular conectado é o ícone de Vyn/aivyn; a logo horizontal é a
   logo completa; o mascote isolado é presença de marca e onboarding, não avatar
   automático de mensagens.
 - As interfaces usam Black como canvas, Bone para leitura, Oxide como acento e

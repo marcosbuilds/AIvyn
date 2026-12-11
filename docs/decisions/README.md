@@ -23,7 +23,7 @@ Decisões substituídas não ficam na árvore ativa. Quando uma decisão antiga 
 - [0003 — Vyn como inteligência principal](0003-vyn-primary.md)
 - [0004 — Plataforma independente de PC](0004-device-independence.md)
 - [0005 — Navegador isolado](0005-isolated-browser.md)
-- [0006 — Conta Aivyn como identidade obrigatória](0006-aivyn-account-first.md)
+- [0006 — Conta aivyn como identidade obrigatória](0006-aivyn-account-first.md)
 - [0007 — Superfícies por subdomínio e linguagem aquarelada](0007-watercolor-surfaces-and-domains.md)
 - [0008 — Entrada direta e cadastro responsivo](0008-direct-auth-flow.md)
 - [0009 — Routes de superfície e fallback de API](0009-surface-routes-and-api-fallback.md)

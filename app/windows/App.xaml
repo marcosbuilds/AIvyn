@@ -23,7 +23,7 @@
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="{x:Type Button}">
-            <Border x:Name="ButtonBorder" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="16" Padding="{TemplateBinding Padding}">
+            <Border x:Name="ButtonBorder" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="0,15,0,15" Padding="{TemplateBinding Padding}">
               <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
             </Border>
             <ControlTemplate.Triggers>
@@ -38,8 +38,8 @@
 
     <Style x:Key="QuietButton" TargetType="{x:Type Button}" BasedOn="{StaticResource AivynButton}">
       <Setter Property="Foreground" Value="{StaticResource BoneBrush}" />
-      <Setter Property="Background" Value="#1C1C1A" />
-      <Setter Property="BorderBrush" Value="#44F1E4CF" />
+      <Setter Property="Background" Value="#0AE6E2D9" />
+      <Setter Property="BorderBrush" Value="#26E6E2D9" />
       <Setter Property="BorderThickness" Value="1" />
     </Style>
 
@@ -50,11 +50,11 @@
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="{x:Type Button}">
-            <Border x:Name="OptionBorder" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="18" Padding="{TemplateBinding Padding}">
+            <Border x:Name="OptionBorder" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="0,17,0,17" Padding="{TemplateBinding Padding}">
               <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
             </Border>
             <ControlTemplate.Triggers>
-              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="OptionBorder" Property="Background" Value="#2C241E" /><Setter TargetName="OptionBorder" Property="BorderBrush" Value="{StaticResource OxideBrush}" /></Trigger>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="OptionBorder" Property="Background" Value="#17B87954" /><Setter TargetName="OptionBorder" Property="BorderBrush" Value="#8AB87954" /></Trigger>
               <Trigger Property="IsPressed" Value="True"><Setter TargetName="OptionBorder" Property="Opacity" Value="0.72" /></Trigger>
               <Trigger Property="IsEnabled" Value="False"><Setter TargetName="OptionBorder" Property="Opacity" Value="0.45" /></Trigger>
             </ControlTemplate.Triggers>
@@ -94,27 +94,5 @@
       <Setter Property="Padding" Value="14,2" />
     </Style>
 
-    <Style x:Key="AivynCheckBox" TargetType="{x:Type CheckBox}">
-      <Setter Property="Foreground" Value="{StaticResource BoneBrush}" />
-      <Setter Property="FontSize" Value="13" />
-      <Setter Property="Cursor" Value="Hand" />
-      <Setter Property="Template">
-        <Setter.Value>
-          <ControlTemplate TargetType="{x:Type CheckBox}">
-            <StackPanel Orientation="Horizontal">
-              <Border x:Name="CheckBorder" Width="20" Height="20" Background="#33131312" BorderBrush="#7AF1E4CF" BorderThickness="1" CornerRadius="6" VerticalAlignment="Center">
-                <TextBlock x:Name="CheckMark" Text="✓" Foreground="{StaticResource InkBrush}" FontSize="14" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed" />
-              </Border>
-              <ContentPresenter Margin="10,0,0,0" VerticalAlignment="Center" />
-            </StackPanel>
-            <ControlTemplate.Triggers>
-              <Trigger Property="IsChecked" Value="True"><Setter TargetName="CheckBorder" Property="Background" Value="{StaticResource OxideBrush}" /><Setter TargetName="CheckMark" Property="Visibility" Value="Visible" /></Trigger>
-              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="CheckBorder" Property="BorderBrush" Value="{StaticResource OxideBrush}" /></Trigger>
-              <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.45" /></Trigger>
-            </ControlTemplate.Triggers>
-          </ControlTemplate>
-        </Setter.Value>
-      </Setter>
-    </Style>
   </Application.Resources>
 </Application>

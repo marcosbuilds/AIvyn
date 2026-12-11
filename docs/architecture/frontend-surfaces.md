@@ -8,7 +8,7 @@ superfície fica em seu próprio diretório para manter responsabilidades claras
 | Diretório | Host/entrada | Responsabilidade |
 |---|---|---|
 | `frontend/index.html` | `itsaivyn.com` | Apresentação pública e entrada para conta/app |
-| `frontend/account/` | `account.itsaivyn.com` ou `/account/` | Criação e perfil inicial da conta AIvyn |
+| `frontend/account/` | `account.itsaivyn.com` ou `/account/` | Criação e perfil inicial da conta aivyn |
 | `frontend/app/` | `app.itsaivyn.com` ou `/app/` | Método itsaivyn, seletor de contas, login e aplicação autenticada |
 | `frontend/account/recovery/` | `account.itsaivyn.com/recovery/` | Entrada dedicada para recuperação, sem afirmar entrega de e-mail antes do provedor |
 | `frontend/help/` | `help.itsaivyn.com` | Ajuda pública inicial e primeiros passos |

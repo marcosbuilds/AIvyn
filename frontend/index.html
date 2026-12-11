@@ -9,35 +9,19 @@
     <meta property="og:description" content="aivyn organiza o próximo passo do que você quer fazer." />
     <meta property="og:image" content="/assets/aivyn-horizontal.png" />
     <meta name="twitter:card" content="summary_large_image" />
-    <link rel="icon" type="image/png" href="/assets/aivyn-ai-icon.png" />
+    <link rel="icon" type="image/webp" href="/assets/aivyn-ai-icon-256.webp" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="stylesheet" href="/mascot.css" />
-    <link rel="stylesheet" href="/site.css?v=20261211-home" />
-    <script>
-      (() => {
-        const host = window.location.hostname.toLowerCase();
-        const path = window.location.pathname.replace(/\/+$/, "") || "/";
-        const surfacePath = {
-          "account.itsaivyn.com": "/account/",
-          "app.itsaivyn.com": "/app/",
-          "help.itsaivyn.com": "/help/",
-        }[host];
-        if (surfacePath && (path === "/" || path === "/index.html")) {
-          window.location.replace(surfacePath + window.location.search + window.location.hash);
-          return;
-        }
-        document.documentElement.classList.add("m-enter");
-      })();
-    </script>
+    <link rel="stylesheet" href="/site.css?v=20261211-home2" />
+    <script src="/route.js"></script>
     <title>aivyn — inteligência pessoal</title>
   </head>
   <body>
-    <a class="skip-link" href="#main-content">Pular para o conteúdo</a>
-
-    <header class="site-header wrap">
+    <header class="site-header wrap nav">
+      <a class="skip-link" href="#main-content">Pular para o conteúdo</a>
       <a class="brand brand-lockup" href="/" aria-label="aivyn, início">
         <span class="brand-mascot mascot-shell" data-load="visible">
-          <img class="mascot-image" data-mascot-image src="/assets/aivyn-mascot.png" alt="" width="48" height="48" draggable="false" />
+          <img class="mascot-image" data-mascot-image src="/assets/aivyn-mascot-96.webp" alt="" width="48" height="45" draggable="false" />
         </span>
         <span class="brand-wordmark"><strong>a</strong><span>ivyn</span></span>
       </a>
@@ -48,22 +32,26 @@
     </header>
 
     <main id="main-content">
-      <section class="hero wrap" data-enter aria-labelledby="hero-title">
-        <div class="hero-copy">
-          <p class="eyebrow">inteligência pessoal</p>
-          <h1 id="hero-title">Você pede.<br /><em>Vyn continua.</em></h1>
-          <p class="hero-lead">Entende o contexto e transforma o próximo passo em algo visível.</p>
+      <section class="hero" data-enter aria-labelledby="hero-title">
+        <div class="wrap hero-layout">
+          <div class="hero-copy hero-text">
+          <p class="eyebrow">para continuar</p>
+          <h1 id="hero-title">Inteligência<br /><em>que continua.</em></h1>
+          <p class="hero-lead">Funciona no celular, na web e no Windows. Entende o contexto e transforma o próximo passo em algo visível.</p>
           <a class="primary-action" data-surface="app" href="/app/">
-            <span>Entrar com itsaivyn</span>
+            <span>Entrar com aivyn</span>
             <span class="action-arrow" aria-hidden="true"><img src="/assets/icons/ui/arrow-right.svg" alt="" width="16" height="16" /></span>
           </a>
-        </div>
-
-        <div class="hero-visual" aria-label="Demonstração de um pedido sendo organizado">
-          <div class="visual-symbol" aria-hidden="true">
-            <img src="/assets/aivyn-ai-icon.png" alt="" width="720" height="720" />
           </div>
-          <div class="workboard">
+
+          <div class="hero-visual" aria-label="Demonstração de um pedido sendo organizado">
+          <div class="visual-symbol" aria-hidden="true">
+            <picture>
+              <source media="(min-width: 641px) and (max-width: 800px)" srcset="/assets/aivyn-ai-icon-256.webp" />
+              <img src="/assets/aivyn-ai-icon-720.webp" alt="" width="720" height="720" />
+            </picture>
+          </div>
+          <div class="workboard" data-ui="workboard">
             <div class="workboard-top">
               <span class="workboard-status"><i aria-hidden="true"></i> agora</span>
               <span>vyn</span>
@@ -79,41 +67,56 @@
             </ol>
             <div class="workboard-bottom"><span class="flow-pulse" aria-hidden="true"></span><span>pronto para você revisar</span></div>
           </div>
+          </div>
         </div>
       </section>
 
       <section class="flow-section" aria-labelledby="flow-title">
         <div class="wrap flow-layout">
           <div class="flow-heading">
-            <p class="eyebrow">o trabalho aparece</p>
-            <h2 id="flow-title">Do pedido ao próximo passo.</h2>
+            <p class="eyebrow">o que fica</p>
+            <h2 id="flow-title">A inteligência da aivyn.</h2>
           </div>
-          <div class="flow-list">
-            <article class="flow-item">
-              <span class="flow-index">01</span>
-              <div><h3>Entender</h3><p>O contexto vem antes da ação.</p></div>
-            </article>
-            <article class="flow-item">
-              <span class="flow-index">02</span>
-              <div><h3>Organizar</h3><p>O plano fica curto e visível.</p></div>
-            </article>
-            <article class="flow-item">
-              <span class="flow-index">03</span>
-              <div><h3>Revisar</h3><p>Você decide quando algo precisa de aprovação.</p></div>
-            </article>
+          <div class="flow-right">
+            <div class="flow-list">
+              <article class="flow-item">
+                <div><h3>Contexto da inteligência</h3><p>O que importa não recomeça do zero.</p></div>
+              </article>
+              <article class="flow-item">
+                <div><h3>Controle da inteligência</h3><p>Você escolhe quando algo pode avançar.</p></div>
+              </article>
+              <article class="flow-item">
+                <div><h3>Evidência da inteligência</h3><p>O resultado mostra o que aconteceu.</p></div>
+              </article>
+            </div>
+            <div class="flow-visual" data-visual="continuity" role="img" aria-label="Mapa visual da continuidade entre contexto, controle e evidência"><img class="flow-map-image flow-map-vertical" src="/assets/continuity-map.svg" alt="" width="480" height="1040" loading="lazy" decoding="async" /><img class="flow-map-image flow-map-horizontal" src="/assets/continuity-map-wide.svg" alt="" width="1040" height="480" loading="lazy" decoding="async" /></div>
           </div>
-          <a class="quiet-action" href="/help/">Ver os primeiros passos <span aria-hidden="true"><img src="/assets/icons/ui/arrow-right.svg" alt="" width="16" height="16" /></span></a>
         </div>
+      </section>
+
+      <section class="closing-section" data-moment="word-highlight" aria-labelledby="closing-title">
+        <div class="wrap closing-stage">
+          <div class="closing-layout">
+            <div class="closing-copy">
+              <p class="eyebrow">um começo claro</p>
+              <h2 id="closing-title">O próximo passo com aivyn.</h2>
+              <p data-moment-statement>Uma pergunta vira contexto, contexto vira decisão, e decisão encontra um próximo passo claro.</p>
+              <a class="primary-action" data-surface="app" href="/app/"><span>Entrar com aivyn</span><span class="action-arrow" aria-hidden="true"><img src="/assets/icons/ui/arrow-right.svg" alt="" width="16" height="16" loading="lazy" decoding="async" /></span></a>
+            </div>
+            <div class="closing-visual" aria-hidden="true"><img src="/assets/closing-mark.svg" alt="" width="480" height="360" loading="lazy" decoding="async" /></div>
+          </div>
+          <footer class="site-footer">
+            <div class="footer-layout">
+              <span>aivyn</span>
+              <span>AI that helps you Visualize Your Mind.</span>
+              <span class="footer-links"><a href="/privacy/">Privacidade</a><a href="/terms/">Termos</a><span>© <span id="year"></span></span></span>
+            </div>
+          </footer>
       </section>
     </main>
 
-    <footer class="site-footer wrap">
-      <span>aivyn</span>
-      <span>AI that helps you Visualize Your Mind.</span>
-      <span class="footer-links"><a href="/privacy/">Privacidade</a><a href="/terms/">Termos</a><span>© <span id="year"></span></span></span>
-    </footer>
-
     <script src="/config.js"></script>
+    <script type="module" src="/assets/moments/moments.js"></script>
     <script src="/mascot.js" defer></script>
     <script src="/site.js" defer></script>
   </body>

@@ -6,4 +6,4 @@
   Referrer-Policy: strict-origin-when-cross-origin
   X-Frame-Options: DENY
   Permissions-Policy: camera=(), microphone=(), geolocation=()
-  Content-Security-Policy: default-src 'self'; script-src 'self' https://ajax.googleapis.com https://cdn.jsdelivr.net; worker-src 'self' blob:; style-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://api.itsaivyn.com https://orbit-8781dee9.aclclouds.online https://cdn.jsdelivr.net wss://api.itsaivyn.com wss://orbit-8781dee9.aclclouds.online; font-src 'self' data:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'
+  Content-Security-Policy: default-src 'self'; script-src 'self'; worker-src 'self' blob:; style-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://api.itsaivyn.com https://orbit-8781dee9.aclclouds.online wss://api.itsaivyn.com wss://orbit-8781dee9.aclclouds.online; font-src 'self' data:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'

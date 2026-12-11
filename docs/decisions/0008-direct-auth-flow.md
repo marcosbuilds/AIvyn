@@ -46,7 +46,7 @@ marca, código ou conteúdo.
 ## Consequências
 
 - A recuperação tem uma rota própria em `account/recovery/`, mas não afirma que
-  uma caixa postal Aivyn já está provisionada.
+  uma caixa postal aivyn já está provisionada.
 - A confirmação visual “Não sou um robô” é apenas uma etapa de interação até
   que um mecanismo real contra abuso seja integrado; ela não é tratada como
   prova de segurança no backend.

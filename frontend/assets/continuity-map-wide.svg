@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="480" viewBox="0 0 520 240" role="img" aria-labelledby="title desc">
+  <title id="title">Mapa de continuidade horizontal</title>
+  <desc id="desc">Três pontos conectados por uma linha horizontal.</desc>
+  <rect x="16" y="16" width="488" height="208" rx="72" fill="#e5d1b6" fill-opacity=".42"/>
+  <path d="M64 120h392" fill="none" stroke="#5a3a25" stroke-width="3"/>
+  <path d="M142 54v132M338 54v132" fill="none" stroke="#b87954" stroke-width="2" stroke-opacity=".7"/>
+  <circle cx="64" cy="120" r="32" fill="#b87954" stroke="#f1e4cf" stroke-width="12"/>
+  <circle cx="260" cy="120" r="32" fill="#5a3a25" stroke="#f1e4cf" stroke-width="12"/>
+  <circle cx="456" cy="120" r="32" fill="#b87954" stroke="#f1e4cf" stroke-width="12"/>
+  <circle cx="64" cy="120" r="42" fill="none" stroke="#b87954" stroke-width="1" stroke-opacity=".6"/>
+  <circle cx="260" cy="120" r="42" fill="none" stroke="#5a3a25" stroke-width="1" stroke-opacity=".35"/>
+  <circle cx="456" cy="120" r="42" fill="none" stroke="#b87954" stroke-width="1" stroke-opacity=".6"/>
+</svg>

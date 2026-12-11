@@ -5,9 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#050505" />
     <meta name="description" content="Crie sua conta @itsaivyn.com." />
-    <link rel="icon" type="image/png" href="/assets/aivyn-ai-icon.png" />
+    <link rel="icon" type="image/webp" href="/assets/aivyn-ai-icon-256.webp" />
     <link rel="manifest" href="/manifest.webmanifest" />
-    <link rel="stylesheet" href="/account/account.css?v=20261210-3" />
+    <link rel="stylesheet" href="/account/account.css?v=20261211-4" />
     <link rel="stylesheet" href="/mascot.css?v=20261210-3" />
     <title>Criar conta · AIvyn</title>
   </head>
@@ -17,7 +17,7 @@
       <a class="mobile-back" data-surface="app" href="/app/"><img class="back-icon" src="/assets/icons/ui/arrow-left.svg" alt="" width="16" height="16" />Voltar ao login</a>
       <section class="account-intro"><div class="account-intro-copy"><p class="eyebrow">CONTA AIvyn</p><h1>Crie sua conta.</h1><p>Um endereço <code>@itsaivyn.com</code> para levar Vyn com você.</p></div><div class="account-art" aria-hidden="true"><span class="mascot-shell mascot-art" data-load="desktop"><img class="mascot-image" data-mascot-image src="/assets/aivyn-mascot.png" alt="" width="260" height="310" draggable="false" /></span></div></section>
       <section class="account-card" aria-labelledby="form-title">
-        <div class="step-header"><div><p class="eyebrow">NOVO ACESSO</p><h2 id="form-title">Vamos começar.</h2></div><span class="step-count" id="step-count">1 / 4</span></div>
+        <div class="step-header"><div><p class="eyebrow">NOVO ACESSO</p><h2 id="form-title">Vamos começar.</h2></div><span class="step-count" id="step-count">1 / 3</span></div>
         <div class="step-meter" aria-hidden="true"><span id="step-meter-fill"></span></div>
         <form id="account-form" novalidate>
           <fieldset class="form-step is-active" data-step="1">
@@ -28,32 +28,25 @@
           </fieldset>
 
           <fieldset class="form-step" data-step="2">
-            <legend>Quando você nasceu?</legend>
-            <p class="step-copy">Isso ajuda a manter seu perfil completo.</p>
-            <div class="profile-grid"><div><label for="birth-date">Data de nascimento</label><input id="birth-date" name="birth_date" type="date" autocomplete="bday" required /></div><div><label for="gender">Gênero</label><select id="gender" name="gender" required><option value="">Selecione</option><option value="feminino">Feminino</option><option value="masculino">Masculino</option><option value="nao-binario">Não binário</option><option value="outro">Outro</option><option value="nao-informar">Prefiro não informar</option></select></div></div>
-            <div class="field-error" data-error-for="profile-details"></div><div class="step-actions"><button class="button button-quiet back-button" type="button" data-back="1">Voltar</button><button class="button button-primary next-button" type="button" data-next="3">Avançar</button></div>
-          </fieldset>
-
-          <fieldset class="form-step" data-step="3">
             <legend>Escolha seu endereço</legend>
             <p class="step-copy">Ele será usado para entrar na AIvyn.</p>
             <label for="email-local">Nome de usuário</label><div class="email-input"><input id="email-local" name="email_local" autocomplete="username" inputmode="email" placeholder="seu.nome" required /><span>@itsaivyn.com</span></div>
             <p class="field-hint">Use letras, números, ponto, hífen ou sublinhado.</p><p class="username-status" id="username-status" role="status" aria-live="polite"></p><div class="field-error" data-error-for="email-local"></div>
-            <div class="step-actions"><button class="button button-quiet back-button" type="button" data-back="2">Voltar</button><button class="button button-primary next-button" type="button" data-next="4">Avançar</button></div>
+            <div class="step-actions"><button class="button button-quiet back-button" type="button" data-back="1">Voltar</button><button class="button button-primary next-button" type="button" data-next="3">Avançar</button></div>
           </fieldset>
 
-          <fieldset class="form-step" data-step="4">
+          <fieldset class="form-step" data-step="3">
             <legend>Crie uma senha</legend>
             <p class="step-copy">Use pelo menos 12 caracteres. Evite espaços.</p>
             <label for="password">Senha</label><input id="password" name="password" type="password" autocomplete="new-password" minlength="12" required placeholder="Sua senha" /><div class="password-meter" aria-live="polite"><span id="password-strength">Digite uma senha</span><i><b id="password-strength-bar"></b></i></div>
             <label for="password-confirm">Confirme a senha</label><input id="password-confirm" name="password_confirm" type="password" autocomplete="new-password" required placeholder="Digite novamente" /><div class="field-error" data-error-for="password"></div>
-            <div class="step-actions"><button class="button button-quiet back-button" type="button" data-back="3">Voltar</button><button class="button button-primary" type="submit" id="submit-button">Criar conta</button></div>
+            <div class="step-actions"><button class="button button-quiet back-button" type="button" data-back="2">Voltar</button><button class="button button-primary" type="submit" id="submit-button">Criar conta</button></div>
           </fieldset>
           <div class="form-status" id="form-status" role="status" aria-live="polite"></div>
         </form>
       </section>
     </main>
     <footer class="account-footer wrap"><span>itsaivyn.com</span><span>AI that helps you Visualize Your Mind.</span><a data-surface="help" href="/help/">Ajuda</a></footer>
-    <script src="/config.js?v=20261211-1"></script><script src="/mascot.js?v=20261211-1" defer></script><script src="/site.js?v=20261211-1" defer></script><script src="/account/account.js?v=20261211-1" type="module"></script>
+    <script src="/config.js?v=20261211-1"></script><script src="/mascot.js?v=20261211-1" defer></script><script src="/site.js?v=20261211-1" defer></script><script src="/account/account.js?v=20261211-2" type="module"></script>
   </body>
 </html>

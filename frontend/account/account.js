@@ -13,12 +13,12 @@ let usernameRequestId = 0;
 
 function setStatus(message, error = false) { status.textContent = message; status.classList.toggle("is-error", error); }
 function showStep(step) {
-  currentStep = Math.min(4, Math.max(1, step));
+  currentStep = Math.min(3, Math.max(1, step));
   $$(".form-step").forEach((item) => item.classList.toggle("is-active", Number(item.dataset.step) === currentStep));
-  $("#step-count").textContent = `${currentStep} / 4`;
-  $("#step-meter-fill").style.width = `${currentStep * 25}%`;
+  $("#step-count").textContent = `${currentStep} / 3`;
+  $("#step-meter-fill").style.width = `${currentStep * (100 / 3)}%`;
   setStatus("");
-  document.querySelector(".form-step.is-active input, .form-step.is-active select")?.focus();
+  document.querySelector(".form-step.is-active input")?.focus();
 }
 function errorFor(id, message) { const target = document.querySelector(`[data-error-for="${id}"]`); if (target) target.textContent = message || ""; }
 function normalizeLocal(value) { return String(value || "").trim().toLowerCase(); }
@@ -75,19 +75,11 @@ function validateStep(step) {
     errorFor("profile-name", ""); return true;
   }
   if (step === 2) {
-    const birthDate = $("#birth-date").value;
-    const gender = $("#gender").value;
-    if (!birthDate) { errorFor("profile-details", "A data de nascimento é obrigatória."); $("#birth-date").focus(); return false; }
-    if (new Date(`${birthDate}T00:00:00`) > new Date()) { errorFor("profile-details", "A data de nascimento não pode estar no futuro."); $("#birth-date").focus(); return false; }
-    if (!gender) { errorFor("profile-details", "Escolha uma opção de gênero."); $("#gender").focus(); return false; }
-    errorFor("profile-details", ""); return true;
-  }
-  if (step === 3) {
     const local = normalizeLocal($("#email-local").value); const message = usernameMessage(local);
     if (message || !local) { errorFor("email-local", message || "Escolha um nome de usuário."); $("#email-local").focus(); return false; }
     errorFor("email-local", ""); return true;
   }
-  if (step === 4) {
+  if (step === 3) {
     const password = $("#password").value; const confirmation = $("#password-confirm").value;
     if (password.length < 12 || /\s/.test(password)) { errorFor("password", "Use pelo menos 12 caracteres, sem espaços."); $("#password").focus(); return false; }
     if (password !== confirmation) { errorFor("password", "As senhas ainda não coincidem."); $("#password-confirm").focus(); return false; }
@@ -102,20 +94,20 @@ async function nextStep(button) {
   if (button.disabled) return;
   const step = currentStep; if (!validateStep(step)) return;
   button.disabled = true; button.classList.add("is-loading");
-  if (step === 3) { const available = await checkUsername($("#email-local").value); if (available === false) { errorFor("email-local", "Escolha outro nome de usuário."); button.disabled = false; button.classList.remove("is-loading"); return; } }
+  if (step === 2) { const available = await checkUsername($("#email-local").value); if (available === false) { errorFor("email-local", "Escolha outro nome de usuário."); button.disabled = false; button.classList.remove("is-loading"); return; } }
   button.disabled = false; button.classList.remove("is-loading");
   showStep(Number(button.dataset.next));
 }
 
 async function submitAccount(event) {
-  event.preventDefault(); if (!validateStep(4)) return;
+  event.preventDefault(); if (!validateStep(3)) return;
   const button = $("#submit-button"); button.disabled = true; button.classList.add("is-loading"); button.setAttribute("aria-busy", "true"); button.dataset.label = button.textContent; button.textContent = "Criando"; setStatus("Preparando sua conta…");
   const firstName = $("#first-name").value.trim(); const lastName = $("#last-name").value.trim(); const local = normalizeLocal($("#email-local").value); const displayName = [firstName, lastName].filter(Boolean).join(" ");
-  const payload = { email: `${local}@itsaivyn.com`, password: $("#password").value, display_name: displayName, first_name: firstName, last_name: lastName || null, birth_date: $("#birth-date").value, gender: $("#gender").value, locale: "pt-BR", memory_preference: "ask" };
+  const payload = { email: `${local}@itsaivyn.com`, password: $("#password").value, display_name: displayName, first_name: firstName, last_name: lastName || null, locale: "pt-BR", memory_preference: "ask" };
   try {
     const response = await fetchApi("/api/auth/signup", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
     const data = await response.json().catch(() => ({})); if (!response.ok) throw new Error(responseMessage(data, "O cadastro está temporariamente indisponível. Tente novamente em instantes.", response.status));
-    localStorage.setItem("aivyn.accountSession", data.session_token); let saved = []; try { saved = JSON.parse(localStorage.getItem("aivyn.savedAccounts") || "[]"); } catch { saved = []; }
+    sessionStorage.setItem("aivyn.accountSession", data.session_token); let saved = []; try { saved = JSON.parse(localStorage.getItem("aivyn.savedAccounts") || "[]"); } catch { saved = []; }
     saved = saved.filter((item) => item.email !== data.account.email); saved.unshift({ email: data.account.email, display_name: data.account.display_name, profile: data.account.profile }); localStorage.setItem("aivyn.savedAccounts", JSON.stringify(saved.slice(0, 6)));
     setStatus("Conta criada. Abrindo o app…"); const nextUrl = typeof window.aivynSurfaceUrl === "function" ? window.aivynSurfaceUrl("app", "/app/?created=1") : "/app/?created=1"; window.location.assign(nextUrl);
   } catch (error) { setStatus(error instanceof TypeError || error?.name === "AbortError" ? "Não foi possível conectar agora. Tente novamente em instantes." : error.message, true); button.disabled = false; button.classList.remove("is-loading"); button.removeAttribute("aria-busy"); button.textContent = button.dataset.label || "Criar conta"; }

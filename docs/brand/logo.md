@@ -12,7 +12,7 @@ Os novos arquivos enviados pelo responsável pelo projeto foram preservados sem 
 
 ## Leitura visual observável
 
-O símbolo circular possui formas conectadas e um centro Oxide, representando a inteligência da AIvyn. Ele é o ícone da IA/Vyn e não deve ser usado automaticamente como avatar de uma mensagem.
+O símbolo circular possui formas conectadas e um centro Oxide, representando a inteligência da aivyn. Ele é o ícone da IA/Vyn e não deve ser usado automaticamente como avatar de uma mensagem.
 
 O mascote acompanhado do wordmark é a logo completa. O mascote isolado é um elemento de personagem e presença de marca, não uma confirmação de que a IA fala por meio de um avatar.
 

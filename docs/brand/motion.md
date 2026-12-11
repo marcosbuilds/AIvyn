@@ -2,7 +2,7 @@
 
 ## Objetivo
 
-Apresentar a identidade Aivyn em um primeiro vídeo público curto, refinado e reconhecível. A animação deve transmitir presença e continuidade, não espetáculo tecnológico.
+Apresentar a identidade aivyn em um primeiro vídeo público curto, refinado e reconhecível. A animação deve transmitir presença e continuidade, não espetáculo tecnológico.
 
 ## Direção
 
@@ -25,7 +25,7 @@ Apresentar a identidade Aivyn em um primeiro vídeo público curto, refinado e r
 
 ## Prompt curto para geração do primeiro vídeo
 
-> Use the attached Aivyn mascot/logo symbol as the exact visual reference. Create a refined 6–8 second brand motion reveal for the first public Aivyn announcement. On a pure Black `#050505` background, let the existing Bone `#E6E2D9` shapes emerge through a smooth, precise unfolding motion, preserving the original silhouette, proportions and central negative space. The Oxide `#B87954` accent enters last with a subtle, deliberate movement and settles into its exact original position. The symbol gently stabilizes, then reveal the supplied horizontal Aivyn isologo without redrawing or distorting its lettering. Premium, minimal, calm, confident motion; elegant easing; no camera shake. Use only the three exact brand colors. No extra objects, no particles, no glow, no gradients, no sci-fi effects, no added text, no invented mascot features. End on a clean, motionless logo hold for at least one second.
+> Use the attached aivyn mascot/logo symbol as the exact visual reference. Create a refined 6–8 second brand motion reveal for the first public aivyn announcement. On a pure Black `#050505` background, let the existing Bone `#E6E2D9` shapes emerge through a smooth, precise unfolding motion, preserving the original silhouette, proportions and central negative space. The Oxide `#B87954` accent enters last with a subtle, deliberate movement and settles into its exact original position. The symbol gently stabilizes, then reveal the supplied horizontal aivyn isologo without redrawing or distorting its lettering. Premium, minimal, calm, confident motion; elegant easing; no camera shake. Use only the three exact brand colors. No extra objects, no particles, no glow, no gradients, no sci-fi effects, no added text, no invented mascot features. End on a clean, motionless logo hold for at least one second.
 
 ## Revisão antes de publicar
 

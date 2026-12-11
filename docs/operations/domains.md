@@ -13,7 +13,7 @@ Domínio principal informado: `itsaivyn.com`.
 | `download.itsaivyn.com` | Distribuição e atualização do aplicativo | Planejado |
 | `help.itsaivyn.com` | Ajuda e documentação pública | CNAME proxied para `aivyn.ma1rcoswork.workers.dev` + Route `help.itsaivyn.com/*` → `aivyn` |
 | `status.itsaivyn.com` | Estado operacional dos serviços | Planejado |
-| `account.itsaivyn.com` | Criação e gestão da conta Aivyn | CNAME proxied para `aivyn.ma1rcoswork.workers.dev` + Route `account.itsaivyn.com/*` → `aivyn`; sessão centralizada no backend |
+| `account.itsaivyn.com` | Criação e gestão da conta aivyn | CNAME proxied para `aivyn.ma1rcoswork.workers.dev` + Route `account.itsaivyn.com/*` → `aivyn`; sessão centralizada no backend |
 | `mail.itsaivyn.com` | Atalho para a caixa de entrada | Reservado; só anunciar após SMTP, recebimento e envio testados |
 
 ## Evidência de DNS e Routes em 11 de dezembro de 2026

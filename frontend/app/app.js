@@ -6,11 +6,15 @@ const configuredOrigins = Array.isArray(window.AIVYN_CONFIG?.apiOrigins)
 const API_ORIGINS = [...new Set(configuredOrigins.map((item) => String(item).replace(/\/$/, "")).filter(Boolean))];
 let apiOriginIndex = 0;
 
+for (const legacyKey of ["aivyn.accountSession", "aivyn.deviceSession", "aivyn.deviceId", "aivyn.deviceOwner"]) {
+  localStorage.removeItem(legacyKey);
+}
+
 const state = {
-  accountToken: localStorage.getItem("aivyn.accountSession") || "",
+  accountToken: sessionStorage.getItem("aivyn.accountSession") || "",
   account: null,
-  deviceToken: localStorage.getItem("aivyn.deviceSession") || "",
-  deviceId: localStorage.getItem("aivyn.deviceId") || "",
+  deviceToken: sessionStorage.getItem("aivyn.deviceSession") || "",
+  deviceId: sessionStorage.getItem("aivyn.deviceId") || "",
   deviceConnected: false,
   connectionStatus: "loading",
   socket: null,
@@ -22,6 +26,31 @@ const state = {
 };
 
 const apiUrl = (path, origin = API_ORIGINS[apiOriginIndex] || window.location.origin) => `${origin}${path}`;
+
+function iconImage(name, size) {
+  const image = document.createElement("img");
+  image.src = `/assets/icons/ui/${name}.svg`;
+  image.alt = "";
+  image.width = size;
+  image.height = size;
+  image.loading = "lazy";
+  image.decoding = "async";
+  return image;
+}
+
+function emptyPanel(icon, title, message) {
+  const panel = document.createElement("div");
+  panel.className = "empty-panel";
+  const mark = document.createElement("span");
+  mark.className = "empty-mark";
+  mark.append(iconImage(icon, 22));
+  const heading = document.createElement("h2");
+  heading.textContent = title;
+  const copy = document.createElement("p");
+  copy.textContent = message;
+  panel.append(mark, heading, copy);
+  return panel;
+}
 
 async function apiFetch(path, options = {}) {
   let lastError;
@@ -84,9 +113,9 @@ function clearDeviceSession() {
   state.deviceToken = "";
   state.deviceId = "";
   state.deviceConnected = false;
-  localStorage.removeItem("aivyn.deviceSession");
-  localStorage.removeItem("aivyn.deviceId");
-  localStorage.removeItem("aivyn.deviceOwner");
+  sessionStorage.removeItem("aivyn.deviceSession");
+  sessionStorage.removeItem("aivyn.deviceId");
+  sessionStorage.removeItem("aivyn.deviceOwner");
 }
 
 function renderSavedAccounts() {
@@ -101,7 +130,7 @@ function renderSavedAccounts() {
     const button = document.createElement("button"); button.type = "button"; button.className = "account-row";
     const avatar = document.createElement("span"); avatar.className = "account-avatar"; avatar.textContent = (account.display_name || localPart(account.email) || "A").slice(0, 1).toUpperCase();
     const copy = document.createElement("span"); const name = document.createElement("strong"); name.textContent = account.display_name || localPart(account.email); const email = document.createElement("small"); email.textContent = account.email; copy.append(name, email);
-    const arrow = document.createElement("span"); arrow.className = "row-arrow"; arrow.innerHTML = '<img src="/assets/icons/ui/arrow-right.svg" alt="" width="16" height="16" />'; button.append(avatar, copy, arrow); button.addEventListener("click", () => selectLoginAccount(account.email)); container.append(button);
+    const arrow = document.createElement("span"); arrow.className = "row-arrow"; arrow.append(iconImage("arrow-right", 16)); button.append(avatar, copy, arrow); button.addEventListener("click", () => selectLoginAccount(account.email)); container.append(button);
   });
 }
 
@@ -141,11 +170,11 @@ function saveAccount(account) {
 }
 
 function setAccountSession(token, account) {
-  state.accountToken = token; state.account = account; localStorage.setItem("aivyn.accountSession", token); saveAccount(account);
+  state.accountToken = token; state.account = account; sessionStorage.setItem("aivyn.accountSession", token); saveAccount(account);
 }
 
 function clearAccountSession() {
-  state.accountToken = ""; state.account = null; localStorage.removeItem("aivyn.accountSession");
+  state.accountToken = ""; state.account = null; sessionStorage.removeItem("aivyn.accountSession");
 }
 
 async function login(event) {
@@ -185,12 +214,17 @@ function accountName() { return state.account?.display_name || localPart(state.a
 function renderAccountChrome() {
   const nameTarget = $("#account-name"); const emailTarget = $("#account-email"); const settingsEmail = $("#settings-email"); const settingsProfile = $("#settings-profile");
   if (nameTarget) nameTarget.textContent = accountName(); if (emailTarget) emailTarget.textContent = state.account?.email || ""; if (settingsEmail) settingsEmail.textContent = state.account?.email || "—";
-  const profile = state.account?.profile || {}; const details = [accountName(), profile.birth_date ? `Nascimento: ${profile.birth_date}` : "Perfil pessoal ainda pode ser completado nas configurações."]; if (settingsProfile) settingsProfile.textContent = details.join(" · ");
+  const details = [accountName(), "Preferências da conta ficam aqui."]; if (settingsProfile) settingsProfile.textContent = details.join(" · ");
 }
 
 function renderChat() {
   const container = $("#chat-messages"); container.replaceChildren();
-  if (!state.chat.length) { const empty = document.createElement("div"); empty.className = "chat-empty"; empty.innerHTML = "Ainda não há uma conversa aqui.<br /><span>Peça um plano, uma ideia ou o próximo passo.</span>"; container.append(empty); return; }
+  if (!state.chat.length) {
+    const empty = document.createElement("div"); empty.className = "chat-empty";
+    const detail = document.createElement("span"); detail.textContent = "Peça um plano, uma ideia ou o próximo passo.";
+    empty.append(document.createTextNode("Ainda não há uma conversa aqui."), document.createElement("br"), detail);
+    container.append(empty); return;
+  }
   state.chat.forEach((message) => { const item = document.createElement("article"); item.className = `chat-message ${message.role}`; item.textContent = message.content; container.append(item); }); container.scrollTop = container.scrollHeight;
 }
 
@@ -218,8 +252,25 @@ async function loadMemory() {
 }
 
 async function loadDevices() {
-  const list = $("#device-list"); list.innerHTML = "<div class=\"device-skeleton\" aria-hidden=\"true\"><span></span><span></span></div>";
-  try { const response = await apiFetch("/api/devices", { headers: authHeaders(), cache: "no-store" }); const payload = await response.json().catch(() => ({})); if (!response.ok) throw new Error(responseMessage(payload, "Não foi possível carregar")); const devices = payload.devices || []; if (!devices.length) { const empty = document.createElement("div"); empty.className = "empty-panel"; empty.innerHTML = '<span class="empty-mark"><img src="/assets/icons/ui/device.svg" alt="" width="22" height="22" /></span><h2>Conecte um computador</h2><p>O computador aparecerá aqui depois da aprovação.</p>'; list.replaceChildren(empty); return; } list.replaceChildren(); devices.forEach((device) => { const item = document.createElement("article"); item.className = "device-item"; const symbol = document.createElement("span"); symbol.className = "device-symbol"; symbol.innerHTML = `<img src="/assets/icons/ui/${device.platform?.includes("Windows") ? "device" : "monitor-off"}.svg" alt="" width="20" height="20" />`; const copy = document.createElement("span"); const name = document.createElement("strong"); name.textContent = device.device_name; const meta = document.createElement("small"); meta.textContent = `${device.platform} · ${device.revoked_at ? "revogado" : "vinculado"}`; copy.append(name, meta); const stateLabel = document.createElement("span"); stateLabel.className = "device-state"; stateLabel.textContent = device.revoked_at ? "REVOGADO" : device.device_id === state.deviceId && state.deviceConnected ? "CONECTADO" : "DISPONÍVEL"; item.append(symbol, copy, stateLabel); list.append(item); }); } catch (error) { const failure = error.message || "Não foi possível carregar"; const errorPanel = document.createElement("div"); errorPanel.className = "empty-panel"; errorPanel.innerHTML = `<span class="empty-mark"><img src="/assets/icons/ui/refresh.svg" alt="" width="22" height="22" /></span><h2>${failure}</h2><p>Tente atualizar esta área quando a conexão voltar.</p>`; list.replaceChildren(errorPanel); }
+  const list = $("#device-list");
+  const skeleton = document.createElement("div"); skeleton.className = "device-skeleton"; skeleton.setAttribute("aria-hidden", "true"); skeleton.append(document.createElement("span"), document.createElement("span")); list.replaceChildren(skeleton);
+  try {
+    const response = await apiFetch("/api/devices", { headers: authHeaders(), cache: "no-store" }); const payload = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(responseMessage(payload, "Não foi possível carregar"));
+    const devices = payload.devices || [];
+    if (!devices.length) { list.replaceChildren(emptyPanel("device", "Conecte um computador", "O computador aparecerá aqui depois da aprovação.")); return; }
+    list.replaceChildren();
+    devices.forEach((device) => {
+      const item = document.createElement("article"); item.className = "device-item";
+      const symbol = document.createElement("span"); symbol.className = "device-symbol"; symbol.append(iconImage(device.platform?.includes("Windows") ? "device" : "monitor-off", 20));
+      const copy = document.createElement("span"); const name = document.createElement("strong"); name.textContent = device.device_name; const meta = document.createElement("small"); meta.textContent = `${device.platform} · ${device.revoked_at ? "revogado" : "vinculado"}`; copy.append(name, meta);
+      const stateLabel = document.createElement("span"); stateLabel.className = "device-state"; stateLabel.textContent = device.revoked_at ? "REVOGADO" : device.device_id === state.deviceId && state.deviceConnected ? "CONECTADO" : "DISPONÍVEL";
+      item.append(symbol, copy, stateLabel); list.append(item);
+    });
+  } catch (error) {
+    const failure = error.message || "Não foi possível carregar";
+    list.replaceChildren(emptyPanel("refresh", failure, "Tente atualizar esta área quando a conexão voltar."));
+  }
 }
 
 function b64url(bytes) { let binary = ""; new Uint8Array(bytes).forEach((value) => { binary += String.fromCharCode(value); }); return btoa(binary).replaceAll("+", "-").replaceAll("/", "_").replaceAll("=", ""); }
@@ -239,9 +290,9 @@ async function discoverPc() { setConnectionState(state.connectionStatus === "una
 async function startPairing() {
   if (state.pairingBusy) return; const compactCode = $("#pairing-code").value.replace(/[^0-9A-Z]/gi, "").toUpperCase(); if (compactCode.length !== 10) { setPairStatus("Informe o código mostrado no AIvyn do computador.", true); $("#pairing-code").focus(); return; }
   state.pairingBusy = true; state.pairingCode = formatPairingCode(compactCode); setConnectionState("finding"); setButtonBusy($("#pair-button"), true); $("#pair-button").textContent = "Conectando"; setPairStatus("Encontrando o PC e preparando a solicitação…");
-  try { const identity = await ensureIdentity(); identity.clientNonce = b64url(crypto.getRandomValues(new Uint8Array(24))); await writeIdentity(identity); const codeHash = await sha256Hex(compactCode); const socket = new WebSocket(wsUrl()); state.socket = socket; socket.onopen = async () => { socket.send(JSON.stringify({ type: "hello", protocol: "1", device_name: identity.deviceName, platform: identity.platform, public_key: identity.publicKey, client_nonce: identity.clientNonce, pairing_code_hash: codeHash, account_session_token: state.accountToken })); }; socket.onmessage = async (event) => { const message = JSON.parse(event.data); if (message.type === "pairing_challenge") { const signature = await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, identity.privateKey, pairingPayload(message, identity)); socket.send(JSON.stringify({ type: "pairing_response", request_id: message.request_id, signature: b64url(signature) })); setConnectionState("waiting"); setPairStatus("Solicitação enviada. Aprove a conexão no computador."); } else if (message.type === "pairing_pending") { setConnectionState("waiting"); setPairStatus("Aguardando aprovação no PC…"); } else if (message.type === "session_authorized") { state.deviceToken = message.session_token; state.deviceId = message.device_id; localStorage.setItem("aivyn.deviceSession", state.deviceToken); localStorage.setItem("aivyn.deviceId", state.deviceId); localStorage.setItem("aivyn.deviceOwner", state.account?.user_id || ""); setConnectionState("connected"); setPairStatus("PC conectado. A Vyn agora pode usar essa capacidade quando você autorizar."); socket.close(); await loadHome(); await loadDevices(); } else if (message.type === "error") { if (["device_revoked", "session_invalid", "account_session_invalid", "device_owner_conflict"].includes(message.code)) clearDeviceSession(); setConnectionState("unavailable"); setPairStatus(message.message || "Não foi possível conectar o PC.", true); socket.close(); } }; socket.onerror = () => { setConnectionState("unavailable"); setPairStatus("Não foi possível abrir o canal com o PC. Tente novamente.", true); }; socket.onclose = () => { state.socket = null; state.pairingBusy = false; if (!state.deviceConnected) setConnectionState("unavailable"); setButtonBusy($("#pair-button"), false, "Encontrar meu PC"); }; } catch (error) { setConnectionState("unavailable"); setPairStatus(error.message || "Não foi possível iniciar a conexão.", true); state.pairingBusy = false; setButtonBusy($("#pair-button"), false, "Encontrar meu PC"); } }
+  try { const identity = await ensureIdentity(); identity.clientNonce = b64url(crypto.getRandomValues(new Uint8Array(24))); await writeIdentity(identity); const codeHash = await sha256Hex(compactCode); const socket = new WebSocket(wsUrl()); state.socket = socket; socket.onopen = async () => { socket.send(JSON.stringify({ type: "hello", protocol: "1", device_name: identity.deviceName, platform: identity.platform, public_key: identity.publicKey, client_nonce: identity.clientNonce, pairing_code_hash: codeHash, account_session_token: state.accountToken })); }; socket.onmessage = async (event) => { const message = JSON.parse(event.data); if (message.type === "pairing_challenge") { const signature = await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, identity.privateKey, pairingPayload(message, identity)); socket.send(JSON.stringify({ type: "pairing_response", request_id: message.request_id, signature: b64url(signature) })); setConnectionState("waiting"); setPairStatus("Solicitação enviada. Aprove a conexão no computador."); } else if (message.type === "pairing_pending") { setConnectionState("waiting"); setPairStatus("Aguardando aprovação no PC…"); } else if (message.type === "session_authorized") { state.deviceToken = message.session_token; state.deviceId = message.device_id; sessionStorage.setItem("aivyn.deviceSession", state.deviceToken); sessionStorage.setItem("aivyn.deviceId", state.deviceId); sessionStorage.setItem("aivyn.deviceOwner", state.account?.user_id || ""); setConnectionState("connected"); setPairStatus("PC conectado. A Vyn agora pode usar essa capacidade quando você autorizar."); socket.close(); await loadHome(); await loadDevices(); } else if (message.type === "error") { if (["device_revoked", "session_invalid", "account_session_invalid", "device_owner_conflict"].includes(message.code)) clearDeviceSession(); setConnectionState("unavailable"); setPairStatus(message.message || "Não foi possível conectar o PC.", true); socket.close(); } }; socket.onerror = () => { setConnectionState("unavailable"); setPairStatus("Não foi possível abrir o canal com o PC. Tente novamente.", true); }; socket.onclose = () => { state.socket = null; state.pairingBusy = false; if (!state.deviceConnected) setConnectionState("unavailable"); setButtonBusy($("#pair-button"), false, "Encontrar meu PC"); }; } catch (error) { setConnectionState("unavailable"); setPairStatus(error.message || "Não foi possível iniciar a conexão.", true); state.pairingBusy = false; setButtonBusy($("#pair-button"), false, "Encontrar meu PC"); } }
 
-async function resumeDevice() { if (localStorage.getItem("aivyn.deviceOwner") && localStorage.getItem("aivyn.deviceOwner") !== state.account?.user_id) clearDeviceSession(); if (!state.deviceToken || !state.deviceId) { setConnectionState("unavailable"); return; } setConnectionState("loading"); let authorized = false; try { const identity = await ensureIdentity(); identity.clientNonce = b64url(crypto.getRandomValues(new Uint8Array(24))); await writeIdentity(identity); const socket = new WebSocket(wsUrl()); state.socket = socket; socket.onopen = () => socket.send(JSON.stringify({ type: "hello", protocol: "1", device_name: identity.deviceName, platform: identity.platform, public_key: identity.publicKey, client_nonce: identity.clientNonce, session_token: state.deviceToken, account_session_token: state.accountToken })); socket.onmessage = (event) => { const message = JSON.parse(event.data); if (message.type === "session_authorized") { authorized = true; state.deviceId = message.device_id; state.deviceConnected = true; localStorage.setItem("aivyn.deviceId", state.deviceId); localStorage.setItem("aivyn.deviceOwner", state.account?.user_id || ""); setConnectionState("connected"); loadDevices(); } else if (message.type === "session_revoked" || message.type === "error") { if (message.type === "session_revoked" || ["device_revoked", "session_invalid", "account_session_invalid", "device_owner_conflict"].includes(message.code)) clearDeviceSession(); setConnectionState("unavailable"); socket.close(); } }; socket.onerror = () => { if (!authorized) setConnectionState("unavailable"); }; socket.onclose = () => { state.socket = null; if (!authorized && !state.deviceConnected) setConnectionState("unavailable"); }; } catch { clearDeviceSession(); setConnectionState("unavailable"); } }
+async function resumeDevice() { if (sessionStorage.getItem("aivyn.deviceOwner") && sessionStorage.getItem("aivyn.deviceOwner") !== state.account?.user_id) clearDeviceSession(); if (!state.deviceToken || !state.deviceId) { setConnectionState("unavailable"); return; } setConnectionState("loading"); let authorized = false; try { const identity = await ensureIdentity(); identity.clientNonce = b64url(crypto.getRandomValues(new Uint8Array(24))); await writeIdentity(identity); const socket = new WebSocket(wsUrl()); state.socket = socket; socket.onopen = () => socket.send(JSON.stringify({ type: "hello", protocol: "1", device_name: identity.deviceName, platform: identity.platform, public_key: identity.publicKey, client_nonce: identity.clientNonce, session_token: state.deviceToken, account_session_token: state.accountToken })); socket.onmessage = (event) => { const message = JSON.parse(event.data); if (message.type === "session_authorized") { authorized = true; state.deviceId = message.device_id; state.deviceConnected = true; sessionStorage.setItem("aivyn.deviceId", state.deviceId); sessionStorage.setItem("aivyn.deviceOwner", state.account?.user_id || ""); setConnectionState("connected"); loadDevices(); } else if (message.type === "session_revoked" || message.type === "error") { if (message.type === "session_revoked" || ["device_revoked", "session_invalid", "account_session_invalid", "device_owner_conflict"].includes(message.code)) clearDeviceSession(); setConnectionState("unavailable"); socket.close(); } }; socket.onerror = () => { if (!authorized) setConnectionState("unavailable"); }; socket.onclose = () => { state.socket = null; if (!authorized && !state.deviceConnected) setConnectionState("unavailable"); }; } catch { clearDeviceSession(); setConnectionState("unavailable"); } }
 
 async function logout() { try { if (state.accountToken) await apiFetch("/api/auth/logout", { method: "POST", headers: authHeaders() }); } catch { /* a sessão local ainda pode ser encerrada */ } if (state.socket) state.socket.close(); clearAccountSession(); state.chat = []; setLoginVisible(true); showAccountPicker(); showToast("Você saiu da conta AIvyn."); }
 

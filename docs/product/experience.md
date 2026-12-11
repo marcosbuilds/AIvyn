@@ -5,8 +5,8 @@
 `app.itsaivyn.com` é a experiência autenticada principal. O usuário deve encontrar Vyn sem navegar por um conjunto de produtos separados.
 
 `account.itsaivyn.com` é a superfície dedicada para criar e completar uma conta
-Aivyn. O app pode exibir um seletor de contas salvas neste navegador, no estilo
-de um perfil de conta, mas a identidade é sempre uma conta Aivyn autenticada.
+aivyn. O app pode exibir um seletor de contas salvas neste navegador, no estilo
+de um perfil de conta, mas a identidade é sempre uma conta aivyn autenticada.
 
 ## Áreas principais
 

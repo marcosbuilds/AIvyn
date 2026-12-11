@@ -9,7 +9,6 @@ a { color: inherit; }
 .skip-link:focus { transform: translateY(0); }
 :where(a, button) { outline: none; }
 :where(a, button):focus-visible { outline: none; box-shadow: 0 0 0 2px var(--oxide); }
-button:focus-visible { outline: none; box-shadow: none; }
 .recovery-top { position: relative; z-index: 1; padding-top: 18px; }
 .recovery-back { display: inline-flex; min-height: 44px; align-items: center; color: var(--muted); font-size: .76rem; text-decoration: none; }
 .recovery-back:hover { color: var(--bone); }

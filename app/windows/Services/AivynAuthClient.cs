@@ -17,6 +17,8 @@ public sealed class AivynAuthClient : IDisposable
     private static readonly Regex LocalPartPattern = new("^[a-z0-9](?:[a-z0-9._-]{1,62}[a-z0-9])?$", RegexOptions.Compiled | RegexOptions.CultureInvariant);
     private readonly HttpClient _httpClient = new() { Timeout = TimeSpan.FromSeconds(20) };
 
+    public static string TurnstileSiteKey => Environment.GetEnvironmentVariable("AIVYN_TURNSTILE_SITE_KEY")?.Trim() ?? string.Empty;
+
     public static bool TryNormalizeEmail(string input, out string email)
     {
         var normalized = (input ?? string.Empty).Trim().ToLowerInvariant();
@@ -32,7 +34,7 @@ public sealed class AivynAuthClient : IDisposable
         return true;
     }
 
-    public async Task<(AuthSession? Session, string? Error)> LoginAsync(string email, string password, CancellationToken cancellationToken = default)
+    public async Task<(AuthSession? Session, string? Error)> LoginAsync(string email, string password, string? captchaToken = null, CancellationToken cancellationToken = default)
     {
         foreach (var origin in ApiOrigins.Distinct(StringComparer.OrdinalIgnoreCase))
         {
@@ -40,7 +42,7 @@ public sealed class AivynAuthClient : IDisposable
             {
                 using var response = await _httpClient.PostAsJsonAsync(
                     $"{origin}/api/auth/login",
-                    new { email, password },
+                    new { email, password, captcha_token = captchaToken },
                     cancellationToken);
                 var body = await response.Content.ReadAsStringAsync(cancellationToken);
                 if (response.IsSuccessStatusCode)

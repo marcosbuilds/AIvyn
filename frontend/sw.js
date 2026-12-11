@@ -1,8 +1,9 @@
-const CACHE = "aivyn-shell-v9";
+const CACHE = "aivyn-shell-v10";
 const ASSETS = [
   "/",
   "/site.css",
   "/site.js",
+  "/route.js",
   "/legal.css",
   "/privacy/",
   "/terms/",
@@ -16,10 +17,12 @@ const ASSETS = [
   "/mascot.css",
   "/mascot.js",
   "/manifest.webmanifest",
-  "/assets/aivyn-ai-icon.png",
+  "/assets/aivyn-ai-icon-256.webp",
+  "/assets/aivyn-ai-icon-720.webp",
   "/assets/aivyn-horizontal.png",
   "/assets/aivyn-horizontal-paper.png",
   "/assets/aivyn-mascot.png",
+  "/assets/aivyn-mascot-96.webp",
   "/assets/mascot/aivyn-mascote.svg",
   "/assets/icons/ui/ai.svg",
   "/assets/icons/ui/apps.svg",

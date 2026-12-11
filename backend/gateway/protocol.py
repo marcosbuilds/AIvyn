@@ -114,8 +114,6 @@ class AccountSignupRequest(StrictModel):
     display_name: str = Field(min_length=1, max_length=80)
     first_name: str | None = Field(default=None, max_length=60)
     last_name: str | None = Field(default=None, max_length=60)
-    birth_date: str = Field(min_length=10, max_length=10)
-    gender: str = Field(min_length=2, max_length=32)
     locale: str = Field(default="pt-BR", min_length=2, max_length=16)
     memory_preference: str = Field(default="ask", min_length=2, max_length=24)
 
@@ -123,4 +121,5 @@ class AccountSignupRequest(StrictModel):
 class AccountLoginRequest(StrictModel):
     email: str = Field(min_length=3, max_length=254)
     password: str = Field(min_length=1, max_length=128)
+    captcha_token: str | None = Field(default=None, min_length=1, max_length=4096)
 

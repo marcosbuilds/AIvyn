@@ -50,7 +50,7 @@ os eventos de movimento.
 ## Regras de produto
 
 - O mascote é personagem e presença de marca; o símbolo circular continua sendo
-  o ícone da AIvyn e da IA.
+  o ícone da aivyn e da IA.
 - Não esconder conteúdo nem a ação principal atrás de um canvas 3D.
 - Respeitar `prefers-reduced-motion` e manter interação sem áudio.
 - Desligar o carregamento do modelo fora da área visível e registrar erro sem

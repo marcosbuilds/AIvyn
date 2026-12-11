@@ -9,7 +9,7 @@ que possam parecer conteúdo da interface.
 
 ```text
 Crie um background horizontal 16:9 para uma tela de criação de conta de um
-produto de tecnologia acolhedor chamado Aivyn, mantendo uma linguagem visual de
+produto de tecnologia acolhedor chamado aivyn, mantendo uma linguagem visual de
 aquarela contemporânea, artesanal e silenciosa. Use a paleta existente de preto
 carvão, marrom terracota/oxide muito suave, creme ósseo e pequenos toques de
 azul-petróleo dessaturado. Fundo claro-escuro de papel aquarelado muito fino,

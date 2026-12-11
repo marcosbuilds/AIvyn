@@ -1,4 +1,4 @@
-# Plano de ecossistemas Aivyn
+# Plano de ecossistemas aivyn
 
 ## Direção
 

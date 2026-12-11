@@ -24,6 +24,12 @@ PAIRING_TTL_SECONDS = int(os.getenv("ORBIT_PAIRING_TTL_SECONDS", "180"))
 # precisa fazer novo pareamento e aprovação.
 SESSION_TTL_SECONDS = int(os.getenv("ORBIT_SESSION_TTL_SECONDS", "2592000"))
 ACCOUNT_SESSION_TTL_SECONDS = int(os.getenv("AIVYN_ACCOUNT_SESSION_TTL_SECONDS", "2592000"))
+# Limita tentativas de autenticação por origem observada diretamente pelo
+# servidor. O proxy pode adicionar X-Forwarded-For, mas esse cabeçalho não é
+# usado para a proteção contra brute force.
+LOGIN_MAX_ATTEMPTS = int(os.getenv("AIVYN_LOGIN_MAX_ATTEMPTS", "8"))
+LOGIN_RATE_WINDOW_SECONDS = int(os.getenv("AIVYN_LOGIN_RATE_WINDOW_SECONDS", "600"))
+TURNSTILE_SECRET_KEY = os.getenv("AIVYN_TURNSTILE_SECRET_KEY", "").strip()
 LOCAL_AI_URL = os.getenv("ORBIT_LOCAL_AI_URL", "http://127.0.0.1:8000/v1").rstrip("/")
 LOCAL_AI_MODEL = os.getenv(
     "ORBIT_LOCAL_AI_MODEL", "bartowski/Qwen_Qwen3.5-9B-GGUF"

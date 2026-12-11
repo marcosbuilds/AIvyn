@@ -5,7 +5,9 @@
 
 ## Decisão
 
-Aivyn deve ser utilizável sem PC. Um computador vinculado amplia a execução, mas não é requisito de cadastro, conversa, memória ou capacidades que funcionem na plataforma.
+aivyn deve ser utilizável sem PC. Um computador vinculado amplia a execução, mas
+não é requisito de cadastro, conversa, memória ou capacidades que funcionem na
+plataforma.
 
 ## Consequências
 
