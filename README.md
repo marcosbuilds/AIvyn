@@ -30,8 +30,7 @@ O ZIP do backend é extraído diretamente na raiz do servidor ACLClouds e inicia
 python main.py
 ```
 
-O frontend é publicado como arquivos estáticos no Netlify ou no Worker/Pages da
-Cloudflare. No domínio `itsaivyn.com`, as superfícies `app`, `account` e `help`
+O frontend é publicado como arquivos estáticos no Worker/Pages da Cloudflare. No domínio `itsaivyn.com`, as superfícies `app`, `account` e `help`
 usam Routes do Worker e o `index.html` raiz encaminha cada hostname para sua
 pasta. Ele usa `frontend/config.js` para apontar para o backend ACLClouds; o
 backend aceita as origens públicas por `AIVYN_ALLOWED_ORIGINS` e protege o
@@ -53,4 +52,5 @@ Para a IA local opcional, use `app\scripts\install-local-ai.ps1` e `app\scripts\
 Set-Location backend
 ..\app\.venv\Scripts\python.exe -m pytest -q
 ```
+
 

@@ -2,7 +2,7 @@
 
 ## Estado observado no projeto de origem
 
-O README do pacote Orbit/aivyn descreve frontend estático publicado no Netlify e backend/gateway executado em ACLClouds. O agente Windows é distribuído separadamente. Isso descreve o pacote analisado, não garante que todos os ambientes estejam atualmente publicados ou operacionais.
+O README do pacote Orbit/aivyn descreve frontend estático publicado no Worker/Pages da Cloudflare e backend/gateway executado em ACLClouds. O agente Windows é distribuído separadamente. Isso descreve o pacote analisado, não garante que todos os ambientes estejam atualmente publicados ou operacionais.
 
 Em 11 de dezembro de 2026, o Worker `aivyn` já possui os hosts raiz e `www`, e
 a zona Cloudflare possui CNAMEs para `app`, `account`, `help` e `api`. As três
@@ -71,4 +71,5 @@ worker.
 ## Desktop
 
 Assinatura, atualização, verificação de integridade e rollback do agente precisam fazer parte do desenho de distribuição.
+
 
