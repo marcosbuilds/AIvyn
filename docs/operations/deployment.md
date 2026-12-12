@@ -38,7 +38,7 @@ ACLClouds. O ZIP não inclui banco local, logs, chaves, certificados ou tokens.
 Depois do upload, confirmar o processo na porta pública HTTPS/443 e resolver o
 aceite de Host no proxy/origem antes do teste de cadastro.
 
-O frontend estático pode ser publicado no Netlify ou no Cloudflare Pages/Worker.
+O frontend estático deste projeto é publicado no Cloudflare Pages/Worker.
 No deploy manual do Worker/Pages, publicar a pasta `frontend/` inteira. O
 `index.html` raiz redireciona `account.itsaivyn.com/`, `app.itsaivyn.com/` e
 `help.itsaivyn.com/` para `/account/`, `/app/` e `/help/`; isso mantém os links
@@ -71,3 +71,4 @@ worker.
 ## Desktop
 
 Assinatura, atualização, verificação de integridade e rollback do agente precisam fazer parte do desenho de distribuição.
+

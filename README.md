@@ -8,7 +8,7 @@ aivyn aproxima celular e PC por uma ponte segura. O celular solicita a conexão;
 
 - `agents.md` — regras do projeto e critérios de verificação.
 - `backend/` — raiz independente do servidor ACLClouds. Contém `main.py`, dependências, gateway, integrações, estado de execução e testes.
-- `frontend/` — raiz independente do site/PWA Netlify. Contém as superfícies
+- `frontend/` — raiz independente do site/PWA Cloudflare. Contém as superfícies
   `index.html`, `account/`, `app/` e `help/`, além de assets, manifest e
   configuração da origem do backend.
 - `app/` — agente Windows instalável e recursos locais, incluindo o runtime opcional de IA.
@@ -53,3 +53,4 @@ Para a IA local opcional, use `app\scripts\install-local-ai.ps1` e `app\scripts\
 Set-Location backend
 ..\app\.venv\Scripts\python.exe -m pytest -q
 ```
+
