@@ -1,10 +1,13 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
-$python = Join-Path $root '.venv\Scripts\python.exe'
-$cache = Join-Path $root '.cache'
-$tmp = Join-Path $root '.tmp'
-$modelDir = Join-Path $root 'models\Qwen3.5-9B-Q4_K_M'
-$runtimeDir = Join-Path $root 'runtime\llama.cpp'
+$workspace = Split-Path -Parent $root
+$backend = Join-Path $workspace 'backend'
+$local = Join-Path $workspace 'local'
+$python = Join-Path $backend '.venv\Scripts\python.exe'
+$cache = Join-Path $local 'cache'
+$tmp = Join-Path $local 'tmp'
+$modelDir = Join-Path $local 'models\Qwen3.5-9B-Q4_K_M'
+$runtimeDir = Join-Path $local 'runtime\llama.cpp'
 New-Item -ItemType Directory -Force -Path $cache, $tmp, $modelDir, $runtimeDir | Out-Null
 if (-not (Test-Path $python)) { throw "Execute scripts\bootstrap.ps1 primeiro." }
 
@@ -12,20 +15,20 @@ $env:PIP_CACHE_DIR = Join-Path $cache 'pip'
 $env:HF_HOME = Join-Path $cache 'huggingface'
 $env:TEMP = $tmp
 $env:TMP = $tmp
-if (-not (Test-Path (Join-Path $root '.venv\Lib\site-packages\huggingface_hub'))) { & $python -m pip install --disable-pip-version-check huggingface_hub }
+if (-not (Test-Path (Join-Path $backend '.venv\Lib\site-packages\huggingface_hub'))) { & $python -m pip install --disable-pip-version-check huggingface_hub }
 
 $releases = Invoke-RestMethod -Headers @{ 'User-Agent' = 'ORBIT-local-installer' } -Uri 'https://api.github.com/repos/ggml-org/llama.cpp/releases?per_page=20'
 $release = $releases | Where-Object { $_.assets | Where-Object { $_.name -match 'win.*x64.*\.zip$' } } | Select-Object -First 1
 $asset = $release.assets | Where-Object { $_.name -match 'win.*vulkan.*x64.*\.zip$' } | Select-Object -First 1
 if (-not $asset) { $asset = $release.assets | Where-Object { $_.name -match 'win.*x64.*\.zip$' -and $_.name -notmatch 'cuda|arm' } | Select-Object -First 1 }
 if (-not $asset) { throw 'Não encontrei um runtime Windows x64 do llama.cpp.' }
-$zip = Join-Path $root "runtime\$($asset.name)"
+$zip = Join-Path $local "runtime\$($asset.name)"
 if (-not (Test-Path $runtimeDir -PathType Container) -or -not (Get-ChildItem $runtimeDir -Filter 'llama-server.exe' -Recurse -ErrorAction SilentlyContinue)) {
     Write-Host "Baixando runtime llama.cpp $($release.tag_name) para D:..."
     Invoke-WebRequest -Uri $asset.browser_download_url -OutFile $zip
     Expand-Archive -LiteralPath $zip -DestinationPath $runtimeDir -Force
 }
-Set-Content -Path (Join-Path $root 'runtime\llama.cpp-version.txt') -Value "$($release.tag_name) / $($asset.name)"
+Set-Content -Path (Join-Path $local 'runtime\llama.cpp-version.txt') -Value "$($release.tag_name) / $($asset.name)"
 
 $model = Join-Path $modelDir 'Qwen_Qwen3.5-9B-Q4_K_M.gguf'
 if (-not (Test-Path $model)) {

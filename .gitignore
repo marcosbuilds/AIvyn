@@ -1,50 +1,31 @@
-app/.venv/
-app/.cache/
-app/.tmp/
 backend/.venv/
+local/*
+!local/README.md
 __pycache__/
 *.py[cod]
 .pytest_cache/
 .coverage
 htmlcov/
 
-backend/data/*.db
-backend/data/*.db-*
-backend/data/local-test/
-backend/data/agent-token
-backend/data/nvidia-api-key
-backend/data/orbit-memory.db*
-backend/data/tls/
-backend/logs/*.log
-app/models/*.gguf
-app/runtime/*.zip
-app/runtime/*
-!app/runtime/llama.cpp-version.txt
-
 # Local secrets and environment overrides
 .env
 
 # Browser profiles/caches may contain cookies, history, login databases, and local state.
-app/runtime/chrome-*/
+local/runtime/chrome-*/
 
 # Desktop client build output
 app/windows/bin/
 app/windows/obj/
 app/windows/dist/
 
-# Local model payloads can be nested below the model family directory.
-app/models/**/*.gguf
-
 # Legacy mascot models and web-only source duplicate; official sources live in docs/brand/assets/.
 frontend/assets/mascot/*.glb
 frontend/assets/brand/mascot/Vyn-sem-sorriso.png
 
 # Local visual-check output and generated previews
-.taste-skill/
-frontend/.taste-skill/
 frontend/deploys/
 backend/deploys/
-tools/mascot-preview.png
-tools/mascot-frames/
 tools/__pycache__/
+tools/*.glb
+.wrangler/
 

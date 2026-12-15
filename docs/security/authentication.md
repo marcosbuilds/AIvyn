@@ -34,7 +34,7 @@ OIDC client and account chooser as production. The dev server requires
 these settings in staging or production. The browser receives an `HttpOnly`
 session cookie from the backend and keeps no account bearer in `localStorage` or
 `sessionStorage`; its password stays in the ignored local credentials file and
-its database stays under `backend/data/local-test/`.
+its database stays under `local/data/local-test/`.
 
 The backend still exposes direct `/api/auth/login` and `/api/auth/signup`
 routes for native AIvyn accounts. Local login uses a development-only bypass;

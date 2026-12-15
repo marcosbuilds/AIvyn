@@ -1,7 +1,9 @@
 $ErrorActionPreference = "Stop"
 
 $backendRoot = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
-$sandboxDir = Join-Path $backendRoot "data\local-test"
+$workspaceRoot = (Resolve-Path (Join-Path $backendRoot "..")).Path
+$localRoot = Join-Path $workspaceRoot "local"
+$sandboxDir = Join-Path $localRoot "data\local-test"
 $pythonExe = Join-Path $backendRoot ".venv\Scripts\python.exe"
 $identityRoot = Join-Path (Split-Path -Parent (Split-Path -Parent $backendRoot)) "itsaivyn-identity"
 $identityClientFile = Join-Path $identityRoot "data\local-aivyn-client.json"
@@ -18,10 +20,11 @@ $env:AIVYN_ENV = "development"
 $env:AIVYN_ALLOW_INSECURE_TURNSTILE = "true"
 $env:AIVYN_TURNSTILE_SECRET_KEY = ""
 $env:AIVYN_DATA_DIR = $sandboxDir
+$env:AIVYN_LOCAL_DIR = $localRoot
 $env:AIVYN_DB_PATH = Join-Path $sandboxDir "orbit.db"
 $env:AIVYN_LOG_DIR = Join-Path $sandboxDir "logs"
 $env:AIVYN_AGENT_TOKEN_PATH = Join-Path $sandboxDir "agent-token"
-$env:AIVYN_FRONTEND_DIR = Join-Path $backendRoot "..\frontend"
+$env:AIVYN_FRONTEND_DIR = Join-Path $workspaceRoot "frontend"
 $env:AIVYN_ALLOWED_ORIGINS = "http://127.0.0.1:4178,http://localhost:4178"
 $env:AIVYN_ALLOWED_ORIGIN_REGEX = "^$"
 $env:AIVYN_IDENTITY_OIDC_ISSUER = "http://127.0.0.1:4180"

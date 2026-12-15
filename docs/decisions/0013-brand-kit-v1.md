@@ -29,10 +29,9 @@ que os arquivos fossem organizados.
 
 - Não combinar wordmark, símbolo e mascote em uma composição nova.
 - A web usa o SVG oficial e WebP transparente; o Windows usa o PNG sem boca.
-- Logos anteriores e modelos 3D legados não são ativos de interface. Alguns
-  arquivos históricos ainda podem existir localmente; sua retirada física fica
-  pendente se a ferramenta de arquivo bloquear a remoção. Assets ignorados pelo
-  Git não fazem parte de um deploy baseado no repositório.
+- Logos anteriores e modelos 3D legados não são ativos de interface. Os
+  arquivos históricos preservados ficam em `local/archives/`, fora da árvore
+  ativa e de qualquer deploy baseado no repositório.
 - O kit não altera identidade, permissões, arquitetura nem decisões do
   planejamento `planejamento.zip`.
 

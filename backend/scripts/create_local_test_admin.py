@@ -10,7 +10,7 @@ from pathlib import Path
 
 
 BACKEND_ROOT = Path(__file__).resolve().parents[1]
-SANDBOX_DIR = BACKEND_ROOT / "data" / "local-test"
+SANDBOX_DIR = BACKEND_ROOT.parent / "local" / "data" / "local-test"
 os.environ["AIVYN_DATA_DIR"] = str(SANDBOX_DIR)
 os.environ["AIVYN_DB_PATH"] = str(SANDBOX_DIR / "orbit.db")
 sys.path.insert(0, str(BACKEND_ROOT))

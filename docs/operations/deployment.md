@@ -7,8 +7,9 @@
 - `frontend/` é o pacote estático para Netlify. Não deve conter segredos de
   servidor.
 - `backend/` é a raiz ACLClouds; `backend/main.py` é o ponto de entrada.
-- `app/` é o agente Windows e contém runtimes locais. Não incluir caches,
-  modelos, logs ou ambiente virtual em pacotes de deploy.
+- `app/` é a fonte dos clientes e do agente local. Estado de máquina fica em
+  `local/`; não incluir caches, modelos, logs ou ambiente virtual em pacotes de
+  deploy.
 - `shared/` contém somente contratos pequenos e com poucas dependências.
 - Artefatos de deploy ficam em `frontend/deploys/<data>/` e
   `backend/deploys/<data>/`.
@@ -33,8 +34,8 @@ ser verificado no provedor antes de uma promoção.
 O preview isolado usa a página em `http://127.0.0.1:4178/app/` e backend em
 `http://127.0.0.1:4179`. O script
 `backend/scripts/start_local_login_sandbox.ps1` grava banco e logs em
-`backend/data/local-test/`, que é ignorado pelo Git. Não copie essa pasta para
-um pacote de deploy.
+`local/data/local-test/`, que é ignorado pelo Git. Não copie essa pasta para um
+pacote de deploy.
 
 ## Preparação para publicação futura
 

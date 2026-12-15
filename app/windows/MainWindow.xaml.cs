@@ -15,8 +15,8 @@ public partial class MainWindow : Window
     private readonly WindowsSessionStore _sessionStore = new();
     private string _normalizedEmail = string.Empty;
     private bool _busy;
-    private readonly BitmapImage _desktopBackground = new(new Uri("pack://application:,,,/Aivyn.Windows;component/Assets/Backgrounds/aivyn-desktop.png", UriKind.Absolute));
-    private readonly BitmapImage _mobileBackground = new(new Uri("pack://application:,,,/Aivyn.Windows;component/Assets/Backgrounds/aivyn-mobile.png", UriKind.Absolute));
+    private readonly BitmapImage _desktopBackground = new(new Uri("pack://application:,,,/Aivyn.Windows;component/assets/backgrounds/aivyn-desktop.png", UriKind.Absolute));
+    private readonly BitmapImage _mobileBackground = new(new Uri("pack://application:,,,/Aivyn.Windows;component/assets/backgrounds/aivyn-mobile.png", UriKind.Absolute));
 
     public MainWindow()
     {

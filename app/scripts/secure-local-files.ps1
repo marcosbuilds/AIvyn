@@ -1,15 +1,15 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $workspace = Split-Path -Parent $root
-$backend = Join-Path $workspace 'backend'
+$localData = Join-Path $workspace 'local\data'
 $targets = @(
-    (Join-Path $backend 'data\agent-token'),
-    (Join-Path $backend 'data\nvidia-api-key'),
-    (Join-Path $backend 'data\tls\orbit-local.key'),
-    (Join-Path $backend 'data\orbit.db'),
-    (Join-Path $backend 'data\orbit-memory.db'),
-    (Join-Path $backend 'data\orbit-memory.db-wal'),
-    (Join-Path $backend 'data\orbit-memory.db-shm')
+    (Join-Path $localData 'agent-token'),
+    (Join-Path $localData 'nvidia-api-key'),
+    (Join-Path $localData 'tls\orbit-local.key'),
+    (Join-Path $localData 'orbit.db'),
+    (Join-Path $localData 'orbit-memory.db'),
+    (Join-Path $localData 'orbit-memory.db-wal'),
+    (Join-Path $localData 'orbit-memory.db-shm')
 )
 $currentUser = [System.Security.Principal.WindowsIdentity]::GetCurrent().Name
 $principals = @(

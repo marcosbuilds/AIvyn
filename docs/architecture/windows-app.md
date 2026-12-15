@@ -3,7 +3,7 @@
 ## Limite de responsabilidade
 
 `app/windows/` é o cliente desktop WPF do aivyn. Ele não é o agente de
-capacidades locais (`app/desktop_agent/`) e não é a superfície web publicada
+capacidades locais (`app/agent/`) e não é a superfície web publicada
 (`frontend/`). O cadastro continua no site; o cliente desktop oferece somente
 login.
 
@@ -60,6 +60,6 @@ ele não substitui o OAuth do provedor.
 
 ## Assets e publicação
 
-Os backgrounds anexados foram copiados para `app/windows/Assets/Backgrounds/`.
+Os backgrounds anexados foram copiados para `app/windows/assets/backgrounds/`.
 Modelos, caches, perfis do navegador e logs continuam fora de qualquer pacote
 de deploy; somente a UI desktop usa esses assets.

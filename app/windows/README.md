@@ -1,16 +1,14 @@
 # AIvyn for Windows
 
 Esta pasta contém a primeira superfície desktop do AIvyn. Ela é independente do
-site em `frontend/` e do agente local em `app/desktop_agent/`.
+site em `frontend/` e do agente local em `app/agent/`.
 
 ## Responsabilidades
 
 - `MainWindow.xaml` e `MainWindow.xaml.cs`: janela sem título, estados inicial e de login.
-- `Services/AivynAuthClient.cs`: login direto da conta AIvyn pelo contrato HTTP existente.
-- `Services/BrowserAuthBridge.cs`: listener loopback para o retorno do seletor itsaivyn.
-- `Services/TurnstileBridge.cs`: página local temporária para o desafio real do Cloudflare Turnstile.
-- `Models/`: contratos mínimos da sessão.
-- `Assets/`: backgrounds fornecidos e assets de marca copiados do pacote aprovado.
+- `services/`: clientes e pontes locais do fluxo de autenticação.
+- `models/`: contratos mínimos da sessão.
+- `assets/`: backgrounds fornecidos e assets de marca copiados do pacote aprovado.
 
 O app não cria contas. O cadastro continua no site. A caixa postal `@itsaivyn.com`
 e a conta da plataforma AIvyn continuam conceitos diferentes, embora o login

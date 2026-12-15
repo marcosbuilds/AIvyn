@@ -1,26 +1,29 @@
 # Manifesto da documentação
 
-Hashes SHA-256 calculados em 2026-12-14 para todos os documentos Markdown desta pasta, exceto este manifesto.
+Hashes SHA-256 calculados em 2026-12-15 para todos os documentos Markdown desta pasta, exceto este manifesto.
 
-- architecture/accounts.md — SHA-256 809007e5121e93ae8cb406739c1a8835f05965b4084cee8da8e4f212005376e1
+- architecture/accounts.md — SHA-256 a72d9292ee0c0c7f9531aa92a8dab16211e3595e0f690b576649817047c1c3ae
 - architecture/browser.md — SHA-256 09c34d185e8af32c1e19fe8bcf47fb9f1fcd7be7a35949eb0a93aa632fd3ac0c
-- architecture/current-state.md — SHA-256 e6872fdcd66b53b0ef8a18e65b5bec6f9fb62ebaacbc95ef5041e88a907634f7
+- architecture/current-state.md — SHA-256 fe13d8aeb8758a1471499a3c1a9bc7c17352a8ef945ba4df4c3d01d108545020
 - architecture/devices.md — SHA-256 eb45ce0fd5c4c76e72cdd18d9493ccbce4188544bac55fa99504a923602eac5a
 - architecture/execution.md — SHA-256 ddc82f84b541f96788d1e52d4cd5f95d7cb1e891b2b9cc13b8b334f4334cb14e
-- architecture/frontend-surfaces.md — SHA-256 1cbd693436829ca5fc3533b310d8442d78ae15f635ebcf7c6a983a67a1ee649b
-- architecture/itsaivyn-identity-and-inbox.md — SHA-256 2218cf4cc7eeefe5cd0bd120a4c383007fcc5d5d1771d05649d1e8962f5de581
+- architecture/frontend-surfaces.md — SHA-256 89fab79ce6425508c831c04abe10c03618573d81c1a766173e6b960ef442709c
+- architecture/itsaivyn-identity-and-inbox.md — SHA-256 cbfa073e8afc6df8df48e65bd6fa3eb1b04f5c518fb5b653a05916984dc3a770
 - architecture/mail.md — SHA-256 47be0efca009e0699c478ed1dca7313cd65aab1439ce39cbf6e97da8a5803f46
 - architecture/memory.md — SHA-256 3e9e7b50ea54924b39e4f4d03bcdd0ccea0392b134f0ae435eb1ca1eded680da
 - architecture/overview.md — SHA-256 8a0696359a2c6e4b0e368c77371d66325bcd0ab8d5ba43977d59fe9d95350ec7
-- architecture/planning-alignment.md — SHA-256 f279d304a77348a8fce48c2e723d56d558a785402088b762d222cf45e9daeeb9
+- architecture/planning-alignment.md — SHA-256 0c6d10e642d61b312bef748ac23d8fa8f9f706f3f540e783602a92d38c8b8248
 - architecture/specialists.md — SHA-256 def5cb49874ad24100553028b2de3177c42e0c2e928adc24dd19a4a65773223c
-- architecture/windows-app.md — SHA-256 11dfa3f1aeeb1f41b3a00985fc3880bada006264253eb7b1c6d7d611dc0cb457
-- brand/assets/README.md — SHA-256 77ac7730af879fbabb4477686436d6bc1f2eb05f81fbb6c744f8f8dafc4eaa82
+- architecture/windows-app.md — SHA-256 4e4f874ea8719edbc405841165d0ea9e1bc6af915aa63b394433e787c44f630c
+- architecture/workspace-organization.md — SHA-256 7c5f82a110b699a7aeeed84552de5ab0f1b829ac231dd1daa5e7bbbcb451837b
+- brand/assets/README.md — SHA-256 b0dffa84a014c685d1446d0adf93a3e0bd8a95672fbb32afd133d2edf23016ec
+- brand/icons.md — SHA-256 ae734f66a11e38f94481935ddae554fdf97cbb066f85684a8ce5c79d0f20fca8
 - brand/identity.md — SHA-256 b7ffbef2ee5b6f918d3efb8cb811c7060253a6697aac417f6cff80590083c97d
-- brand/logo.md — SHA-256 6f6119035a8f0d1733aa93aa553af31d57f3fd83d23760ec61772f0727476734
-- brand/mascot-3d.md — SHA-256 e95d74f54dd114eb1a9326ef5810787117f04144ad18c3632849b768a88a110c
+- brand/logo.md — SHA-256 a90e54430f478caefa7c49aa8e1d7c8c03d75e024ac1be3aa93761fbbcc7b614
+- brand/mascot-3d.md — SHA-256 33e421d99530a4b4e304da42ba6a13f7250c30613e45c2b8a2c25d2d228151de
 - brand/motion.md — SHA-256 ed94460e16c005fec542ce31ad772e113ba0ce2d419ffae0fc409883e9155cb6
 - brand/palette.md — SHA-256 797faa4ec9a250ab450b6674de54498134c8d7dfaf779331478c2b78c6f73fae
+- brand/watercolor.md — SHA-256 5c01cd1f874469460659bec68c75031fbcd41fa854fe6744dd93dbe0844e6764
 - decisions/0001-product-identity.md — SHA-256 92433f7c5370daa65c42e2ed1c72772cfeffbd753275026637d4cc9506986ac3
 - decisions/0002-brand-palette.md — SHA-256 5aae41052f1d4d8d1e912e4ed3f28ab28923c2d2ad239b56718c9ab4429980cd
 - decisions/0003-vyn-primary.md — SHA-256 0280a1ca60d3518ad57ead6d60867e9bb12ea821f8c4994cfe15ffded4feaf79
@@ -28,27 +31,27 @@ Hashes SHA-256 calculados em 2026-12-14 para todos os documentos Markdown desta 
 - decisions/0005-isolated-browser.md — SHA-256 7ff384a48249fab0dc65a220abfbc2fe6dacd30f7b16f8ee3885dde8da1b8676
 - decisions/0006-aivyn-account-first.md — SHA-256 568a69cfc3d696bb796fbe1da4525ce3940b4e61c1fffb323302a8462eb0b3a9
 - decisions/0007-watercolor-surfaces-and-domains.md — SHA-256 2a8aa82a9049b9d9308ee5472932b32dd6142a0d743a54a9702df247419e8c95
-- decisions/0008-direct-auth-flow.md — SHA-256 d8f2dba4c3c6b58b4f5ec4c8497fc1d7cc6bda4baf0ba976429f54067bf1f114
+- decisions/0008-direct-auth-flow.md — SHA-256 ab4877a299a9e1e32e53fbba09f6f5e88903bcd26bc354760b38165c2eeebb5c
 - decisions/0009-surface-routes-and-api-fallback.md — SHA-256 e77b28ea772baf708fd5e1dbd0af1bcf601b5e0c49a919e47ef0445777a10776
 - decisions/0010-data-minimization-and-public-docs.md — SHA-256 0f595e6994207bbd76312e1eb2abbfe91765f81058f04066d656f6f3b33ad0fb
 - decisions/0011-server-owned-conversations-and-memory-consent.md — SHA-256 3945f8c48833181d9ae40cd1d8e1c14cc408f8208038468be42d8920101161da
 - decisions/0012-api-write-origin-and-post-retry.md — SHA-256 82f02de0ff94ce11e483f3f6218c2363f6b5ccf00b661b4e12963ad5a1c5c273
-- decisions/0013-brand-kit-v1.md — SHA-256 744d9fea525ce831c06537e14b13f21c8009ed4d2b4c8f47d212d324364f3c9a
-- decisions/0014-external-itsaivyn-identity.md — SHA-256 30f0e791155b6bacecebb2b5733c5897ab7afb9e2226b3a586d3927474d33e1e
+- decisions/0013-brand-kit-v1.md — SHA-256 81ae90a688c1a77d7e2a8d10b8935a39181942633f91676807798713c92d226b
+- decisions/0014-external-itsaivyn-identity.md — SHA-256 18bb2ebbd880f8b6721999d97a4bee18eda74099c423582ed8d3aef614b285f6
 - decisions/open-questions.md — SHA-256 58eba2eb75b64978e47b5d4fe8e9af3d0085650e437a74bf9f2c19df0ae8ccfb
 - decisions/README.md — SHA-256 e1b4c83972abfb84b9a1e276bba0f7e52b185a03def112db3be98e6121b630f7
 - design/background-prompts.md — SHA-256 2a7eccbba956e8d599c130115ee8f04ed4f4a3d585856196473cd5544cd57cc5
 - design/contract.md — SHA-256 554e9543eb4075131a45a038e69e0c97f23104ecadcc2e8afc1ec71b5019f098
 - experience/navigation.md — SHA-256 99f0c64ea02c48ca7985f30e17bacef6b305dbf35bda55d958b7926616126734
 - experience/onboarding.md — SHA-256 6b448f17ac8f242db1cabf70500e5ee3ba2dd811ef623d32602ddb4f549c4e4e
-- experience/page-flows.md — SHA-256 943b9a63a2839fd0af389d51e75aa30f23b566186c6c3e49af163de5bfa35361
+- experience/page-flows.md — SHA-256 616550323a35ac4c7534e1b920238609d3b1b0b40f21e9020db150afa2957a50
 - legal/data.md — SHA-256 de3558c9c46994ebac4541d050280fee88b993de0b6aa56d8ad0c5e0b3f75079
 - legal/privacy.md — SHA-256 db73d81697911a8912d4e019eff9bac29dfd7a388a759ca03fade81d0d0677c3
 - legal/README.md — SHA-256 af059f5d9f16a33df75591be9180c0bffd673c6c3329e749d73b70fdaa10b8f5
 - legal/terms.md — SHA-256 73291605e8e692defa79e21703b5fc8a53a28a52273edbf26f3ddef40b6d1f2e
 - operations/cloudflare-and-mail.md — SHA-256 9beee2bae0dabd56e9596654d035eb7841d7ca2c2af1cc5bc9ebbd1f61878755
 - operations/cloudflare-deploy.md — SHA-256 694487dbf26a36c085b535522d8a1de016512873076aa122ce11b0487270938d
-- operations/deployment.md — SHA-256 4847ca57844fcc9f2b6a46ffbff5856bd9efc7fce1b455b8de494082abe0e756
+- operations/deployment.md — SHA-256 987ff152db310b4d9eb2065901846debe525aa91195e4457665201478e1ea81e
 - operations/domains.md — SHA-256 324938a1cb6584e6b62dbdd08f3d4c591aad9caaa4e3823f03127ed4fdfd5e7c
 - operations/github.md — SHA-256 b0a5c5d7efbf23332f60ce81f04c505d37462819b61e70281118c09097217bd8
 - operations/reliability.md — SHA-256 120f24e57ddb9787d9d67e5eb01fa62d541e77c0348fb676e651534b8672dc95
@@ -60,9 +63,10 @@ Hashes SHA-256 calculados em 2026-12-14 para todos os documentos Markdown desta 
 - product/roadmap.md — SHA-256 f97521cb72086107833c9011ebe365aaefbecad23a15e0c21b12400e13323d5d
 - product/scope.md — SHA-256 4b47889b1f20beaccced4f18a0e955f906aac7ba9b60d588d19d7c00f7c46ca6
 - product/vision.md — SHA-256 43bf76b05a4b62666956a779e839d2614889733e9639bf59d7c5e07f8f0fe0c1
-- README.md — SHA-256 531b043fcecd620751fc293e590e4e4ebc998798cf8299900eb9bee872c0b3d4
+- README.md — SHA-256 7b4e4a8140521118366200a09ece7b05d0783e277166c07374142a294ad192d0
 - security/audit-2026-12-11.md — SHA-256 cdcacf2a33161aa9b677e69289388c0be5dba6f9413c04ed232a18aa47095d1b
+- security/audit-2026-12-14.md — SHA-256 953502498f9c1ea58f5dd7ea789eb1541c8414a6028ed6e43daf97a3b41ea6cb
+- security/authentication.md — SHA-256 07833025d0088ea4ddea0a8a7b72671857bd98aea89032e92004b9b129b89cb6
 - security/model.md — SHA-256 3ec8b56a382ddddbbc9dac015bd222129ff232aa5a8a86712cade217945242bb
 - security/permissions.md — SHA-256 0f5c5d651cacac8370c1e614e04468f19966c40e11213eac4e8bb40b48a1ddc7
 - security/privacy.md — SHA-256 bafc9e21239a81c28f43d8b07758e822f64572643b8ab7889e68741249bff444
-- security/audit-2026-12-14.md — SHA-256 953502498f9c1ea58f5dd7ea789eb1541c8414a6028ed6e43daf97a3b41ea6cb

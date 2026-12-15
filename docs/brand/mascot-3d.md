@@ -2,18 +2,17 @@
 
 ## Arte ativa
 
-O kit AIvyn v1 fornece o mascote Vyn em forma de V, sem boca, em PNG e WebP transparentes. A web usa `frontend/assets/brand/mascot/Vyn-sem-sorriso.webp`; o aplicativo Windows usa o PNG original em `app/windows/Assets/Brand/`. Os arquivos fonte preservados estão em `docs/brand/assets/mascot/`.
+O kit AIvyn v1 fornece o mascote Vyn em forma de V, sem boca, em PNG e WebP transparentes. A web usa `frontend/assets/brand/mascot/Vyn-sem-sorriso.webp`; o aplicativo Windows usa o PNG original em `app/windows/assets/brand/`. Os arquivos fonte preservados estão em `docs/brand/assets/mascot/`.
 
 Mantenha olhos, forma em V, braços, pés, paleta, ponto terracota e textura. O mascote pode acompanhar áreas editoriais e de identidade. O símbolo circular de rede neural continua sendo o ícone do produto.
 
 ## Modelos 3D antigos
 
 Os modelos 3D de versões anteriores não são usados, não estão versionados e
-estão ignorados pelo Git; a versão atual não os carrega. Eles ainda existem
-fisicamente no workspace local e podem ser servidos pelo preview estático se
-alguém conhecer a URL do arquivo. A remoção física foi tentada nesta rodada,
-mas a ferramenta de arquivos bloqueou a operação. Uma futura animação exige
-novo arquivo de origem aprovado e um fluxo de publicação revisado.
+estão ignorados pelo Git; a versão atual não os carrega. Foram preservados em
+`local/archives/mascot/web/` e não ficam disponíveis no preview estático. Uma
+futura animação exige novo arquivo de origem aprovado e um fluxo de publicação
+revisado.
 
 ## Limites de apresentação
 

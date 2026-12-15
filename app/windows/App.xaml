@@ -9,7 +9,7 @@
     <SolidColorBrush x:Key="MutedBoneBrush" Color="#B9B2A6" />
     <SolidColorBrush x:Key="OxideBrush" Color="#C77E54" />
     <SolidColorBrush x:Key="InkBrush" Color="#271911" />
-    <FontFamily x:Key="AivynDisplay">pack://application:,,,/Assets/#AIVYN Regular</FontFamily>
+    <FontFamily x:Key="AivynDisplay">pack://application:,,,/assets/#AIVYN Regular</FontFamily>
 
     <Style x:Key="AivynButton" TargetType="{x:Type Button}">
       <Setter Property="Foreground" Value="{StaticResource InkBrush}" />

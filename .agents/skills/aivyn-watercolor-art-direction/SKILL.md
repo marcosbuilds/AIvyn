@@ -12,7 +12,7 @@ Use this skill when changing the Aivyn public website, sign-in, account creation
 - Inspect the current route markup, styles, scripts, and agents.md before designing. Treat current source and live user direction as the authority for behavior.
 - Keep Aivyn's language short, human, and Brazilian Portuguese. Do not invent product abilities, account states, support promises, or connection behavior.
 - Preserve element IDs, data hooks, ARIA live regions, form validation, focus movement, Turnstile, disabled/loading states, and destinations unless the task explicitly changes them.
-- The Windows app already owns the visual watercolor background family in app/windows/Assets/Backgrounds/. Use its copied frontend assets when a page needs watercolor atmosphere.
+- The Windows app already owns the visual watercolor background family in app/windows/assets/backgrounds/. Use its copied frontend assets when a page needs watercolor atmosphere.
 
 ## Build a distinct page for each purpose
 

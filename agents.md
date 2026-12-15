@@ -4,7 +4,10 @@
 
 - `backend/` is the deploy root for ACLClouds. Its entry point is `main.py`.
 - `frontend/` is the deploy root for Netlify. It is static and must not contain server secrets.
-- `app/` contains the Windows desktop agent and local-only runtimes. Do not ship its caches, models, logs, or virtual environment in a deploy ZIP.
+- `app/` contains platform clients (`windows/`, `android/`, `ios/`), the local
+  agent (`agent/`) and scripts. Do not ship local state in a deploy ZIP.
+- `local/` contains ignored machine state: caches, models, runtimes, logs,
+  databases, previews and archives. It is never a deploy source.
 - `shared/` may only contain small, dependency-light contracts used by both backend and app.
 - `docs/` is repository-wide documentation.
 
@@ -23,3 +26,5 @@
 - Inspect the frontend at desktop and compact widths after UI changes.
 - Keep two accent colors plus the black canvas as the visual system.
 - Keep deploy artifacts under `backend/deploys/<date>/` and `frontend/deploys/<date>/`.
+- Keep each source directory named after one responsibility. Generated or
+  machine-specific material belongs in `local/`, not beside application code.

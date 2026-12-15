@@ -2,10 +2,10 @@
 
 Este diretório preserva os arquivos recebidos no kit de marca AIvyn v1. Os arquivos de origem são mantidos byte a byte; exports usados na web ficam em `frontend/assets/brand/`.
 
-Os arquivos de imagem na raiz com nomes anteriores e a antiga rota
-`mascot/aivyn-mascote.svg` foram atualizados com ativos oficiais correntes para
-evitar exibir os desenhos antigos por URLs salvas. São cópias de compatibilidade,
-não a fonte canônica; use somente os diretórios organizados abaixo.
+Os arquivos de imagem na raiz com nomes anteriores foram mantidos como fonte
+histórica. A fonte canônica está somente nos diretórios organizados abaixo;
+arquivos antigos de trabalho foram retirados da árvore ativa e preservados em
+`local/archives/` quando necessário.
 
 ## Símbolo de rede neural
 

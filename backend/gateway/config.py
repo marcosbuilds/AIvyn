@@ -6,11 +6,13 @@ from urllib.parse import urlparse
 
 
 ROOT_DIR = Path(__file__).resolve().parents[1]
-DATA_DIR = Path(os.getenv("AIVYN_DATA_DIR", str(ROOT_DIR / "data"))).resolve()
-LOG_DIR = Path(os.getenv("AIVYN_LOG_DIR", str(ROOT_DIR / "logs"))).resolve()
+WORKSPACE_DIR = ROOT_DIR.parent
+LOCAL_DIR = Path(os.getenv("AIVYN_LOCAL_DIR", str(WORKSPACE_DIR / "local"))).resolve()
+DATA_DIR = Path(os.getenv("AIVYN_DATA_DIR", str(LOCAL_DIR / "data"))).resolve()
+LOG_DIR = Path(os.getenv("AIVYN_LOG_DIR", str(LOCAL_DIR / "logs"))).resolve()
 FRONTEND_DIR = Path(os.getenv("AIVYN_FRONTEND_DIR", str(ROOT_DIR.parent / "frontend")))
-MODEL_DIR = ROOT_DIR / "models"
-RUNTIME_DIR = ROOT_DIR / "runtime"
+MODEL_DIR = Path(os.getenv("AIVYN_MODEL_DIR", str(LOCAL_DIR / "models"))).resolve()
+RUNTIME_DIR = Path(os.getenv("AIVYN_RUNTIME_DIR", str(LOCAL_DIR / "runtime"))).resolve()
 
 DB_PATH = Path(os.getenv("AIVYN_DB_PATH", str(DATA_DIR / "orbit.db"))).resolve()
 AGENT_TOKEN_PATH = Path(os.getenv("AIVYN_AGENT_TOKEN_PATH", str(DATA_DIR / "agent-token"))).resolve()

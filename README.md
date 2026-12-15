@@ -11,7 +11,9 @@ aivyn aproxima dispositivos e capacidades por uma conexão autorizada. O PC deci
 - `frontend/` — raiz independente do site/PWA Netlify. Contém as superfícies
   `index.html`, `account/`, `app/` e `help/`, além de assets, manifest e
   configuração da origem do backend.
-- `app/` — agente Windows instalável e recursos locais, incluindo o runtime opcional de IA.
+- `app/` — fontes dos clientes Windows, Android e iOS, agente local e scripts.
+- `local/` — estado de máquina ignorado pelo Git: modelos, runtimes, caches,
+  logs, bancos, prévias e arquivos preservados.
 - `shared/` — contratos mínimos realmente universais entre backend e app.
 - `docs/` — decisões de arquitetura que não pertencem a um deploy específico.
 
@@ -56,13 +58,13 @@ Para manter a prévia web local com conta isolada, siga
 `backend/scripts/start_local_login_sandbox.ps1`. Não use o banco de sandbox para
 deploy.
 
-Para a IA local opcional, use `app\scripts\install-local-ai.ps1` e `app\scripts\start-local-ai.ps1`. Os arquivos baixados ficam em `app/` e não entram nos ZIPs de publicação.
+Para a IA local opcional, use `app\scripts\install-local-ai.ps1` e `app\scripts\start-local-ai.ps1`. Os arquivos baixados ficam em `local/` e não entram nos ZIPs de publicação.
 
 ## Verificação
 
 ```powershell
 Set-Location backend
-..\app\.venv\Scripts\python.exe -m pytest -q
+.\.venv\Scripts\python.exe -m pytest -q
 ```
 
 

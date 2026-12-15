@@ -46,7 +46,7 @@
             <Border Width="470" MaxWidth="620" Margin="20" Padding="28" HorizontalAlignment="Center" VerticalAlignment="Center" Background="#E9F1E4CF" BorderBrush="#99F1E4CF" BorderThickness="1" CornerRadius="0,26,0,26">
               <StackPanel HorizontalAlignment="Center">
                 <Border Width="250" Height="210" HorizontalAlignment="Center" Background="#F1E4CF" BorderBrush="#80A96C4F" BorderThickness="1" CornerRadius="0,18,0,18" ClipToBounds="True">
-                  <Image Source="/Aivyn.Windows;component/Assets/aivyn-ai-icon-paper.png" Stretch="Uniform" />
+                  <Image Source="/Aivyn.Windows;component/assets/aivyn-ai-icon-paper.png" Stretch="Uniform" />
                 </Border>
                 <TextBlock Text="AIvyn for Windows" Margin="0,18,0,16" HorizontalAlignment="Center" Foreground="{StaticResource InkBrush}" FontFamily="{StaticResource AivynDisplay}" FontSize="24" />
                 <Button Content="Começar" Width="210" HorizontalAlignment="Center" Style="{StaticResource AivynButton}" Click="BeginButton_Click" />
@@ -57,7 +57,7 @@
           <Grid x:Name="LoginView" Visibility="Collapsed">
               <Border Width="450" MaxWidth="620" Margin="16" Padding="24" HorizontalAlignment="Center" VerticalAlignment="Center" Background="#E30A0A09" BorderBrush="#70F1E4CF" BorderThickness="1" CornerRadius="0,26,0,26">
                 <StackPanel>
-                  <Image Width="50" Height="50" HorizontalAlignment="Center" Source="/Aivyn.Windows;component/Assets/Brand/network-icon-paper.png" Stretch="Uniform" />
+                          <Image Width="50" Height="50" HorizontalAlignment="Center" Source="/Aivyn.Windows;component/assets/brand/network-icon-paper.png" Stretch="Uniform" />
                   <TextBlock Text="Entrar" Margin="0,10,0,2" HorizontalAlignment="Center" Foreground="{StaticResource BoneBrush}" FontFamily="{StaticResource AivynDisplay}" FontSize="28" />
                   <TextBlock Text="Sua conta AIvyn" HorizontalAlignment="Center" Foreground="{StaticResource MutedBoneBrush}" FontSize="12" />
 
@@ -66,7 +66,7 @@
                       <Grid MinHeight="58">
                         <Grid.ColumnDefinitions><ColumnDefinition Width="52" /><ColumnDefinition Width="*" /><ColumnDefinition Width="22" /></Grid.ColumnDefinitions>
                         <Border Width="42" Height="42" Grid.Column="0" Background="#F1E4CF" CornerRadius="0,13,0,13" ClipToBounds="True">
-                          <Image Source="/Aivyn.Windows;component/Assets/Brand/Vyn-sem-sorriso.png" Stretch="Uniform" />
+                          <Image Source="/Aivyn.Windows;component/assets/brand/Vyn-sem-sorriso.png" Stretch="Uniform" />
                         </Border>
                         <StackPanel Grid.Column="1" VerticalAlignment="Center">
                           <TextBlock Text="Continuar com itsaivyn" Foreground="{StaticResource BoneBrush}" FontSize="13" FontWeight="SemiBold" />

@@ -13,6 +13,6 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <Resource Include="Assets\**" />
+    <Resource Include="assets\**" />
   </ItemGroup>
 </Project>

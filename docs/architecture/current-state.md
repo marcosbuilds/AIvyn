@@ -1,6 +1,6 @@
-# Estado observado no projeto Orbit/aivyn
+# Estado observado no projeto aivyn
 
-**Base:** workspace `D:\projetos\Orbit`, código e documentação revisados em 2026-12-14.
+**Base:** workspace `D:\projetos\Its AIvyn`, código e documentação revisados em 2026-12-15.
 **Propósito:** registrar a diferença entre o ponto de partida e a visão do produto.  
 **Não é:** auditoria de segurança independente, garantia de deploy ou certificação de prontidão.
 
@@ -8,7 +8,8 @@
 
 - `frontend/`: aplicação web estática/PWA; destino Netlify conforme `agents.md`.
 - `backend/`: FastAPI e gateway com WebSocket, estado SQLite e integrações de IA/memória.
-- `app/`: agente Windows e scripts locais.
+- `app/`: clientes Windows/Android/iOS, agente local e scripts de operação.
+- `local/`: estado de máquina ignorado pelo Git, separado do código.
 - `shared/`: contratos compartilhados.
 - `docs/decisions/`: ADRs do estágio Orbit.
 
@@ -66,9 +67,8 @@ qual versão está publicada nos provedores.
   personagem em V sem boca. Os arquivos web ficam em `frontend/assets/brand/`.
 - As superfícies ativas usam o WebP transparente do Vyn e o símbolo circular
   para favicon e identidade da IA. O HTML e o service worker não referenciam
-  modelos 3D. Arquivos 3D locais estão ignorados pelo Git, mas ainda existem e
-  podem ser servidos pelo preview; a exclusão física foi bloqueada pela
-  ferramenta de arquivos.
+  modelos 3D. Arquivos 3D antigos foram preservados em
+  `local/archives/mascot/web/` e não fazem parte do preview.
 
 ## Lacunas para a próxima etapa
 
@@ -103,10 +103,10 @@ O armazenamento usa SQLite, FTS5 quando disponível e vetores determinísticos c
 
 ## Nota sobre verificação
 
-Nesta rodada, foram feitas verificações de sintaxe dos arquivos Python e
-JavaScript alterados. A suíte de testes não foi executada. Nenhuma versão foi
-publicada; deploy, isolamento negativo multiusuário e persistência de produção
-continuam sem comprovação nesta rodada.
+Nesta rodada, a suíte de backend e a prévia visual do frontend são verificadas
+separadamente; nenhuma versão é publicada por este documento. Deploy,
+isolamento negativo multiusuário e persistência de produção continuam sem
+comprovação nesta rodada.
 
 ## Próximas ações técnicas recomendadas
 

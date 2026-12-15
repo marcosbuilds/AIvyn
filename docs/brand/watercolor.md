@@ -1,6 +1,6 @@
 # Aquarela AIvyn
 
-- aivyn-desktop-paper.png and aivyn-mobile-paper.png were copied from the backgrounds already used by the Windows app in app/windows/Assets/Backgrounds/. The originals remain unchanged; the website uses different crops by page.
+- aivyn-desktop-paper.png and aivyn-mobile-paper.png were copied from the backgrounds already used by the Windows app in app/windows/assets/backgrounds/. The originals remain unchanged; the website uses different crops by page.
 - continuity-atlas.png is a transparent watercolor illustration generated on December 12, 2026 for the Contexto / Controle / Evidência section. It replaces the prior hand-drawn code diagram.
 - continuity-atlas-warm.png is a transparent warm-palette watercolor illustration generated on December 12, 2026 for the Contexto / Controle / Evidência section. It replaces the earlier blue-accent version without changing the section's links or copy.
 - next-step-watercolor.png is a transparent watercolor illustration generated on December 12, 2026 for the “Seu próximo passo” section. It replaces the framed line drawing; the artwork has no text, logo, or controls.
