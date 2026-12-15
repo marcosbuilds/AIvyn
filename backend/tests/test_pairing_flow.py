@@ -11,7 +11,7 @@ def test_mobile_code_is_required_and_rate_limited_without_storing_plaintext():
     main.pairing_code_failures.clear()
 
 
-def test_pairing_discovery_does_not_trust_forwarded_for(tmp_path, monkeypatch):
+def test_pairing_discovery_requires_account_and_does_not_trust_forwarded_for(tmp_path, monkeypatch):
     monkeypatch.setattr(config, "DATA_DIR", tmp_path)
     monkeypatch.setattr(config, "DB_PATH", tmp_path / "orbit.db")
     monkeypatch.setattr(config, "AGENT_TOKEN_PATH", tmp_path / "agent-token")
@@ -20,9 +20,15 @@ def test_pairing_discovery_does_not_trust_forwarded_for(tmp_path, monkeypatch):
     main.agent_pairing_codes[123] = "7K3M9Q4R2T"
     main.agent_client_ips[123] = "203.0.113.7"
     with TestClient(app) as client:
-        response = client.get(
+        unauthenticated = client.get(
             "/api/pairing/discover",
             headers={"X-Forwarded-For": "203.0.113.7"},
+        )
+        assert unauthenticated.status_code == 401
+        monkeypatch.setattr(main, "_account_session_from_header", lambda _: {"user_id": "usr_test"})
+        response = client.get(
+            "/api/pairing/discover",
+            headers={"Authorization": "Bearer test-session", "X-Forwarded-For": "203.0.113.7"},
         )
     assert response.status_code == 200
     assert response.json()["available"] is False

@@ -53,8 +53,8 @@ def test_local_provider_keeps_base_policy_before_memory_context(monkeypatch, tmp
     monkeypatch.setattr(UnifiedAI, "_qwen", lambda self: qwen)
     memory = OrbitMemoryStore(tmp_path / "m.db")
     memory.init()
-    memory.remember("Preferência de idioma: português brasileiro", memory_kind="profile")
+    memory.remember("Preferência de idioma: português brasileiro", memory_kind="profile", consented=True)
     UnifiedAI(memory).chat([{"role": "user", "content": "idioma"}], 32)
-    assert qwen.messages[0]["content"].startswith("Você é o Orbit")
+    assert qwen.messages[0]["content"].startswith("Você é o Vyn da aivyn")
     assert qwen.messages[1]["content"].startswith("Memórias locais relevantes")
 

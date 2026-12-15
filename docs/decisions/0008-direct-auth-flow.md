@@ -1,6 +1,6 @@
 # 0008 — Entrada direta e cadastro responsivo
 
-Status: accepted  
+Status: partially superseded by 0014 for production authentication; retained for interaction and visual history
 Owner: Marcos  
 Date: 2026-12-10
 
@@ -13,14 +13,20 @@ ação por vez, um painel vertical e detalhes apenas quando são necessários.
 
 ## Decisão
 
-- A home pública apresenta uma ação principal: `Entrar com itsaivyn`.
-- O método de entrada usa o mascote à esquerda do botão e abre o seletor
-  vertical de contas salvas no navegador.
-- O login segue três estados: e-mail, confirmação da conta e senha. O fluxo
-  aceita apenas endereços `@itsaivyn.com`.
-- O cadastro segue etapas curtas: nome opcional, endereço `@itsaivyn.com` e
-  senha. Gênero não é coletado pelo núcleo e data de nascimento completa não é
-  requisito sem uma finalidade separada.
+Este documento registra a hierarquia visual e os fluxos nativos AIvyn. Para
+identidade itsaivyn, a decisão 0014 e o contrato OIDC do serviço independente
+são a fonte atual. O login nativo AIvyn continua separado e só aparece no
+preview; o caminho principal usa **Continuar com itsaivyn**.
+
+- A home pública apresenta uma ação principal: `Abrir AIvyn`; a entrada oferece
+  `Continuar com itsaivyn`.
+- A marca de identidade itsaivyn usa o mascote Vyn transparente. O AIvyn usa o
+  PNG circular transparente de rede neural como ícone de página.
+- O login nativo AIvyn segue três estados: e-mail, verificação humana quando
+  configurada e senha. O formulário some junto com os outros métodos depois
+  que a pessoa escolhe o login nativo.
+- O cadastro itsaivyn pergunta nome, sobrenome opcional, nome de usuário
+  `@itsaivyn.com`, senha e confirmação. Não pede gênero ou data de nascimento.
 - O nome visível do produto é `aivyn`. Hostnames e endereços continuam em
   minúsculas, como `itsaivyn.com`.
 - O nome de usuário é conferido contra contas existentes e contra uma lista de
@@ -45,15 +51,15 @@ marca, código ou conteúdo.
 
 ## Consequências
 
-- A recuperação tem uma rota própria em `account/recovery/`, mas não afirma que
-  uma caixa postal aivyn já está provisionada.
-- A confirmação visual “Não sou um robô” é apenas uma etapa de interação até
-  que um mecanismo real contra abuso seja integrado; ela não é tratada como
-  prova de segurança no backend.
-- O backend passa a validar disponibilidade e nomes reservados. Se um fluxo de
-  idade for ativado, valida sua finalidade e retenção. Rate limit, recuperação
-  de uso único, MFA/passkeys e envio de
-  e-mail continuam requisitos de beta.
+- A recuperação de conta itsaivyn é dona do provedor: localmente usa token de
+  uso único e caixa de saída `data/outbox/`; em produção depende de SMTP seguro
+  e verificação de e-mail.
+- O login nativo AIvyn publicado usa Cloudflare Turnstile validado no backend.
+  O preview local indica que o desafio não bloqueia o desenvolvimento.
+- O serviço local valida disponibilidade e nomes reservados. Rate limit,
+  recuperação de uso único e contas lembradas existem no serviço local.
+  MFA/passkeys, verificação de e-mail e entrega de mensagens continuam
+  requisitos antes de abrir cadastro em produção.
 
 ## Verificação
 

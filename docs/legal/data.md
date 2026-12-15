@@ -10,8 +10,9 @@
 | data de nascimento completa | não | somente finalidade legal documentada | mínima e separada | acesso, correção e exclusão |
 | gênero | não | não há finalidade do núcleo | não coletar | não aplicável |
 | sessão e dispositivo | sim para segurança | autenticação, pareamento e revogação | curta, com eventos de segurança separados | encerrar e revogar |
-| mensagens e tarefas | quando a pessoa usa o recurso | executar e mostrar histórico | configurável por produto; temporário quando possível | apagar e exportar |
-| memória | somente quando autorizada | continuidade | até exclusão, expiração ou revogação | consultar, pausar, corrigir e apagar |
+| conversas | quando a pessoa conversa | responder e permitir continuidade | no protótipo local, no backend até a pessoa apagar a conversa | consultar no histórico e apagar |
+| tarefas | quando a pessoa usa o recurso | executar e mostrar andamento | ainda precisa de decisão e implementação por capacidade | controle a definir |
+| memória pessoal | somente após confirmação explícita | continuidade escolhida pela pessoa | até a pessoa apagar cada memória | consultar, confirmar pendências e apagar |
 | arquivos e evidências | quando enviados ou gerados | cumprir a tarefa e provar resultado | vinculada à tarefa e à política escolhida | apagar e exportar |
 | tokens e cookies externos | quando uma conexão existe | autenticar o conector | até revogação ou expiração | cofre, rotação e revogação |
 | logs técnicos | mínimo necessário | segurança e operação | prazo curto documentado por ambiente | acesso auditado |
@@ -25,4 +26,10 @@
 5. Dados locais, sincronizados, temporários e externos devem ser distinguíveis na UI.
 6. Cópias derivadas, índices, caches e backups entram no plano de exclusão.
 
-Os prazos são propostas e precisam ser ajustados a risco, contrato, legislação e capacidade operacional real antes da publicação.
+O prazo das conversas acima registra a decisão de produto de 2026-12-13 e o
+comportamento implementado no ambiente local; não comprova retenção de
+produção. A exclusão atual remove dados ativos do SQLite, mas não cobre cópias
+em backups, replicação, dados já enviados à NVIDIA durante uma solicitação, ou
+registros operacionais ainda sem prazo definido. Esses limites precisam ser
+resolvidos antes da publicação. Os demais prazos continuam propostos e precisam
+ser ajustados a risco, contrato, legislação e capacidade operacional real.

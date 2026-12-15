@@ -7,7 +7,12 @@ capacidades locais (`app/desktop_agent/`) e não é a superfície web publicada
 (`frontend/`). O cadastro continua no site; o cliente desktop oferece somente
 login.
 
-## Fluxo inicial
+## Fluxo implementado no checkout
+
+Os passos abaixo descrevem a implementação atual do app Windows. A decisão
+0014 define itsaivyn como serviço de identidade independente e o AIvyn como
+cliente OAuth. O contrato OAuth está implementado para o fluxo web local, mas o
+WPF ainda usa autenticação direta do backend e não foi migrado nesta etapa.
 
 1. A janela abre sem título, com minimizar, maximizar e fechar no canto superior,
    sem rolagem nas interfaces iniciais e com limites de tamanho definidos.
@@ -44,6 +49,14 @@ loopback temporária no navegador. O token é enviado no corpo do
 configura o widget público no cliente Windows. Sem segredo, o backend falha
 fechado fora de desenvolvimento explicitamente habilitado por
 `AIVYN_ENV=development` e `AIVYN_ALLOW_INSECURE_TURNSTILE=true`.
+
+## Próxima etapa de identidade
+
+Migrar o cliente Windows para iniciar a autenticação no serviço itsaivyn usando
+o contrato OAuth já definido e retornar ao app por callback loopback protegido
+por `state`. O backend AIvyn valida o resultado e emite sua sessão própria. O
+callback de uso único já existente protege uma troca interna de sessão AIvyn;
+ele não substitui o OAuth do provedor.
 
 ## Assets e publicação
 

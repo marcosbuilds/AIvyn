@@ -12,7 +12,7 @@ class UnifiedAI:
     """Prefer NVIDIA when usable and fall back to the local Qwen runtime."""
 
     _SYSTEM_INSTRUCTION = (
-        "Você é o Orbit, um assistente local em português do Brasil. "
+        "Você é o Vyn da aivyn, um assistente pessoal em português do Brasil. "
         "Responda com clareza e não diga que executou uma ação no computador "
         "quando isso não tiver sido confirmado pelo gateway. Ações do Windows "
         "só existem quando o gateway as reconhece explicitamente; você não tem "
@@ -53,6 +53,7 @@ class UnifiedAI:
         self,
         messages: list[dict[str, str]],
         max_tokens: int,
+        use_memory: bool = True,
     ) -> dict[str, Any]:
         errors: list[str] = []
         provider_messages = [
@@ -78,7 +79,7 @@ class UnifiedAI:
 
         local_context = self.memory.context_for(
             messages[-1]["content"] if messages else "", user_id=self.user_id
-        )
+        ) if use_memory else ""
         local_messages = provider_messages
         if local_context:
             local_messages = [
@@ -93,7 +94,6 @@ class UnifiedAI:
                 "provider": "qwen_local",
                 "fallback": bool(errors),
                 "memory_used": bool(local_context),
-                "provider_errors": errors,
             }
         except LocalAIUnavailable as exc:
             errors.append(f"qwen_local: {exc}")

@@ -1,53 +1,33 @@
-# Sistema de logo
+# Sistema de marca: wordmark, símbolo e Vyn
 
-## Arquivos recebidos
+## Kit AIvyn v1
 
-Os novos arquivos enviados pelo responsável pelo projeto foram preservados sem redesenho:
+O kit recebido em 14 de dezembro de 2026 define a wordmark **AIvyn**, sem mascote, símbolo ou slogan. A letra `v` é terracota e as demais letras usam carvão em fundos claros ou osso em fundos escuros. Os SVGs fornecidos já contêm os contornos e não dependem de fonte instalada.
 
-- `assets/aivyn-ai-icon.png`: símbolo circular conectado, sem fundo; ícone da IA/Vyn.
-- `assets/aivyn-ai-icon-paper.png`: o mesmo símbolo sobre papel aquarelado.
-- `assets/aivyn-horizontal-watercolor.png`: mascote com wordmark, sem fundo.
-- `assets/aivyn-horizontal-watercolor-paper.png`: mascote com wordmark sobre papel aquarelado.
-- `assets/aivyn-mascot-watercolor.png`: mascote isolado, sem fundo.
+Os arquivos originais estão em [brand/assets](assets/README.md). Os ativos carregados pela web ficam organizados em `frontend/assets/brand/wordmark/`, `frontend/assets/brand/symbol/` e `frontend/assets/brand/mascot/`.
 
-## Leitura visual observável
+## Elementos separados
 
-O símbolo circular possui formas conectadas e um centro Oxide, representando a inteligência da aivyn. Ele é o ícone da IA/Vyn e não deve ser usado automaticamente como avatar de uma mensagem.
+- **Wordmark AIvyn:** assinatura nominal horizontal. Use `AIvyn-primary-dark.svg` no canvas preto ou escuro e `AIvyn-primary-light.svg` em superfícies claras. As duas variantes monocromáticas servem a aplicações de uma cor.
+- **Símbolo circular:** o símbolo de rede neural aprovado anteriormente permanece igual. Use-o como ícone do produto e da inteligência Vyn; não o altere nem o combine com a palavra como um logo novo.
+- **Mascote Vyn:** personagem em forma de V, sem boca. Use o arquivo transparente como presença editorial e nos espaços de identidade; preserve olhos, forma, cores e textura.
 
-O mascote acompanhado do wordmark é a logo completa. O mascote isolado é um elemento de personagem e presença de marca, não uma confirmação de que a IA fala por meio de um avatar.
+Todas as páginas AIvyn usam o PNG transparente do símbolo circular como ícone da
+página. O favicon e o ícone de instalação usam o mesmo arquivo; a home pode
+continuar usando WebP otimizado dentro da ilustração principal.
 
-As versões sobre papel estabelecem a linguagem aquarelada; as versões sem fundo devem ser usadas sobre o canvas ou superfícies que preservem o recorte.
+O serviço independente itsaivyn tem outra função de marca: sua wordmark própria
+vem acompanhada do mascote Vyn transparente como logo e ícone. Ele não recebe a
+placa de papel nem a versão do símbolo neural usada para identificar o AIvyn.
 
-Esta descrição registra a aparência, não fixa uma interpretação simbólica única. Não afirmar que o desenho representa literalmente cérebro, planeta, flor, estrela ou outra figura.
+## Regras
 
-## Uso
+- Não juntar mascote, wordmark e símbolo circular em uma composição inventada.
+- Não acrescentar boca ao Vyn, nem esticar, inclinar, redesenhar ou aplicar sombra/contorno às marcas.
+- Manter o contraste entre a wordmark e o fundo. Respeitar os SVGs claro/escuro recebidos.
+- Não usar logos legadas de coelho, wordmarks anteriores, símbolos Orbit ou desenhos de marca feitos em CSS.
+- O mascote não implica que toda resposta da IA seja apresentada como uma mensagem de avatar.
 
-- Usar a versão horizontal com mascote e wordmark em apresentações, cabeçalho público e áreas de marca.
-- Usar o símbolo circular conectado como ícone do app, da IA e de estados de inteligência.
-- Usar o mascote isolado em presença editorial, onboarding e identidade da conta, sem tratá-lo como avatar automático da IA.
-- Usar a versão com papel em composições aquareladas; usar a versão sem fundo quando o canvas já fornece o contexto.
-- Manter proporções e espaçamento originais.
-- Não inclinar, esticar, redesenhar ou separar arbitrariamente partes do símbolo.
-- Não aplicar glow, bevel, sombra pesada, gradiente ou cores fora da paleta.
-- Não colocar o símbolo sobre fundos que eliminem o núcleo negativo ou reduzam contraste.
-- Não usar marcas Orbit ou símbolos sintéticos antigos, incluindo o `mark.svg`
-  removido do frontend. O símbolo circular oficial é `aivyn-ai-icon.png`.
-- `AIVYN-Regular.ttf` é a fonte refinada usada no wordmark do cabeçalho. A
-  origem recebida fica preservada em `docs/brand/source/` e não deve ser usada
-  diretamente pelo frontend.
+## Fonte e limites
 
-## Relação entre logo e mascote
-
-Os arquivos anexados definem a referência visual atual do logo. Eles **não comprovam que já exista um personagem mascote completo**, com poses e expressões. A direção de motion pode animar o símbolo existente como presença visual da Vyn, mantendo sua geometria. Caso seja desenvolvido um personagem adicional, ele deverá ser derivado do sistema visual sem competir com o logo.
-
-## Entregáveis vetoriais ainda necessários
-
-- SVG do símbolo isolado.
-- SVG do isologo horizontal com wordmark convertido em curvas ou fonte licenciada documentada.
-- Versões monocromáticas Bone e Black.
-- Versão reduzida testada em 16, 24, 32 e 48 px.
-- Área de proteção, tamanho mínimo e regras de aplicação.
-- Arquivo-fonte editável e exportações PNG/WebP otimizadas.
-
-Não declarar esses entregáveis concluídos até que existam arquivos reais revisados. Os PNGs
-fornecidos são a fonte visual vigente até a conversão vetorial.
+Os SVGs e raster fornecidos são os arquivos oficiais do kit. Não foi recebido um vetor do símbolo circular neste kit; a arte circular existente foi preservada sem edição. Não declarar versões, fundos ou composições inexistentes como entregáveis aprovados.

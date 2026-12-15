@@ -1,4 +1,5 @@
 import zipfile
+import json
 
 from scripts.import_private_memory import import_archive
 from integrations.memory.store import OrbitMemoryStore
@@ -22,9 +23,13 @@ def test_continuity_archive_imports_curated_private_records(tmp_path):
 
     assert result["imported"] == 1
     assert result["skipped"] == 0
-    match = store.search("português brasileiro")[0]
+    assert store.count() == 1
+    assert not store.search("português brasileiro")
+    with store._connect() as connection:
+        match = connection.execute("SELECT * FROM memories").fetchone()
     assert match["visibility"] == "private"
     assert match["memory_kind"] == "profile"
     assert match["source_date"] == "2026-12-07"
+    assert match["consented_at"] is None
     assert not store.search("must-not-be-imported")
 

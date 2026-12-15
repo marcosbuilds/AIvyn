@@ -1,10 +1,22 @@
 # Cloudflare, ACLClouds e e-mail
 
-## Hosts e topologia validada
+**Status:** registros de infraestrutura observados em dezembro de 2026 e
+propostas de arquitetura. As observações podem ter mudado. `agents.md` define
+Netlify como destino atual do frontend; nenhuma proposta de e-mail ou conector
+abaixo foi aprovada nesta rodada.
 
-O frontend fica dividido em `itsaivyn.com`, `app.itsaivyn.com`,
-`account.itsaivyn.com` e `help.itsaivyn.com`, todos atendidos pelo Worker
-`aivyn` por meio de DNS proxied e Routes próprias por hostname. O backend de
+## Hosts e topologia histórica validada
+
+A observação abaixo descreve o painel no período em que foi consultado. Em
+14/12/2026, o usuário confirmou que `account.itsaivyn.com` pertence a um projeto
+de identidade separado. O vínculo antigo desse host ao Worker AIvyn está em
+divergência com a ownership confirmada e não deve orientar alterações novas.
+
+Naquele snapshot, o frontend AIvyn ficava dividido em `itsaivyn.com`,
+`app.itsaivyn.com`, `account.itsaivyn.com` e `help.itsaivyn.com`, todos atendidos
+pelo Worker `aivyn` por meio de DNS proxied e Routes próprias por hostname. A
+ownership de `account` foi corrigida depois; esse mapeamento não é mais desejado.
+O backend de
 continuidade fica no serviço `aivyn` do ACLClouds. O
 hostname exibido pelo serviço é `orbit-8781dee9.aclclouds.online`; o painel
 também exibe `141.11.237.95:25198` como endereço/porta do servidor.
@@ -17,16 +29,15 @@ proxied. O endpoint direto em HTTPS responde, mas o alias canônico retornou
 1. publicar a versão atual de `backend/`;
 2. aceitar `api.itsaivyn.com` como Host válido, com certificado/roteamento da
    origem, ou aplicar um rewrite de Host no proxy da Cloudflare;
-3. validar `/api/health`, `/api/auth/username-availability` e
-   `/api/auth/signup` pelo alias canônico;
-4. configurar `AIVYN_ALLOWED_ORIGINS` com as cinco origens públicas do Worker
-   (`itsaivyn.com`, `www`, `app`, `account` e `help`).
+3. validar `/api/health` pelo alias canônico; validar rotas de autenticação
+   somente conforme o contrato OAuth acordado;
+4. configurar `AIVYN_ALLOWED_ORIGINS` apenas para origens AIvyn que chamem a
+   API. Não incluir `account` sem requisito explícito do contrato de identidade.
 
-As Routes já criadas no painel são `app.itsaivyn.com/*`,
-`account.itsaivyn.com/*` e `help.itsaivyn.com/*`, todas apontando para o
-Worker `aivyn`. Elas resolvem o `522` de execução sem transformar o ACLClouds
-em hospedagem do frontend. O pacote estático precisa ser publicado novamente
-para que cada hostname entregue a pasta correta; o deploy continua manual.
+As Routes históricas já criadas no painel eram `app.itsaivyn.com/*`,
+`account.itsaivyn.com/*` e `help.itsaivyn.com/*`, todas apontando para o Worker
+`aivyn`. A Route de `account` precisa sair da configuração AIvyn e ser gerida
+pelo projeto de identidade. As demais observações não comprovam o estado atual.
 
 O Cloudflare deve terminar TLS, manter DNS proxied para HTTP/HTTPS quando isso
 for compatível com WebSocket, e preservar `wss://api.itsaivyn.com/ws/mobile`.
@@ -35,7 +46,7 @@ HTTPS/443 no hostname do ACLClouds ou em um proxy que encaminhe para a porta do
 serviço.
 Não colocar segredo no Worker, no bundle estático ou em registros DNS.
 
-## Caixa postal própria
+## Proposta: caixa postal própria
 
 Para não depender de um provedor de mailbox, a implantação futura pode usar
 ACLClouds com Postfix, Dovecot, Rspamd e DKIM em uma máquina/volume dedicado.
@@ -52,7 +63,7 @@ O inbox integrado deve viver em `app.itsaivyn.com/inbox`, com `mail.itsaivyn.com
 como atalho. A IA recebe escopos separados para ler, escrever rascunhos,
 enviar, organizar e excluir; envio e exclusão começam com aprovação explícita.
 
-## Direção de recebimento e envio
+## Proposta: recebimento e envio
 
 O requisito do produto é uma caixa unificada, não fingir que a aivyn é Gmail ou
 iCloud:
@@ -68,7 +79,7 @@ iCloud:
   do provedor;
 - enviar, apagar ou responder começa como rascunho com aprovação explícita.
 
-Sequência de implementação: contrato de mensagem e identificadores; ingestão
+Sequência sugerida, ainda sem aprovação: contrato de mensagem e identificadores; ingestão
 do domínio aivyn; armazenamento criptografado e pesquisa; OAuth Gmail; adapter
 iCloud compatível com as APIs disponíveis; fila de saída aivyn; bounces e
 auditoria; por fim a tela `/inbox` no app.

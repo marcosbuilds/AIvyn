@@ -3,26 +3,32 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import re
 import secrets
 import time
 import uuid
+from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, timezone
 from typing import Any
-from urllib.parse import parse_qs, urlsplit
+from urllib.parse import parse_qs, urlencode, urlsplit
 
 import httpx
-from fastapi import FastAPI, Header, HTTPException, Request, WebSocket, WebSocketDisconnect
+from authlib.integrations.starlette_client import OAuth
+from fastapi import FastAPI, Header, HTTPException, Query, Request, WebSocket, WebSocketDisconnect
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
+from starlette.datastructures import MutableHeaders
+from starlette.middleware.sessions import SessionMiddleware
+from http.cookies import SimpleCookie
 
 from integrations.local_ai.client import LocalAIUnavailable
 from integrations.ai.router import UnifiedAI
-from integrations.memory.store import OrbitMemoryStore, seed_project_memory
+from integrations.memory.store import OrbitMemoryStore, redact, seed_project_memory
 
-from . import config, db
-from .auth import ACCOUNT_DOMAIN, hash_password, normalize_email, normalize_username, validate_password, verify_password
+from . import config, conversations, db
+from .auth import hash_password, normalize_email, validate_password, verify_password
 from .desktop_commands import parse_desktop_command
 from .system import KNOWN_APPS, snapshot as system_snapshot
 from .protocol import (
@@ -40,6 +46,7 @@ from .protocol import (
     MobileHello,
     MobileHeartbeat,
     MobilePairingResponse,
+    MemoryFromConversationRequest,
 )
 from .security import (
     canonical_pairing_payload,
@@ -56,15 +63,69 @@ from .tls import certificate_fingerprint, ensure_certificate
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 logger = logging.getLogger("aivyn.gateway")
 
+ACCOUNT_SESSION_COOKIE = "aivyn_account_session"
+OIDC_TICKET_COOKIE = "aivyn_oidc_ticket"
+
 app = FastAPI(title="Aivyn Gateway", version="0.1.0", docs_url=None, redoc_url=None)
+identity_oauth = OAuth()
+if config.IDENTITY_OIDC_ENABLED:
+    if config.ENVIRONMENT != "development" and not config.IDENTITY_OIDC_ISSUER.startswith("https://"):
+        raise RuntimeError("AIVYN_IDENTITY_OIDC_ISSUER must use HTTPS outside development")
+    if len(config.IDENTITY_OIDC_SESSION_SECRET) < 32:
+        raise RuntimeError("AIVYN_IDENTITY_OIDC_SESSION_SECRET must contain at least 32 characters")
+    app.add_middleware(
+        SessionMiddleware,
+        secret_key=config.IDENTITY_OIDC_SESSION_SECRET,
+        session_cookie="aivyn_oidc_transaction",
+        max_age=600,
+        same_site="lax",
+        https_only=config.ENVIRONMENT != "development",
+    )
+    identity_oauth.register(
+        name="itsaivyn",
+        client_id=config.IDENTITY_OIDC_CLIENT_ID,
+        client_secret=config.IDENTITY_OIDC_CLIENT_SECRET,
+        server_metadata_url=f"{config.IDENTITY_OIDC_ISSUER}/.well-known/openid-configuration",
+        token_endpoint_auth_method="client_secret_basic",
+        client_kwargs={
+            "scope": "openid email profile",
+            "code_challenge_method": "S256",
+        },
+    )
 app.add_middleware(
     CORSMiddleware,
     allow_origins=config.allowed_origins(),
     allow_origin_regex=config.allowed_origin_regex(),
-    allow_credentials=False,
-    allow_methods=["GET", "POST", "OPTIONS"],
-    allow_headers=["Authorization", "Content-Type"],
+    allow_credentials=True,
+    allow_methods=["GET", "POST", "DELETE", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type", "X-Aivyn-Device"],
 )
+
+
+@app.middleware("http")
+async def bridge_account_session_cookie(request: Request, call_next):
+    """Keep the legacy header contract while making browser sessions HttpOnly.
+
+    Browser JavaScript cannot read the cookie.  Existing non-browser clients may
+    continue sending an explicit bearer header, while browser requests inherit
+    the cookie as an internal header only when no header was supplied.
+    """
+    cookie_token = request.cookies.get(ACCOUNT_SESSION_COOKIE)
+    if cookie_token and request.method in {"POST", "PUT", "PATCH", "DELETE"}:
+        origin = request.headers.get("origin", "").rstrip("/")
+        if origin:
+            allowed = origin.lower() in {item.lower() for item in config.allowed_origins()}
+            if not allowed:
+                try:
+                    allowed = bool(re.fullmatch(config.allowed_origin_regex(), origin))
+                except re.error:
+                    allowed = False
+            if not allowed:
+                return JSONResponse(status_code=403, content={"detail": "origem não autorizada"})
+    if cookie_token and not request.headers.get("authorization"):
+        headers = MutableHeaders(scope=request.scope)
+        headers["authorization"] = f"Bearer {cookie_token}"
+    return await call_next(request)
 
 
 ERROR_CODES = {
@@ -190,11 +251,30 @@ MAX_PENDING_AGENT_SOCKETS = 4
 MAX_PAIRING_CODE_FAILURES = 6
 PAIRING_CODE_FAILURE_WINDOW_SECONDS = 600
 AI_SEMAPHORE = asyncio.Semaphore(1)
+_conversation_locks: dict[tuple[str, str], asyncio.Lock] = {}
+_conversation_lock_users: dict[tuple[str, str], int] = {}
 memory_stores: dict[str, OrbitMemoryStore] = {}
 
 
 def _utc_now() -> datetime:
     return datetime.now(timezone.utc)
+
+
+@asynccontextmanager
+async def _serialize_conversation(user_id: str, conversation_id: str):
+    key = (user_id, conversation_id)
+    lock = _conversation_locks.setdefault(key, asyncio.Lock())
+    _conversation_lock_users[key] = _conversation_lock_users.get(key, 0) + 1
+    try:
+        async with lock:
+            yield
+    finally:
+        remaining = _conversation_lock_users.get(key, 1) - 1
+        if remaining <= 0:
+            _conversation_lock_users.pop(key, None)
+            _conversation_locks.pop(key, None)
+        else:
+            _conversation_lock_users[key] = remaining
 
 
 def _expires_at() -> str:
@@ -346,6 +426,57 @@ def _account_session_from_header(authorization: str | None) -> dict[str, Any] | 
     return db.validate_account_session(authorization[7:].strip())
 
 
+def _set_account_session_cookie(response: Response, token: str, *, max_age: int | None = None) -> None:
+    response.set_cookie(
+        ACCOUNT_SESSION_COOKIE,
+        token,
+        max_age=max_age or config.ACCOUNT_SESSION_TTL_SECONDS,
+        httponly=True,
+        secure=config.ENVIRONMENT != "development",
+        samesite="lax",
+        path="/",
+    )
+
+
+def _delete_account_session_cookie(response: Response) -> None:
+    response.delete_cookie(
+        ACCOUNT_SESSION_COOKIE,
+        secure=config.ENVIRONMENT != "development",
+        httponly=True,
+        samesite="lax",
+        path="/",
+    )
+
+
+def _cookie_from_header(header: str | None, name: str) -> str:
+    if not header:
+        return ""
+    cookies = SimpleCookie()
+    try:
+        cookies.load(header)
+    except Exception:
+        return ""
+    morsel = cookies.get(name)
+    return morsel.value if morsel is not None else ""
+
+
+def _owned_user_id(principal: dict[str, Any] | None) -> str:
+    user_id = principal.get("user_id") if principal else None
+    if not user_id or db.get_user(user_id) is None:
+        raise HTTPException(status_code=401, detail="active Aivyn account session required")
+    return str(user_id)
+
+
+def _memory_preference(user_id: str) -> str:
+    user = db.get_user(user_id)
+    try:
+        profile = json.loads((user or {}).get("profile_json") or "{}")
+    except (TypeError, json.JSONDecodeError):
+        profile = {}
+    value = profile.get("memory_preference")
+    return value if value in {"ask", "automatic", "never"} else "ask"
+
+
 def _principal_from_header(
     authorization: str | None,
     requested_device_id: str | None = None,
@@ -376,7 +507,7 @@ async def _dispatch_desktop_action(*, action: str, device_id: str, process: str 
         None,
     )
     if agent is None:
-        return {"ok": False, "message": "O agente Windows não está conectado."}
+        return {"ok": False, "state": "failed", "message": "O agente Windows não está conectado."}
     request_id = str(uuid.uuid4())
     loop = asyncio.get_running_loop()
     waiter: asyncio.Future[dict[str, Any]] = loop.create_future()
@@ -387,11 +518,11 @@ async def _dispatch_desktop_action(*, action: str, device_id: str, process: str 
             {"type": "desktop_action", "request_id": request_id, "action": action, "process": process},
         )
         if not sent:
-            return {"ok": False, "message": "O agente Windows perdeu o canal."}
+            return {"ok": False, "state": "failed", "message": "O agente Windows perdeu o canal."}
         try:
             return await asyncio.wait_for(waiter, timeout=8)
         except asyncio.TimeoutError:
-            return {"ok": False, "message": "O agente Windows não respondeu a tempo."}
+            return {"ok": False, "state": "unknown", "message": "O agente Windows não respondeu a tempo."}
     finally:
         action_waiters.pop(request_id, None)
 
@@ -441,6 +572,7 @@ async def _receive_json(websocket: WebSocket, *, timeout: float | None = None) -
 async def startup() -> None:
     config.ensure_directories()
     db.init_db()
+    conversations.init_db()
     _memory_store()
     db.expire_old_pairings()
     config.ensure_agent_token()
@@ -476,27 +608,24 @@ def _public_account(user: dict[str, Any]) -> dict[str, Any]:
         "user_id": user["user_id"],
         "email": user["email"],
         "display_name": user["display_name"],
-        "domain": "itsaivyn.com",
         "created_at": user["created_at"],
         "profile": profile,
     }
 
 
-@app.get("/api/auth/username-availability")
-async def username_availability(username: str) -> dict[str, Any]:
-    try:
-        local = normalize_username(username)
-    except ValueError:
-        return {"available": False, "reason": "reserved_or_invalid"}
-    taken = db.get_user_by_email(f"{local}@{ACCOUNT_DOMAIN}") is not None
-    return {"available": not taken, "reason": "taken" if taken else None}
-
-
 @app.post("/api/auth/signup")
-async def account_signup(request: AccountSignupRequest, http_request: Request) -> dict[str, Any]:
+async def account_signup(
+    request: AccountSignupRequest,
+    http_request: Request,
+    response: Response,
+) -> dict[str, Any]:
+    if config.ENVIRONMENT != "development":
+        raise HTTPException(status_code=503, detail="A criação de contas AIvyn está indisponível até a confirmação de e-mail ser ativada.")
+    if not request.terms_accepted:
+        raise HTTPException(status_code=422, detail="Leia e aceite os termos do AIvyn antes de criar sua conta.")
+    await _verify_turnstile(request.captcha_token)
     try:
         email = normalize_email(request.email)
-        normalize_username(email.split("@", 1)[0])
         password = validate_password(request.password)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
@@ -512,6 +641,8 @@ async def account_signup(request: AccountSignupRequest, http_request: Request) -
         "last_name": last_name or None,
         "locale": request.locale,
         "memory_preference": request.memory_preference,
+        "account_terms_version": config.AIVYN_TERMS_VERSION,
+        "account_terms_accepted_at": _utc_now().isoformat(),
     }
     if request.memory_preference not in {"ask", "automatic", "never"}:
         raise HTTPException(status_code=422, detail="Escolha uma preferência de memória válida.")
@@ -531,11 +662,23 @@ async def account_signup(request: AccountSignupRequest, http_request: Request) -
         raise HTTPException(status_code=400, detail="Não foi possível criar essa conta agora.") from exc
     token = db.issue_account_session(user_id=user_id, user_agent=http_request.headers.get("user-agent"))
     db.mark_audit_event(user_id=user_id, event="account_created")
-    return {"status": "created", "account": _public_account(user), "session_token": token}
+    _set_account_session_cookie(response, token)
+    response.headers["Cache-Control"] = "no-store"
+    payload = {"status": "created", "account": _public_account(user)}
+    # The local fixture keeps the old response shape for existing integration
+    # tests and non-browser clients. Production browser sessions use only the
+    # HttpOnly cookie and never receive the bearer in JSON.
+    if config.ENVIRONMENT == "development":
+        payload["session_token"] = token
+    return payload
 
 
 @app.post("/api/auth/login")
-async def account_login(request: AccountLoginRequest, http_request: Request) -> dict[str, Any]:
+async def account_login(
+    request: AccountLoginRequest,
+    http_request: Request,
+    response: Response,
+) -> dict[str, Any]:
     if not _login_allowed(http_request):
         raise HTTPException(status_code=429, detail="Muitas tentativas. Tente novamente em alguns minutos.")
     await _verify_turnstile(request.captcha_token)
@@ -552,7 +695,187 @@ async def account_login(request: AccountLoginRequest, http_request: Request) -> 
     db.touch_user_login(user["user_id"])
     db.mark_audit_event(user_id=user["user_id"], event="account_login")
     token = db.issue_account_session(user_id=user["user_id"], user_agent=http_request.headers.get("user-agent"))
-    return {"status": "ok", "account": _public_account(user), "session_token": token}
+    _set_account_session_cookie(response, token)
+    response.headers["Cache-Control"] = "no-store"
+    payload = {"status": "ok", "account": _public_account(user)}
+    if config.ENVIRONMENT == "development":
+        payload["session_token"] = token
+    return payload
+
+
+def _identity_ui_redirect(
+    error_code: str | None = None,
+    desktop_flow: dict[str, str] | None = None,
+    popup_state: str | None = None,
+    popup_origin: str | None = None,
+) -> RedirectResponse:
+    if popup_state:
+        origin = popup_origin if popup_origin in config.allowed_origins() else config.IDENTITY_OIDC_APP_URL
+        target = f"{origin}/app/auth-popup.html"
+        query = {"state": popup_state, "result": "error" if error_code else "complete"}
+        if error_code:
+            query["reason"] = error_code
+        response = RedirectResponse(f"{target}?{urlencode(query)}", status_code=303)
+        response.headers["Cache-Control"] = "no-store"
+        response.headers["Referrer-Policy"] = "no-referrer"
+        return response
+    target = f"{config.IDENTITY_OIDC_APP_URL}/app/"
+    query: dict[str, str] = {}
+    if error_code:
+        query["auth_error"] = error_code
+    if desktop_flow:
+        query["desktop"] = "1"
+        query["return_uri"] = desktop_flow["return_uri"]
+    if query:
+        target += "?" + urlencode(query)
+    response = RedirectResponse(target, status_code=303)
+    response.headers["Cache-Control"] = "no-store"
+    response.headers["Referrer-Policy"] = "no-referrer"
+    return response
+
+
+@app.get("/api/auth/itsaivyn/start")
+async def start_itsaivyn_login(request: Request):
+    desktop_flow = None
+    popup_state = None
+    if request.query_params.get("desktop") == "1":
+        try:
+            return_uri = _validate_desktop_return_uri(
+                request.query_params.get("return_uri", ""),
+                request.query_params.get("state", ""),
+            )
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail="retorno do app inválido") from exc
+        desktop_flow = {
+            "return_uri": return_uri,
+            "state": request.query_params["state"],
+        }
+    elif request.query_params.get("popup") == "1":
+        candidate = request.query_params.get("popup_state", "")
+        popup_origin = request.query_params.get("popup_origin", "").rstrip("/")
+        if not re.fullmatch(r"[A-Za-z0-9_-]{32,96}", candidate) or popup_origin not in config.allowed_origins():
+            raise HTTPException(status_code=400, detail="fluxo de entrada inválido")
+        popup_state = candidate
+        request.session["aivyn_popup_flow_state"] = popup_state
+        request.session["aivyn_popup_origin"] = popup_origin
+
+    if not config.IDENTITY_OIDC_ENABLED:
+        return _identity_ui_redirect("unavailable", desktop_flow, popup_state, popup_origin if popup_state else None)
+    if desktop_flow:
+        request.session["aivyn_desktop_flow"] = desktop_flow
+    try:
+        return await identity_oauth.itsaivyn.authorize_redirect(
+            request,
+            config.IDENTITY_OIDC_CALLBACK_URI,
+            **({"ui_mode": "popup"} if popup_state else {}),
+        )
+    except Exception as exc:
+        logger.warning("identity authorization could not start: %s", exc.__class__.__name__)
+        return _identity_ui_redirect("unavailable", desktop_flow, popup_state, popup_origin if popup_state else None)
+
+
+@app.get("/api/auth/itsaivyn/callback")
+async def finish_itsaivyn_login(request: Request):
+    if not config.IDENTITY_OIDC_ENABLED:
+        return _identity_ui_redirect("unavailable", desktop_flow, popup_state, popup_origin)
+    desktop_flow = request.session.pop("aivyn_desktop_flow", None)
+    popup_state = request.session.pop("aivyn_popup_flow_state", None)
+    popup_origin = request.session.pop("aivyn_popup_origin", None)
+    try:
+        token = await identity_oauth.itsaivyn.authorize_access_token(request)
+        claims = token.get("userinfo")
+        if not claims:
+            raise ValueError("validated identity claims missing")
+        subject = claims.get("sub")
+        issuer_claim = claims.get("iss")
+        if (
+            not isinstance(subject, str)
+            or not subject
+            or len(subject) > 255
+            or issuer_claim != config.IDENTITY_OIDC_ISSUER
+            or claims.get("email_verified") is not True
+        ):
+            raise ValueError("validated identity claims invalid")
+        email = normalize_email(str(claims.get("email") or ""))
+        display_name = " ".join(str(claims.get("name") or "").split())[:80]
+        if not display_name:
+            display_name = email.split("@", 1)[0]
+        result = db.get_or_create_identity_user(
+            issuer=config.IDENTITY_OIDC_ISSUER,
+            subject=subject,
+            email=email,
+            display_name=display_name,
+            password_hash=hash_password(secrets.token_urlsafe(64)),
+            profile={
+                "login_method": "itsaivyn_oidc",
+                "memory_preference": "ask",
+                "identity_email_verified": bool(claims.get("email_verified")),
+            },
+            allow_local_fixture_link=config.ENVIRONMENT == "development",
+        )
+        if result.get("status") == "email_conflict":
+            return _identity_ui_redirect("account_conflict", desktop_flow, popup_state, popup_origin)
+        if result.get("status") not in {"created", "existing", "linked_fixture"}:
+            return _identity_ui_redirect("account_unavailable", desktop_flow, popup_state, popup_origin)
+        user = result["user"]
+        ticket = db.issue_oidc_login_ticket(user_id=user["user_id"])
+        db.mark_audit_event(
+            user_id=user["user_id"],
+            event="itsaivyn_sso_login",
+            metadata={"issuer": config.IDENTITY_OIDC_ISSUER, "created": result["status"] == "created", "local_fixture_link": result["status"] == "linked_fixture"},
+        )
+        response = _identity_ui_redirect(
+            desktop_flow=desktop_flow,
+            popup_state=popup_state,
+            popup_origin=popup_origin,
+        )
+        response.set_cookie(
+            OIDC_TICKET_COOKIE,
+            ticket,
+            max_age=90,
+            httponly=True,
+            secure=config.ENVIRONMENT != "development",
+            samesite="lax",
+            path="/api/auth/itsaivyn/session",
+        )
+        return response
+    except Exception as exc:
+        # The identity library validates state, nonce, issuer, audience,
+        # expiration and the signed ID token. Never echo provider details.
+        logger.warning("identity callback rejected: %s", exc.__class__.__name__)
+        return _identity_ui_redirect("sign_in_failed", desktop_flow, popup_state, popup_origin)
+
+
+@app.get("/api/auth/itsaivyn/session")
+async def exchange_itsaivyn_login_ticket(request: Request):
+    ticket = request.cookies.get("aivyn_oidc_ticket", "")
+    exchanged = db.consume_oidc_login_ticket(
+        ticket=ticket,
+        user_agent=request.headers.get("user-agent"),
+    )
+    response = JSONResponse(
+        status_code=200 if exchanged else 401,
+        content=(
+            {
+                "status": "ok",
+                "account": _public_account(exchanged["user"]),
+            }
+            if exchanged
+            else {"detail": "Não foi possível concluir o acesso. Tente novamente."}
+        ),
+    )
+    if exchanged:
+        _set_account_session_cookie(response, exchanged["session_token"])
+    response.delete_cookie(
+        OIDC_TICKET_COOKIE,
+        path="/api/auth/itsaivyn/session",
+        secure=config.ENVIRONMENT != "development",
+        httponly=True,
+        samesite="lax",
+    )
+    response.headers["Cache-Control"] = "no-store"
+    response.headers["Pragma"] = "no-cache"
+    return response
 
 
 @app.post("/api/auth/desktop/code")
@@ -614,25 +937,36 @@ async def exchange_desktop_auth_code(
 
 
 @app.get("/api/auth/me")
-async def account_me(authorization: str | None = Header(default=None)) -> dict[str, Any]:
+async def account_me(
+    response: Response,
+    authorization: str | None = Header(default=None),
+) -> dict[str, Any]:
     session = _account_session_from_header(authorization)
     if session is None:
         raise HTTPException(status_code=401, detail="active Aivyn account session required")
     user = db.get_user(session["user_id"])
     if user is None:
         raise HTTPException(status_code=401, detail="account no longer exists")
+    if response is not None:
+        response.headers["Cache-Control"] = "no-store"
+        response.headers["Pragma"] = "no-cache"
     return {"account": _public_account(user), "expires_at": session["expires_at"]}
 
 
 @app.post("/api/auth/logout")
-async def account_logout(authorization: str | None = Header(default=None)) -> dict[str, str]:
-    if not authorization or not authorization.startswith("Bearer "):
-        return {"status": "logged_out"}
-    token = authorization[7:].strip()
-    session = db.validate_account_session(token)
-    db.revoke_account_session(token)
+async def account_logout(
+    response: Response,
+    authorization: str | None = Header(default=None),
+) -> dict[str, str]:
+    token = authorization[7:].strip() if authorization and authorization.startswith("Bearer ") else ""
+    session = db.validate_account_session(token) if token else None
+    if token:
+        db.revoke_account_session(token)
     if session:
         db.mark_audit_event(user_id=session["user_id"], event="account_logout")
+    if response is not None:
+        _delete_account_session_cookie(response)
+        response.headers["Cache-Control"] = "no-store"
     return {"status": "logged_out"}
 
 
@@ -645,8 +979,13 @@ async def user_devices(authorization: str | None = Header(default=None)) -> dict
 
 
 @app.get("/api/pairing/discover")
-async def discover_pairing_code(request: Request) -> dict[str, Any]:
-    """Return a live PC code only to a request coming from the same network."""
+async def discover_pairing_code(
+    request: Request,
+    authorization: str | None = Header(default=None),
+) -> dict[str, Any]:
+    """Return a live PC code to an authenticated account on the same network."""
+    if _account_session_from_header(authorization) is None:
+        raise HTTPException(status_code=401, detail="active Aivyn account session required")
     requester_ip = _request_ip(request)
     for agent_id, pairing_code in list(agent_pairing_codes.items()):
         if _same_network(requester_ip, agent_client_ips.get(agent_id)):
@@ -668,9 +1007,102 @@ async def ai_status(authorization: str | None = Header(default=None)) -> dict[st
     principal = _principal_from_header(authorization)
     if principal is None:
         raise HTTPException(status_code=401, detail="authorized Aivyn session required")
+    user_id = _owned_user_id(principal)
     return await asyncio.to_thread(
-        UnifiedAI(_memory_store(principal.get("user_id")), principal.get("user_id") or "legacy").status
+        UnifiedAI(_memory_store(user_id), user_id).status
     )
+
+
+async def _process_ai_chat(request: AIChatRequest, principal: dict[str, Any], user_id: str) -> dict[str, Any]:
+    safe_message = redact(request.message).strip()
+    try:
+        conversation_id, server_messages = conversations.begin_turn(
+            user_id=user_id,
+            conversation_id=request.conversation_id,
+            message_id=request.message_id,
+            content=safe_message,
+        )
+    except conversations.TurnAlreadyExists as exc:
+        if exc.response is not None:
+            return exc.response
+        raise HTTPException(status_code=409, detail="Esta mensagem já está em processamento ou não foi concluída. Ela não será repetida automaticamente.") from exc
+    except conversations.ConversationNotFound as exc:
+        raise HTTPException(status_code=404, detail="Conversa não encontrada.") from exc
+
+    latest_user = safe_message
+    desktop_command = parse_desktop_command(latest_user)
+    preference = _memory_preference(user_id)
+    memory = _memory_store(user_id)
+    if desktop_command:
+        if not principal.get("device_id"):
+            conversations.fail_turn(user_id=user_id, message_id=request.message_id)
+            raise HTTPException(status_code=409, detail="Conecte um PC antes de pedir uma ação local.")
+        try:
+            result = await _dispatch_desktop_action(device_id=principal["device_id"], **desktop_command)
+        except Exception:
+            conversations.fail_turn(user_id=user_id, message_id=request.message_id)
+            raise
+        content = result.get("message", "Ação não confirmada pelo computador.")
+        if not result.get("ok"):
+            content = f"Ainda não tenho confirmação de que a ação foi concluída: {content}"
+        response = {
+            "status": "ok",
+            "conversation_id": conversation_id,
+            "message_id": request.message_id,
+            "content": content,
+            "provider": "orbit-action",
+            "action": desktop_command["action"],
+            "action_ok": bool(result.get("ok")),
+            "delivery_state": result.get("state", "complete"),
+            "device_id": principal.get("device_id"),
+        }
+        if not conversations.complete_turn(
+            user_id=user_id,
+            conversation_id=conversation_id,
+            message_id=request.message_id,
+            assistant_content=content,
+            response=response,
+            message_state=result.get("state", "complete"),
+        ):
+            raise HTTPException(status_code=409, detail="A conversa foi apagada antes de concluir a resposta.")
+        return response
+    try:
+        async with AI_SEMAPHORE:
+            result = await asyncio.wait_for(
+                asyncio.to_thread(
+                    UnifiedAI(memory, user_id).chat,
+                    server_messages,
+                    request.max_tokens,
+                    preference != "never",
+                ),
+                timeout=125,
+            )
+    except LocalAIUnavailable as exc:
+        conversations.fail_turn(user_id=user_id, message_id=request.message_id)
+        raise HTTPException(status_code=503, detail=f"local Qwen server unavailable: {exc}") from exc
+    except Exception:
+        conversations.fail_turn(user_id=user_id, message_id=request.message_id)
+        raise
+    content = redact(str(result.get("content") or "Vyn não retornou uma resposta."))
+    response = {
+        "status": "ok",
+        "conversation_id": conversation_id,
+        "message_id": request.message_id,
+        "content": content,
+        "provider": result.get("provider"),
+        "fallback": bool(result.get("fallback")),
+        "memory_used": bool(result.get("memory_used")) and preference != "never",
+        "device_id": principal.get("device_id"),
+    }
+    if not conversations.complete_turn(
+        user_id=user_id,
+        conversation_id=conversation_id,
+        message_id=request.message_id,
+        assistant_content=content,
+        response=response,
+    ):
+        raise HTTPException(status_code=409, detail="A conversa foi apagada antes de concluir a resposta.")
+    return response
 
 
 @app.post("/api/ai/chat")
@@ -682,77 +1114,97 @@ async def ai_chat(
     principal = _principal_from_header(authorization, requested_device_id)
     if principal is None:
         raise HTTPException(status_code=401, detail="authorized Aivyn session required")
-    latest_user = next((message.content for message in reversed(request.messages) if message.role == "user"), "")
-    desktop_command = parse_desktop_command(latest_user)
-    if desktop_command:
-        if not principal.get("device_id"):
-            raise HTTPException(status_code=409, detail="Conecte um PC antes de pedir uma ação local.")
-        result = await _dispatch_desktop_action(device_id=principal["device_id"], **desktop_command)
-        content = result.get("message", "Ação não executada.")
-        if not result.get("ok"):
-            content = f"Não consegui executar: {content}"
-        memory = _memory_store(principal.get("user_id"))
-        if latest_user:
-            memory.remember(
-                latest_user,
-                user_id=principal.get("user_id") or "legacy",
-                role="user",
-                source="aivyn-chat",
-                metadata={"provider": "aivyn-action"},
-            )
-        memory.remember(
-            content,
-            user_id=principal.get("user_id") or "legacy",
-            role="assistant",
-            source="aivyn-chat",
-            metadata={"provider": "aivyn-action"},
-        )
-        return {
-            "status": "ok",
-            "content": content,
-            "provider": "orbit-action",
-            "action": desktop_command["action"],
-            "action_ok": bool(result.get("ok")),
-            "device_id": principal.get("device_id"),
-            "memory": memory.status(principal.get("user_id") or "legacy"),
-        }
+    user_id = _owned_user_id(principal)
+    if request.conversation_id is None:
+        return await _process_ai_chat(request, principal, user_id)
+    async with _serialize_conversation(user_id, request.conversation_id):
+        return await _process_ai_chat(request, principal, user_id)
+
+
+@app.get("/api/conversations")
+async def conversations_list(
+    limit: int = Query(default=50, ge=1, le=100),
+    before_updated_at: str | None = Query(default=None, min_length=1, max_length=64),
+    before_conversation_id: str | None = Query(default=None, min_length=36, max_length=36),
+    authorization: str | None = Header(default=None),
+) -> dict[str, Any]:
+    principal = _principal_from_header(authorization)
+    if principal is None:
+        raise HTTPException(status_code=401, detail="authorized Aivyn session required")
+    user_id = _owned_user_id(principal)
+    if bool(before_updated_at) != bool(before_conversation_id):
+        raise HTTPException(status_code=422, detail="Cursor do histórico incompleto.")
     try:
-        async with AI_SEMAPHORE:
-            result = await asyncio.wait_for(
-                asyncio.to_thread(
-                    UnifiedAI(
-                        _memory_store(principal.get("user_id")), principal.get("user_id") or "legacy"
-                    ).chat,
-                    [message.model_dump() for message in request.messages],
-                    request.max_tokens,
-                ),
-                timeout=125,
-            )
-    except LocalAIUnavailable as exc:
-        raise HTTPException(status_code=503, detail=f"local Qwen server unavailable: {exc}") from exc
-    memory = _memory_store(principal.get("user_id"))
-    if latest_user:
-        memory.remember(
-            latest_user,
-            user_id=principal.get("user_id") or "legacy",
-            role="user",
-            source="aivyn-chat",
-            metadata={"provider": result.get("provider")},
-        )
-    if result.get("content"):
-        memory.remember(
-            result["content"],
-            user_id=principal.get("user_id") or "legacy",
-            role="assistant",
-            source="aivyn-chat",
-            metadata={"provider": result.get("provider")},
-        )
-    return {
-        "status": "ok",
-        **result,
-        "device_id": principal.get("device_id"),
-        "memory": memory.status(principal.get("user_id") or "legacy"),
-    }
+        normalized_before_id = str(uuid.UUID(before_conversation_id)) if before_conversation_id else None
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail="Cursor do histórico inválido.") from exc
+    entries, has_more = await asyncio.to_thread(
+        conversations.list_conversations,
+        user_id=user_id,
+        limit=limit,
+        before_updated_at=before_updated_at,
+        before_conversation_id=normalized_before_id,
+    )
+    return {"conversations": entries, "has_more": has_more}
+
+
+@app.get("/api/conversations/by-message/{message_id}")
+async def conversation_message_status(
+    message_id: str,
+    authorization: str | None = Header(default=None),
+) -> dict[str, Any]:
+    principal = _principal_from_header(authorization)
+    if principal is None:
+        raise HTTPException(status_code=401, detail="authorized Aivyn session required")
+    user_id = _owned_user_id(principal)
+    try:
+        normalized_id = str(uuid.UUID(message_id))
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail="Mensagem não encontrada.") from exc
+    result = await asyncio.to_thread(conversations.find_message, user_id=user_id, message_id=normalized_id)
+    if result is None:
+        raise HTTPException(status_code=404, detail="Mensagem não encontrada.")
+    return result
+
+
+@app.get("/api/conversations/{conversation_id}")
+async def conversation_detail(
+    conversation_id: str,
+    before: str | None = Query(default=None, min_length=36, max_length=36),
+    authorization: str | None = Header(default=None),
+) -> dict[str, Any]:
+    principal = _principal_from_header(authorization)
+    if principal is None:
+        raise HTTPException(status_code=401, detail="authorized Aivyn session required")
+    user_id = _owned_user_id(principal)
+    try:
+        normalized_id = str(uuid.UUID(conversation_id))
+        normalized_before = str(uuid.UUID(before)) if before else None
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail="Conversa não encontrada.") from exc
+    result = await asyncio.to_thread(conversations.get_conversation, user_id=user_id, conversation_id=normalized_id, before_message_id=normalized_before)
+    if result is None:
+        raise HTTPException(status_code=404, detail="Conversa não encontrada.")
+    return result
+
+
+@app.delete("/api/conversations/{conversation_id}")
+async def conversation_delete(
+    conversation_id: str,
+    authorization: str | None = Header(default=None),
+) -> dict[str, Any]:
+    principal = _principal_from_header(authorization)
+    if principal is None:
+        raise HTTPException(status_code=401, detail="authorized Aivyn session required")
+    user_id = _owned_user_id(principal)
+    try:
+        normalized_id = str(uuid.UUID(conversation_id))
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail="Conversa não encontrada.") from exc
+    deleted = await asyncio.to_thread(conversations.delete_conversation, user_id=user_id, conversation_id=normalized_id)
+    if not deleted:
+        raise HTTPException(status_code=404, detail="Conversa não encontrada.")
+    return {"status": "deleted", "conversation_id": normalized_id}
 
 
 @app.get("/api/memory/status")
@@ -760,10 +1212,90 @@ async def memory_status(authorization: str | None = Header(default=None)) -> dic
     principal = _principal_from_header(authorization)
     if principal is None:
         raise HTTPException(status_code=401, detail="authorized Aivyn session required")
-    return await asyncio.to_thread(
-        _memory_store(principal.get("user_id")).status,
-        principal.get("user_id") or "legacy",
+    user_id = _owned_user_id(principal)
+    return await asyncio.to_thread(_memory_store(user_id).status, user_id)
+
+
+@app.get("/api/memory")
+async def memory_list(
+    limit: int = Query(default=50, ge=1, le=100),
+    before_id: int | None = Query(default=None, ge=1),
+    authorization: str | None = Header(default=None),
+) -> dict[str, Any]:
+    principal = _principal_from_header(authorization)
+    if principal is None:
+        raise HTTPException(status_code=401, detail="authorized Aivyn session required")
+    user_id = _owned_user_id(principal)
+    store = _memory_store(user_id)
+    rows = await asyncio.to_thread(store.list_entries, user_id, limit=limit + 1, before_id=before_id)
+    has_more = len(rows) > limit
+    entries = rows[:limit]
+    status = await asyncio.to_thread(store.status, user_id)
+    return {"entries": entries, "has_more": has_more, "pending_entries": status["pending_entries"], "confirmed_entries": status["confirmed_entries"], "preference": _memory_preference(user_id)}
+
+
+@app.post("/api/memory/from-conversation")
+async def memory_from_conversation(
+    request: MemoryFromConversationRequest,
+    authorization: str | None = Header(default=None),
+) -> dict[str, Any]:
+    principal = _principal_from_header(authorization)
+    if principal is None:
+        raise HTTPException(status_code=401, detail="authorized Aivyn session required")
+    user_id = _owned_user_id(principal)
+    if _memory_preference(user_id) == "never":
+        raise HTTPException(status_code=409, detail="A preferência desta conta não permite salvar memórias pessoais.")
+    try:
+        conversation_id = str(uuid.UUID(request.conversation_id))
+        message_id = str(uuid.UUID(request.message_id))
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail="Revise os dados enviados.") from exc
+    message = await asyncio.to_thread(
+        conversations.get_message,
+        user_id=user_id,
+        conversation_id=conversation_id,
+        message_id=message_id,
     )
+    if message is None:
+        raise HTTPException(status_code=404, detail="Mensagem não encontrada.")
+    store = _memory_store(user_id)
+    record_key = f"chat-message:{user_id}:{message_id}"
+    memory_id = await asyncio.to_thread(
+        store.remember,
+        message["content"],
+        user_id=user_id,
+        role="user",
+        source="aivyn-chat-confirmed",
+        metadata={"conversation_id": conversation_id, "message_id": message_id},
+        record_key=record_key,
+        consented=True,
+    )
+    return {"status": "saved", "memory_id": memory_id or await asyncio.to_thread(store.id_for_record_key, record_key)}
+
+
+@app.post("/api/memory/{memory_id}/confirm")
+async def memory_confirm(memory_id: int, authorization: str | None = Header(default=None)) -> dict[str, Any]:
+    principal = _principal_from_header(authorization)
+    if principal is None:
+        raise HTTPException(status_code=401, detail="authorized Aivyn session required")
+    user_id = _owned_user_id(principal)
+    if _memory_preference(user_id) == "never":
+        raise HTTPException(status_code=409, detail="A preferência desta conta não permite salvar memórias pessoais.")
+    store = _memory_store(user_id)
+    if not await asyncio.to_thread(store.confirm, memory_id, user_id):
+        raise HTTPException(status_code=404, detail="Memória não encontrada ou já confirmada.")
+    return {"status": "confirmed", "memory_id": memory_id}
+
+
+@app.delete("/api/memory/{memory_id}")
+async def memory_delete(memory_id: int, authorization: str | None = Header(default=None)) -> dict[str, Any]:
+    principal = _principal_from_header(authorization)
+    if principal is None:
+        raise HTTPException(status_code=401, detail="authorized Aivyn session required")
+    user_id = _owned_user_id(principal)
+    if not await asyncio.to_thread(_memory_store(user_id).delete, memory_id, user_id):
+        raise HTTPException(status_code=404, detail="Memória não encontrada.")
+    return {"status": "deleted", "memory_id": memory_id}
 
 
 @app.get("/api/system/overview")
@@ -855,6 +1387,9 @@ async def mobile_socket(websocket: WebSocket) -> None:
     account_user_id: str | None = None
     authorized = False
     mobile_session_token: str | None = None
+    account_cookie_token = _cookie_from_header(
+        websocket.headers.get("cookie"), ACCOUNT_SESSION_COOKIE
+    )
     try:
         while True:
             message = await _receive_json(websocket, timeout=15 if device_id is None else None)
@@ -875,8 +1410,9 @@ async def mobile_socket(websocket: WebSocket) -> None:
                     await websocket.close(code=1002)
                     return
                 account_session = None
-                if hello.account_session_token:
-                    account_session = db.validate_account_session(hello.account_session_token)
+                account_session_token = hello.account_session_token or account_cookie_token
+                if account_session_token:
+                    account_session = db.validate_account_session(account_session_token)
                     if account_session is None:
                         await _error(websocket, "account_session_invalid", "a conta Aivyn não está mais conectada")
                         await websocket.close(code=1008)

@@ -4,9 +4,15 @@
 
 `app.itsaivyn.com` é a experiência autenticada principal. O usuário deve encontrar Vyn sem navegar por um conjunto de produtos separados.
 
-`account.itsaivyn.com` é a superfície dedicada para criar e completar uma conta
-aivyn. O app pode exibir um seletor de contas salvas neste navegador, no estilo
-de um perfil de conta, mas a identidade é sempre uma conta aivyn autenticada.
+O login do AIvyn usa o serviço de identidade itsaivyn, mantido em projeto
+separado. **Continuar com itsaivyn** leva a pessoa ao serviço para escolher uma
+conta existente, trocar de conta ou criar uma. O AIvyn não cria identidade nem
+coleta senha itsaivyn. A rota local `/account/` serve somente de encaminhamento.
+
+O AIvyn mantém sua própria sessão de produto no backend depois que o provedor
+confirma a identidade. No preview local, uma conta de teste isolada existe para
+validar o app; ela não representa o fluxo de produção nem possui privilégios
+administrativos.
 
 ## Áreas principais
 

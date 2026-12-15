@@ -1,7 +1,7 @@
 using System.Net.Http;
 using System.Net.Http.Json;
+using System.Net.Mail;
 using System.Text.Json;
-using System.Text.RegularExpressions;
 using Aivyn.Windows.Models;
 
 namespace Aivyn.Windows.Services;
@@ -14,7 +14,6 @@ public sealed class AivynAuthClient : IDisposable
         "https://orbit-8781dee9.aclclouds.online",
     ];
 
-    private static readonly Regex LocalPartPattern = new("^[a-z0-9](?:[a-z0-9._-]{1,62}[a-z0-9])?$", RegexOptions.Compiled | RegexOptions.CultureInvariant);
     private readonly HttpClient _httpClient = new() { Timeout = TimeSpan.FromSeconds(20) };
 
     public static string TurnstileSiteKey => Environment.GetEnvironmentVariable("AIVYN_TURNSTILE_SITE_KEY")?.Trim() ?? string.Empty;
@@ -22,9 +21,8 @@ public sealed class AivynAuthClient : IDisposable
     public static bool TryNormalizeEmail(string input, out string email)
     {
         var normalized = (input ?? string.Empty).Trim().ToLowerInvariant();
-        if (!normalized.Contains('@')) normalized += "@itsaivyn.com";
-        var parts = normalized.Split('@');
-        if (parts.Length != 2 || parts[1] != "itsaivyn.com" || !LocalPartPattern.IsMatch(parts[0]))
+        if (normalized.Length > 254 || !MailAddress.TryCreate(normalized, out var parsed) ||
+            !string.Equals(parsed.Address, normalized, StringComparison.OrdinalIgnoreCase))
         {
             email = string.Empty;
             return false;
@@ -55,6 +53,7 @@ public sealed class AivynAuthClient : IDisposable
 
                 if ((int)response.StatusCode is >= 400 and < 500)
                     return (null, ExtractError(body, "E-mail ou senha incorretos."));
+                return (null, "O serviço não concluiu o login. Tente novamente.");
             }
             catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
             {
@@ -62,7 +61,7 @@ public sealed class AivynAuthClient : IDisposable
             }
             catch (HttpRequestException)
             {
-                // Try the configured fallback origin before reporting unavailability.
+                return (null, "Não foi possível conectar ao serviço agora.");
             }
         }
 
@@ -94,6 +93,7 @@ public sealed class AivynAuthClient : IDisposable
 
                 if ((int)response.StatusCode is >= 400 and < 500)
                     return (null, ExtractError(body, "O retorno do navegador expirou. Tente novamente."));
+                return (null, "O serviço não concluiu o retorno do login. Tente novamente.");
             }
             catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
             {
@@ -101,7 +101,7 @@ public sealed class AivynAuthClient : IDisposable
             }
             catch (HttpRequestException)
             {
-                // Try the configured fallback origin before reporting unavailability.
+                return (null, "Não foi possível conectar ao serviço agora.");
             }
         }
 
@@ -128,6 +128,7 @@ public sealed class AivynAuthClient : IDisposable
 
                 if ((int)response.StatusCode is >= 400 and < 500)
                     return (null, ExtractError(body, "A sessão salva expirou."));
+                return (null, "Não foi possível verificar a sessão agora.");
             }
             catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
             {
@@ -135,7 +136,7 @@ public sealed class AivynAuthClient : IDisposable
             }
             catch (HttpRequestException)
             {
-                // Try the configured fallback origin before reporting unavailability.
+                return (null, "Não foi possível verificar a sessão agora.");
             }
         }
 

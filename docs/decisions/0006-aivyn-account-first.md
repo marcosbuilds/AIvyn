@@ -1,6 +1,6 @@
 # 0006 — Conta aivyn como identidade obrigatória
 
-Status: accepted
+Status: superseded by 0014 for identity ownership and production authentication; retained as history
 Owner: Marcos
 Date: 2026-12-10
 

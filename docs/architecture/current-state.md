@@ -1,48 +1,74 @@
 # Estado observado no projeto Orbit/aivyn
 
-**Base:** pacote `Orbit-for-analysis-2026-12-08.zip`, cópia de revisão e alterações locais verificadas até 2026-12-11.
+**Base:** workspace `D:\projetos\Orbit`, código e documentação revisados em 2026-12-14.
 **Propósito:** registrar a diferença entre o ponto de partida e a visão do produto.  
 **Não é:** auditoria de segurança independente, garantia de deploy ou certificação de prontidão.
 
 ## Estrutura observada
 
-- `frontend/`: aplicação web estática/PWA, com configuração de publicação Netlify no pacote analisado.
+- `frontend/`: aplicação web estática/PWA; destino Netlify conforme `agents.md`.
 - `backend/`: FastAPI e gateway com WebSocket, estado SQLite e integrações de IA/memória.
 - `app/`: agente Windows e scripts locais.
 - `shared/`: contratos compartilhados.
 - `docs/decisions/`: ADRs do estágio Orbit.
 
-O README do pacote informa frontend estático no Netlify e backend/gateway no ACLClouds. Confirmar o estado operacional diretamente nos provedores antes de qualquer decisão de deploy.
+`agents.md` define o backend como raiz de deploy ACLClouds e o frontend como
+raiz estática Netlify. Guias Cloudflare preservados em `docs/operations/`
+registram topologia e tentativas anteriores. Este estado local não comprova
+qual versão está publicada nos provedores.
 
 ## Capacidades observadas
 
 - Pareamento de dispositivo por identidade criptográfica e aprovação.
 - Agente Windows conectado ao gateway.
 - Superfície limitada de controle desktop por allowlist.
-- Integrações iniciais de IA e memória.
-- Testes unitários e de fluxo para partes do backend.
+- Integrações iniciais de IA e memória pessoal com confirmação explícita.
+- Persistência local de conversas com listagem, leitura e exclusão por conta.
 
 ## Estado atual da migração aivyn
 
-- A identidade multiusuário inicial já tem User, sessão de conta, perfil,
-  validação exclusiva de `@itsaivyn.com`, ownership de dispositivos e memória
-  por `user_id` no caminho autenticado.
-- O frontend está organizado em superfícies independentes: público, conta, app
-  autenticado e ajuda. O PC não é requisito para cadastro ou entrada no app.
-- O cadastro web e o endpoint de signup usam somente identificador, senha, nome
-  opcional, localidade e preferência de memória; gênero e data de nascimento
-  completa não fazem parte do núcleo.
-- O app já apresenta seletor de contas salvas no navegador, login aivyn e áreas
-  iniciais de conversa, atividade, contas, memória, dispositivos e configurações.
-- A direção visual vigente usa os assets recebidos: símbolo circular para a IA,
-  logo horizontal para a marca e mascote isolado como presença editorial, com
-  superfícies em papel/aquarela.
-- As superfícies ativas usam o mascote PNG com proporção preservada e uma camada
-  leve de acompanhamento do ponteiro/sinal de senha; o HTML não inicializa mais
-  o `model-viewer`. O SVG fornecido foi preservado em
-  `frontend/assets/mascot/aivyn-mascote.svg` para uma futura animação por partes.
-  Os GLBs históricos continuam locais, mas não entram em deploys ou no pacote
-  leve de análise.
+- O backend ainda tem User, sessão, perfil e endpoints legados de login e
+  cadastro diretos para o sandbox local. O fluxo OIDC de início, callback e
+  troca de sessão existe atrás de configuração server-side e usa o contrato
+  local do projeto independente itsaivyn. O serviço local oferece seletor de
+  contas, cadastro, login e recuperação; client, domínios, e-mail verificado e
+  publicação de produção ainda não foram confirmados. A decisão 0014 mantém
+  itsaivyn como dono da identidade e AIvyn como cliente.
+- O frontend tem superfícies pública, app autenticado e ajuda. `/account/` e
+  `/account/recovery/` são páginas de encaminhamento, não formulários de
+  identidade. O PC não é requisito para entrar no app.
+- O cadastro direto existente usa identificador, senha, nome opcional,
+  localidade e preferência de memória. Ele é legado; a UI de produção encaminha
+  para itsaivyn. A conta de demonstração local vive em banco separado.
+- O app guarda somente o identificador da conta salva no seletor local. As
+  áreas de conversa, histórico, memória, dispositivos e configurações continuam
+  sob autenticação de backend. Atividade e
+  conexões externas aparecem como indisponíveis, pois não têm APIs de dados.
+- Mensagens anteriores vêm do backend, que deriva o owner da sessão. O browser
+  envia somente a nova mensagem, um identificador idempotente e o identificador
+  da conversa. O contexto local usa as últimas 20 mensagens; o histórico da UI
+  carrega páginas de 100 e mantém as demais no servidor.
+- Conversas ficam em SQLite ativo até a pessoa apagá-las. Memória pessoal não é
+  escrita automaticamente: registros novos exigem confirmação e registros
+  antigos sem consentimento ficam fora da recuperação até revisão.
+- `memory_preference="never"` bloqueia salvar e recuperar memória pessoal.
+  `automatic` é compatibilidade de perfil e não autoriza gravação automática.
+- O modelo NVIDIA recebe a mensagem atual sem histórico nem memória pessoal; o
+  modelo local pode receber histórico e memórias confirmadas. Essa fronteira
+  descreve o roteador local; retenção do provedor externo não foi auditada.
+- Turnos na mesma conversa são serializados por lock em memória do processo
+  para ler o contexto após o turno anterior. Isso não coordena múltiplos workers;
+  SQLite e execução local continuam protótipo.
+- Ações do PC sem confirmação em tempo são salvas como `unknown`; a tela não as
+  apresenta como concluídas nem as reenvia ao consultar o status.
+- O kit AIvyn v1 separa wordmark, símbolo circular e mascote: a wordmark `AIvyn`
+  usa SVGs oficiais, o símbolo circular anterior permanece intacto, e Vyn é o
+  personagem em V sem boca. Os arquivos web ficam em `frontend/assets/brand/`.
+- As superfícies ativas usam o WebP transparente do Vyn e o símbolo circular
+  para favicon e identidade da IA. O HTML e o service worker não referenciam
+  modelos 3D. Arquivos 3D locais estão ignorados pelo Git, mas ainda existem e
+  podem ser servidos pelo preview; a exclusão física foi bloqueada pela
+  ferramenta de arquivos.
 
 ## Lacunas para a próxima etapa
 
@@ -53,6 +79,13 @@ O README do pacote informa frontend estático no Netlify e backend/gateway no AC
   observada diretamente pelo serviço.
 - A memória atual continua sendo recuperação local leve por FTS/vetores
   determinísticos; isso não comprova memória semântica avançada.
+- A persistência de conversa/memória usa SQLite local de desenvolvimento. Não
+  publicar até migrar para PostgreSQL, confirmar volume persistente e aprovar e
+  testar backup, restauração e exclusão de cópias.
+- Excluir conversa remove as mensagens ativas, mas não uma memória pessoal
+  confirmada separadamente. Excluir memória remove o registro e seu índice FTS.
+  Backups de produção e conteúdo já transmitido a modelo externo estão fora do
+  escopo da exclusão local e ainda precisam de política.
 - O controle de PC pelo app depende de conexão do agente, aprovação no PC e
   device selecionado; não é controle remoto visual completo.
 - `status`, `download`, `mail` e integrações de modelos externos continuam
@@ -68,12 +101,12 @@ O README do pacote informa frontend estático no Netlify e backend/gateway no AC
 
 O armazenamento usa SQLite, FTS5 quando disponível e vetores determinísticos compactos baseados em tokens. O próprio código descreve essa abordagem como recuperação leve local, não como embedding semântico produzido por provedor. Não apresentar essa implementação como memória semântica avançada.
 
-## Nota sobre testes
+## Nota sobre verificação
 
-Na última execução local registrada nesta tarefa, a suíte tinha 36 testes
-aprovados. Reproduzir o número no ambiente de desenvolvimento antes de usá-lo
-como evidência atual. A suíte continua não comprovando prontidão de produção,
-entrega de e-mail ou todas as propriedades do controle remoto.
+Nesta rodada, foram feitas verificações de sintaxe dos arquivos Python e
+JavaScript alterados. A suíte de testes não foi executada. Nenhuma versão foi
+publicada; deploy, isolamento negativo multiusuário e persistência de produção
+continuam sem comprovação nesta rodada.
 
 ## Próximas ações técnicas recomendadas
 

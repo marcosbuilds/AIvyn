@@ -2,7 +2,7 @@
 
 **Status:** texto de trabalho para revisão jurídica.  
 **Produto:** aivyn.  
-**Última revisão:** 2026-12-11.
+**Última revisão:** 2026-12-14.
 
 ## Em uma frase
 
@@ -42,15 +42,29 @@ Dados podem permanecer no dispositivo, ser sincronizados com o backend ou ser en
 
 Conectar um serviço não autoriza leitura, envio, publicação, exclusão ou alteração de tudo. Escopos são separados e revogáveis.
 
-## Memória e exclusão
+## Conversas, memória e exclusão
 
-A pessoa deve conseguir consultar, corrigir, exportar, excluir, pausar a captura temporária e desconectar fontes. Desconectar uma fonte impede novas leituras; dados já importados seguem a regra de retenção informada e precisam poder ser identificados e excluídos quando aplicável.
+No protótipo local, as conversas são armazenadas no backend até a pessoa apagar
+cada conversa. A memória pessoal é separada do histórico e só recebe um registro
+após confirmação explícita; entradas legadas sem confirmação não são usadas nas
+respostas. Apagar conversa não apaga uma memória pessoal confirmada separada.
+
+A consulta e a exclusão de conversas/memórias estão disponíveis no app local.
+Exportação, pausa da captura, expurgo de cópias de backup e prazo de logs ainda
+não estão implementados nem definidos para produção. Desconectar uma fonte deve
+impedir novas leituras e identificar dados já importados, quando esse recurso
+existir.
 
 Excluir a conta deve iniciar a remoção de dados ativos, derivados, índices, evidências e cópias de backup conforme a retenção necessária. A interface deve informar o que ainda precisa ser mantido por obrigação legal ou segurança.
 
 ## Segurança
 
-Usamos controles proporcionais ao risco, como TLS, criptografia em repouso quando aplicável, separação de credenciais, sessões revogáveis, menor privilégio, isolamento por conta, aprovação contextual e auditoria sem segredos. Nenhuma transmissão ou arquitetura deve ser descrita como criptografia ponta a ponta contra o próprio servidor sem que isso seja tecnicamente verdadeiro.
+O projeto exige controles proporcionais ao risco, como TLS, criptografia em
+repouso, separação de credenciais, sessões revogáveis, menor privilégio,
+isolamento por conta, aprovação contextual e auditoria sem segredos. A
+persistência SQLite atual não cifra o banco em repouso e não está aprovada para
+produção. Nenhuma arquitetura deve ser descrita como criptografia ponta a ponta
+contra o próprio servidor sem que isso seja tecnicamente verdadeiro.
 
 Se houver um incidente com risco ou dano relevante, avaliar comunicação às pessoas afetadas e à autoridade competente conforme a legislação e os prazos aplicáveis.
 

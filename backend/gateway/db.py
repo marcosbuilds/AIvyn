@@ -53,6 +53,27 @@ def init_db() -> None:
             );
             CREATE INDEX IF NOT EXISTS idx_account_sessions_user
                 ON account_sessions(user_id, revoked_at, expires_at);
+            CREATE TABLE IF NOT EXISTS identity_links (
+                issuer TEXT NOT NULL,
+                subject TEXT NOT NULL,
+                user_id TEXT NOT NULL UNIQUE,
+                linked_at TEXT NOT NULL,
+                email_at_link TEXT,
+                PRIMARY KEY (issuer, subject),
+                FOREIGN KEY(user_id) REFERENCES users(user_id)
+            );
+            CREATE INDEX IF NOT EXISTS idx_identity_links_user
+                ON identity_links(user_id);
+            CREATE TABLE IF NOT EXISTS oidc_login_tickets (
+                ticket_hash TEXT PRIMARY KEY,
+                user_id TEXT NOT NULL,
+                issued_at TEXT NOT NULL,
+                expires_at TEXT NOT NULL,
+                consumed_at TEXT,
+                FOREIGN KEY(user_id) REFERENCES users(user_id)
+            );
+            CREATE INDEX IF NOT EXISTS idx_oidc_login_tickets_expiry
+                ON oidc_login_tickets(expires_at, consumed_at);
             CREATE TABLE IF NOT EXISTS desktop_auth_codes (
                 code_hash TEXT PRIMARY KEY,
                 user_id TEXT NOT NULL,
@@ -377,6 +398,165 @@ def get_user_by_email(email: str) -> dict[str, Any] | None:
     with _connect() as connection:
         row = connection.execute("SELECT * FROM users WHERE email = ?", (email,)).fetchone()
     return _row_to_dict(row)
+
+
+def get_or_create_identity_user(
+    *,
+    issuer: str,
+    subject: str,
+    email: str,
+    display_name: str,
+    password_hash: str,
+    profile: dict[str, Any] | None = None,
+    allow_local_fixture_link: bool = False,
+) -> dict[str, Any]:
+    """Resolve a federated account by issuer+subject; never merge by email."""
+    now = iso_now()
+    with _connect() as connection:
+        connection.execute("BEGIN IMMEDIATE")
+        linked = connection.execute(
+            """
+            SELECT users.* FROM identity_links
+            JOIN users ON users.user_id = identity_links.user_id
+            WHERE identity_links.issuer = ? AND identity_links.subject = ?
+            """,
+            (issuer, subject),
+        ).fetchone()
+        if linked is not None:
+            if linked["status"] != "active":
+                connection.rollback()
+                return {"status": "inactive"}
+            connection.execute(
+                "UPDATE users SET last_login_at = ?, updated_at = ? WHERE user_id = ?",
+                (now, now, linked["user_id"]),
+            )
+            connection.commit()
+            return {"status": "existing", "user": dict(linked)}
+
+        # E-mail is descriptive profile data. It is not sufficient evidence to
+        # merge an existing native AIvyn account with this external identity.
+        conflict = connection.execute(
+            "SELECT user_id, profile_json, status FROM users WHERE email = ?", (email,)
+        ).fetchone()
+        if conflict is not None:
+            try:
+                existing_profile = json.loads(conflict["profile_json"] or "{}")
+            except (TypeError, json.JSONDecodeError):
+                existing_profile = {}
+            if allow_local_fixture_link and existing_profile.get("local_test_only") is True:
+                try:
+                    connection.execute(
+                        "INSERT INTO identity_links (issuer, subject, user_id, linked_at, email_at_link) VALUES (?, ?, ?, ?, ?)",
+                        (issuer, subject, conflict["user_id"], now, email),
+                    )
+                except sqlite3.IntegrityError:
+                    connection.rollback()
+                    return {"status": "email_conflict"}
+                connection.execute(
+                    "UPDATE users SET last_login_at = ?, updated_at = ? WHERE user_id = ?",
+                    (now, now, conflict["user_id"]),
+                )
+                connection.commit()
+                linked_user = connection.execute(
+                    "SELECT * FROM users WHERE user_id = ?", (conflict["user_id"],)
+                ).fetchone()
+                return {"status": "linked_fixture", "user": dict(linked_user)}
+            connection.rollback()
+            return {"status": "email_conflict"}
+
+        user_id = f"usr_{secrets.token_urlsafe(18)}"
+        connection.execute(
+            """
+            INSERT INTO users (
+                user_id, email, display_name, password_hash, profile_json,
+                status, created_at, updated_at, last_login_at
+            ) VALUES (?, ?, ?, ?, ?, 'active', ?, ?, ?)
+            """,
+            (
+                user_id,
+                email,
+                display_name[:80] or email.split("@", 1)[0],
+                password_hash,
+                json.dumps(profile or {}, ensure_ascii=False),
+                now,
+                now,
+                now,
+            ),
+        )
+        connection.execute(
+            """
+            INSERT INTO identity_links (issuer, subject, user_id, linked_at, email_at_link)
+            VALUES (?, ?, ?, ?, ?)
+            """,
+            (issuer, subject, user_id, now, email),
+        )
+        connection.commit()
+        user = connection.execute("SELECT * FROM users WHERE user_id = ?", (user_id,)).fetchone()
+    return {"status": "created", "user": _row_to_dict(user)}
+
+
+def issue_oidc_login_ticket(*, user_id: str, ttl_seconds: int = 90) -> str:
+    ticket = secrets.token_urlsafe(48)
+    now = utc_now()
+    expires_at = datetime.fromtimestamp(now.timestamp() + ttl_seconds, timezone.utc).isoformat()
+    ticket_hash = hashlib.sha256(ticket.encode("utf-8")).hexdigest()
+    with _connect() as connection:
+        connection.execute("DELETE FROM oidc_login_tickets WHERE expires_at <= ? OR consumed_at IS NOT NULL", (now.isoformat(),))
+        connection.execute(
+            "INSERT INTO oidc_login_tickets (ticket_hash, user_id, issued_at, expires_at) VALUES (?, ?, ?, ?)",
+            (ticket_hash, user_id, now.isoformat(), expires_at),
+        )
+    return ticket
+
+
+def consume_oidc_login_ticket(*, ticket: str, user_agent: str | None = None) -> dict[str, Any] | None:
+    if not ticket or len(ticket) > 256:
+        return None
+    now = utc_now()
+    ticket_hash = hashlib.sha256(ticket.encode("utf-8")).hexdigest()
+    session_token = secrets.token_urlsafe(48)
+    session_hash = hashlib.sha256(session_token.encode("utf-8")).hexdigest()
+    expires_at = datetime.fromtimestamp(
+        now.timestamp() + config.ACCOUNT_SESSION_TTL_SECONDS, timezone.utc
+    ).isoformat()
+    with _connect() as connection:
+        connection.execute("BEGIN IMMEDIATE")
+        row = connection.execute(
+            """
+            SELECT oidc_login_tickets.*, users.email, users.display_name, users.profile_json,
+                   users.status, users.created_at
+            FROM oidc_login_tickets
+            JOIN users ON users.user_id = oidc_login_tickets.user_id
+            WHERE oidc_login_tickets.ticket_hash = ?
+            """,
+            (ticket_hash,),
+        ).fetchone()
+        if (
+            row is None
+            or row["consumed_at"] is not None
+            or datetime.fromisoformat(row["expires_at"]) <= now
+            or row["status"] != "active"
+        ):
+            connection.rollback()
+            return None
+        connection.execute(
+            "UPDATE oidc_login_tickets SET consumed_at = ? WHERE ticket_hash = ? AND consumed_at IS NULL",
+            (now.isoformat(), ticket_hash),
+        )
+        connection.execute(
+            """
+            INSERT INTO account_sessions (token_hash, user_id, issued_at, expires_at, user_agent)
+            VALUES (?, ?, ?, ?, ?)
+            """,
+            (session_hash, row["user_id"], now.isoformat(), expires_at, user_agent),
+        )
+        connection.execute(
+            "UPDATE users SET last_login_at = ?, updated_at = ? WHERE user_id = ?",
+            (now.isoformat(), now.isoformat(), row["user_id"]),
+        )
+        connection.commit()
+        user = connection.execute("SELECT * FROM users WHERE user_id = ?", (row["user_id"],)).fetchone()
+    return {"user": _row_to_dict(user), "session_token": session_token}
 
 
 def touch_user_login(user_id: str) -> None:

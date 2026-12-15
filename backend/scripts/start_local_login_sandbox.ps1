@@ -1,0 +1,49 @@
+$ErrorActionPreference = "Stop"
+
+$backendRoot = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
+$sandboxDir = Join-Path $backendRoot "data\local-test"
+$pythonExe = Join-Path $backendRoot ".venv\Scripts\python.exe"
+$identityRoot = Join-Path (Split-Path -Parent (Split-Path -Parent $backendRoot)) "itsaivyn-identity"
+$identityClientFile = Join-Path $identityRoot "data\local-aivyn-client.json"
+
+if (-not (Test-Path -LiteralPath $pythonExe)) {
+    throw "Ambiente local ausente. Crie backend\.venv e instale backend\requirements.txt antes de iniciar."
+}
+if (-not (Test-Path -LiteralPath $identityClientFile)) {
+    throw "Provedor itsaivyn local ausente. Execute D:\projetos\itsaivyn-identity\scripts\setup-local.ps1 antes do sandbox."
+}
+New-Item -ItemType Directory -Force -Path $sandboxDir | Out-Null
+
+$env:AIVYN_ENV = "development"
+$env:AIVYN_ALLOW_INSECURE_TURNSTILE = "true"
+$env:AIVYN_TURNSTILE_SECRET_KEY = ""
+$env:AIVYN_DATA_DIR = $sandboxDir
+$env:AIVYN_DB_PATH = Join-Path $sandboxDir "orbit.db"
+$env:AIVYN_LOG_DIR = Join-Path $sandboxDir "logs"
+$env:AIVYN_AGENT_TOKEN_PATH = Join-Path $sandboxDir "agent-token"
+$env:AIVYN_FRONTEND_DIR = Join-Path $backendRoot "..\frontend"
+$env:AIVYN_ALLOWED_ORIGINS = "http://127.0.0.1:4178,http://localhost:4178"
+$env:AIVYN_ALLOWED_ORIGIN_REGEX = "^$"
+$env:AIVYN_IDENTITY_OIDC_ISSUER = "http://127.0.0.1:4180"
+$identityClient = Get-Content -LiteralPath $identityClientFile -Raw | ConvertFrom-Json
+$env:AIVYN_IDENTITY_OIDC_CLIENT_ID = $identityClient.client_id
+$env:AIVYN_IDENTITY_OIDC_CLIENT_SECRET = $identityClient.client_secret
+$env:AIVYN_IDENTITY_OIDC_CALLBACK_URI = $identityClient.redirect_uri
+$env:AIVYN_IDENTITY_OIDC_APP_URL = "http://127.0.0.1:4178"
+$oidcSessionSecretPath = Join-Path $sandboxDir "oidc-session-secret"
+if (-not (Test-Path -LiteralPath $oidcSessionSecretPath)) {
+    $oidcSessionSecret = & $pythonExe -c "import secrets; print(secrets.token_urlsafe(48))"
+    [System.IO.File]::WriteAllText($oidcSessionSecretPath, $oidcSessionSecret + "`n", [System.Text.UTF8Encoding]::new($false))
+}
+$env:AIVYN_IDENTITY_OIDC_SESSION_SECRET = (Get-Content -LiteralPath $oidcSessionSecretPath -Raw).Trim()
+$env:ORBIT_HOST = "127.0.0.1"
+$env:ORBIT_PORT = "4179"
+$env:ORBIT_NVIDIA_API_KEY = ""
+
+& $pythonExe (Join-Path $PSScriptRoot "create_local_test_admin.py")
+Push-Location $backendRoot
+try {
+    & $pythonExe -m uvicorn gateway.main:app --app-dir $backendRoot --host 127.0.0.1 --port 4179
+} finally {
+    Pop-Location
+}

@@ -1,12 +1,17 @@
 # Paleta oficial de trabalho
 
-A direção visual atual combina o canvas preto com superfícies de papel e lavagens de aquarela. A marca continua usando dois acentos institucionais; os tons de papel e tinta são materiais de composição, não novos acentos de produto.
+A direção visual usa canvas preto no app autenticado e papel Bone na home pública
+conforme a referência aprovada em 2026-12-14. A marca continua usando dois
+acentos institucionais; os tons de papel e tinta são materiais de composição,
+não novos acentos de produto.
 
 | Nome | HEX | Papel |
 |---|---|---|
 | **Black** | `#050505` | Fundo principal, profundidade e base da identidade |
-| **Bone** | `#E6E2D9` | Tipografia principal, símbolo e contraste |
-| **Oxide** | `#B87954` | Acento de marca, detalhes e estados de destaque muito seletivos |
+| **Charcoal** | `#252421` | Tinta e wordmark para composições claras |
+| **Bone** | `#F4EBDD` | Tipografia principal, símbolo e contraste |
+| **Oxide** | `#B96B4E` | Acento principal; no logo sobre fundo escuro usa-se `#D48A6D` |
+| **Azul-petróleo de apoio** | `#4B7B87` | Segundo acento; uso auxiliar e discreto |
 | **Watercolor paper** | `#F1E4CF` | Superfícies editoriais e versões de logo com fundo |
 | **Watercolor ink** | `#5A3A25` | Contorno e texto das artes aquareladas |
 | **Watercolor wash** | `#A9A8A1` | Lavagem fria secundária, sempre com baixa opacidade |
@@ -26,15 +31,18 @@ A direção visual atual combina o canvas preto com superfícies de papel e lava
 ```css
 :root {
   --aivyn-black: #050505;
-  --aivyn-bone: #E6E2D9;
-  --aivyn-oxide: #B87954;
+  --aivyn-charcoal: #252421;
+  --aivyn-bone: #F4EBDD;
+  --aivyn-oxide: #B96B4E;
+  --aivyn-oxide-dark: #D48A6D;
+  --aivyn-teal: #4B7B87;
 
   --background: var(--aivyn-black);
   --foreground: var(--aivyn-bone);
   --accent: var(--aivyn-oxide);
-  --border-subtle: rgb(230 226 217 / 14%);
-  --surface-raised: rgb(230 226 217 / 5%);
-  --text-muted: rgb(230 226 217 / 66%);
+  --border-subtle: rgb(244 235 221 / 14%);
+  --surface-raised: rgb(244 235 221 / 5%);
+  --text-muted: rgb(244 235 221 / 66%);
 }
 ```
 
@@ -42,7 +50,7 @@ As proporções 85% Black, 13% Bone e 2% Oxide são apenas uma referência de co
 
 ## Compatibilidade com os arquivos enviados
 
-As novas logos e suas versões com papel estão preservadas em `brand/assets/`. O frontend usa os mesmos PNGs em `frontend/assets/`; não redesenhar o símbolo por CSS nem misturar o mascote com o ícone circular.
+O kit AIvyn v1 fixa as cores da wordmark e do mascote. A paleta de produto mantém o canvas preto e dois acentos; o azul-petróleo é o segundo acento auxiliar. Superfícies de papel são material editorial. Wordmark e mascote são usados em arquivos separados; o símbolo circular continua o mesmo. Consulte `brand/assets/README.md` para os nomes e usos vigentes.
 
 ## Critérios de validação
 

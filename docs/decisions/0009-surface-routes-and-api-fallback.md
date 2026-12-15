@@ -1,8 +1,17 @@
 # 0009 — Routes de superfície e fallback de API
 
-Status: accepted  
+Status: superseded by 0012 and 0014; retained as deployment history
 Owner: Marcos  
 Date: 2026-12-11
+
+## Estado atual
+
+As Routes e o fallback operacional descritos abaixo registram a situação
+observada em 2026-12-11. A decisão 0012 desativa failover automático de escrita
+e de leitura autenticada. A decisão 0014 separa o host de identidade itsaivyn
+do projeto AIvyn. O destino vigente do frontend é Netlify, conforme `agents.md`;
+os apontamentos e Routes Cloudflare são contexto histórico e não autorizam um
+novo deploy.
 
 ## Contexto
 
@@ -16,14 +25,13 @@ alias de API que ainda retornava `404` por diferença de Host no ACLClouds.
 ## Decisão
 
 - Manter o frontend em um artefato estático único, publicado manualmente.
-- Vincular `app.itsaivyn.com/*`, `account.itsaivyn.com/*` e
-  `help.itsaivyn.com/*` ao Worker `aivyn`.
-- Usar o `index.html` raiz como encaminhamento de hostname para `/app/`,
-  `/account/` e `/help/`; os links entre superfícies usam `config.js` e
+- Vincular `app.itsaivyn.com/*` e `help.itsaivyn.com/*` ao Worker `aivyn`.
+- Usar o `index.html` raiz como encaminhamento de hostname para `/app/` e
+  `/help/`; o host `account.itsaivyn.com` pertence ao serviço independente e
+  não deve ser incluído nessa regra. Links usam `config.js` e
   `site.js` para manter os hostnames separados.
-- Tentar primeiro `https://api.itsaivyn.com` e aceitar o hostname direto do
-  ACLClouds como fallback durante a transição. Respostas `404`, `405` e `5xx`
-  do primeiro alias não devem impedir a tentativa do próximo endpoint.
+- A transição de API descrita nesta decisão foi encerrada pela decisão 0012:
+  escritas e leituras autenticadas ficam no host canônico e não fazem failover.
 - Não publicar frontend no ACLClouds. Ele continua sendo somente backend de
   continuidade até o deploy manual da versão atual e a correção de Host/CORS.
 

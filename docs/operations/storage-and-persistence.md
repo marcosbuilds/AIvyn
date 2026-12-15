@@ -6,6 +6,12 @@ O SQLite atual continua adequado para desenvolvimento, testes e cache local.
 Não deve ser a base de contas, sessões, ownership, memória sincronizada ou
 caixa postal em produção.
 
+O protótipo local agora também grava conversas no banco SQLite do gateway e
+memórias pessoais no SQLite local de memória. O histórico de chat permanece até
+exclusão explícita pela pessoa; memórias só são usadas após confirmação
+individual. Esse comportamento não torna o SQLite local uma base operacional de
+produção nem implementa expurgo de backups.
+
 Para produção, a base principal deve ser PostgreSQL. O Supabase pode fornecer
 PostgreSQL, backups e storage, mas é uma dependência externa e só deve entrar
 com credenciais fora do frontend, RLS testado e plano de exportação. Se a
@@ -35,8 +41,8 @@ conta. Tokens de provedores de IA devem ficar criptografados e nunca no
 
 1. Definir schema PostgreSQL e migrações para contas, sessões, dispositivos,
    memória, conectores e mensagens.
-2. Implementar repositórios com ownership explícito e testes de isolamento.
+2. Implementar repositórios com ownership explícito e validar isolamento.
 3. Fazer export/import de uma conta de teste e validar restore em ambiente
    separado.
-4. Migrar somente dados aprovados; manter SQLite como fallback de desenvolvimento.
+4. Migrar somente dados aprovados; manter SQLite apenas em desenvolvimento.
 5. Só depois ativar memória sincronizada e caixa de entrada para contas reais.

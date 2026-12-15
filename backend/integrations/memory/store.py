@@ -101,7 +101,8 @@ class OrbitMemoryStore:
                     confidence TEXT NOT NULL DEFAULT 'observed',
                     source_date TEXT,
                     visibility TEXT NOT NULL DEFAULT 'private',
-                    record_key TEXT UNIQUE
+                    record_key TEXT UNIQUE,
+                    consented_at TEXT
                 )
                 """
             )
@@ -116,6 +117,7 @@ class OrbitMemoryStore:
                 "source_date": "ALTER TABLE memories ADD COLUMN source_date TEXT",
                 "visibility": "ALTER TABLE memories ADD COLUMN visibility TEXT NOT NULL DEFAULT 'private'",
                 "record_key": "ALTER TABLE memories ADD COLUMN record_key TEXT",
+                "consented_at": "ALTER TABLE memories ADD COLUMN consented_at TEXT",
             }
             for column, statement in migrations.items():
                 if column not in columns:
@@ -158,6 +160,7 @@ class OrbitMemoryStore:
         source_date: str | None = None,
         visibility: str = "private",
         record_key: str | None = None,
+        consented: bool = False,
     ) -> int:
         safe_content = redact(content).strip()
         if not safe_content:
@@ -167,9 +170,9 @@ class OrbitMemoryStore:
                 """
                 INSERT OR IGNORE INTO memories(
                     user_id, role, source, content, metadata_json, vector_json, created_at,
-                    memory_kind, confidence, source_date, visibility, record_key
+                    memory_kind, confidence, source_date, visibility, record_key, consented_at
                 )
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     user_id,
@@ -184,6 +187,7 @@ class OrbitMemoryStore:
                     source_date,
                     visibility,
                     record_key,
+                    _now() if consented else None,
                 ),
             )
             if cursor.rowcount == 0:
@@ -212,7 +216,7 @@ class OrbitMemoryStore:
                     """
                     SELECT memories.* FROM memory_fts
                     JOIN memories ON memories.id = memory_fts.rowid
-                    WHERE memory_fts MATCH ? AND memories.user_id = ?
+                    WHERE memory_fts MATCH ? AND memories.user_id = ? AND memories.consented_at IS NOT NULL
                     ORDER BY rank
                     LIMIT ?
                     """,
@@ -220,7 +224,7 @@ class OrbitMemoryStore:
                 ).fetchall()
             else:
                 rows = connection.execute(
-                    "SELECT * FROM memories WHERE user_id = ? ORDER BY created_at DESC LIMIT ?",
+                    "SELECT * FROM memories WHERE user_id = ? AND consented_at IS NOT NULL ORDER BY created_at DESC LIMIT ?",
                     (user_id, candidate_limit),
                 ).fetchall()
         query_vector = _vector(safe_query)
@@ -240,6 +244,7 @@ class OrbitMemoryStore:
                     "source_date": row["source_date"],
                     "visibility": row["visibility"],
                     "created_at": row["created_at"],
+                    "consented_at": row["consented_at"],
                     "score": round(_cosine(query_vector, vector), 4),
                 }
             )
@@ -264,16 +269,77 @@ class OrbitMemoryStore:
         return "\n".join(parts)
 
     def status(self, user_id: str = "legacy") -> dict[str, Any]:
+        with self._connect() as connection:
+            row = connection.execute(
+                "SELECT COUNT(*) AS total, SUM(CASE WHEN consented_at IS NOT NULL THEN 1 ELSE 0 END) AS confirmed "
+                "FROM memories WHERE user_id = ?",
+                (user_id,),
+            ).fetchone()
         return {
             "available": True,
             "local_only": True,
-            "path": str(self.path),
-            "entries": self.count(user_id),
+            "entries": int(row["total"] or 0),
+            "confirmed_entries": int(row["confirmed"] or 0),
+            "pending_entries": int(row["total"] or 0) - int(row["confirmed"] or 0),
             "vector_dimensions": VECTOR_DIMENSIONS,
             "search": "sqlite-fts5+local-hash-vectors",
             "semantic_embedding": False,
-            "private_memory_boundary": "database local to the gateway process; not sent to NVIDIA or another provider",
+            "private_memory_boundary": "memórias confirmadas só entram no contexto do modelo local; nunca são enviadas à NVIDIA",
         }
+
+    def list_entries(self, user_id: str, *, limit: int = 200, before_id: int | None = None) -> list[dict[str, Any]]:
+        cursor_filter = "AND id < ?" if before_id is not None else ""
+        parameters: tuple[Any, ...] = (user_id, before_id, limit) if before_id is not None else (user_id, limit)
+        with self._connect() as connection:
+            rows = connection.execute(
+                "SELECT id, role, source, content, metadata_json, memory_kind, confidence, created_at, consented_at "
+                f"FROM memories WHERE user_id = ? {cursor_filter} ORDER BY created_at DESC, id DESC LIMIT ?",
+                (*parameters[:-1], max(1, min(limit, 200))),
+            ).fetchall()
+        result = []
+        for row in rows:
+            entry = dict(row)
+            try:
+                entry["metadata"] = json.loads(entry.pop("metadata_json") or "{}")
+            except (TypeError, json.JSONDecodeError):
+                entry["metadata"] = {}
+            result.append(entry)
+        return result
+
+    def confirm(self, memory_id: int, user_id: str) -> bool:
+        with self._connect() as connection:
+            cursor = connection.execute(
+                "UPDATE memories SET consented_at = ? WHERE id = ? AND user_id = ? AND consented_at IS NULL",
+                (_now(), memory_id, user_id),
+            )
+        return cursor.rowcount > 0
+
+    def id_for_record_key(self, record_key: str) -> int:
+        with self._connect() as connection:
+            row = connection.execute(
+                "SELECT id FROM memories WHERE record_key = ?",
+                (record_key,),
+            ).fetchone()
+        return int(row["id"]) if row else 0
+
+    def delete(self, memory_id: int, user_id: str) -> bool:
+        with self._connect() as connection:
+            row = connection.execute(
+                "SELECT content FROM memories WHERE id = ? AND user_id = ?",
+                (memory_id, user_id),
+            ).fetchone()
+            if row is None:
+                return False
+            if self.fts_enabled:
+                connection.execute(
+                    "INSERT INTO memory_fts(memory_fts, rowid, content) VALUES ('delete', ?, ?)",
+                    (memory_id, row["content"]),
+                )
+            cursor = connection.execute(
+                "DELETE FROM memories WHERE id = ? AND user_id = ?",
+                (memory_id, user_id),
+            )
+        return cursor.rowcount > 0
 
 
 def seed_project_memory(store: OrbitMemoryStore) -> None:

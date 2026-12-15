@@ -1,8 +1,9 @@
 # aivyn — documentação do produto
 
 **Versão:** 0.2  
-**Data:** 2026-12-11  
-**Status:** base consolidada; textos legais ainda dependem de revisão jurídica e da validação dos serviços reais.
+**Data:** 2026-12-14
+
+**Status:** base alinhada ao workspace e ao planejamento anexado; textos legais ainda dependem de revisão jurídica e da validação dos serviços reais.
 
 Esta pasta é a fonte de verdade do produto, da experiência, da arquitetura, da segurança, da operação e da marca. Ela separa o que o produto pretende fazer, o que já existe, o que está apenas proposto e o que ainda precisa de prova.
 
@@ -10,7 +11,7 @@ Esta pasta é a fonte de verdade do produto, da experiência, da arquitetura, da
 
 **aivyn é uma plataforma de inteligência pessoal.** Vyn acompanha a pessoa entre dispositivos, aplicações e serviços, mantém continuidade autorizada e pode executar tarefas dentro das permissões concedidas.
 
-A forma visível e técnica do produto é **aivyn**, sempre em minúsculas. **Vyn** é a inteligência principal. A frase de marca é **AI that helps you Visualize Your Mind.**
+Em textos e identificadores, o nome técnico do produto é **aivyn**. O wordmark gráfico oficial fornecido no kit v1 é **AIvyn**; não converter o desenho em texto corrido. **Vyn** é a inteligência principal. A frase de marca é **AI that helps you Visualize Your Mind.**
 
 O computador, o navegador dedicado e os serviços externos ampliam capacidades; nenhum deles é requisito para criar a conta ou começar uma conversa.
 
@@ -28,7 +29,7 @@ O computador, o navegador dedicado e os serviços externos ampliam capacidades; 
 | operations | Domínios, deploy, persistência e confiabilidade |
 | decisions | Decisões vigentes e questões que ainda precisam de resposta |
 
-Todos os diretórios usam uma única palavra em inglês. Não existe mais uma pasta de decisões legadas: decisões substituídas saíram da documentação ativa e não devem ser reintroduzidas sem uma nova decisão.
+Todos os diretórios usam uma única palavra em inglês. Decisões substituídas podem permanecer neste registro para explicar a evolução do produto, mas devem estar marcadas como históricas e vinculadas à decisão vigente. Elas não são instruções atuais.
 
 ## Como ler
 
@@ -39,6 +40,11 @@ Todos os diretórios usam uma única palavra em inglês. Não existe mais uma pa
 - **Rascunho legal:** texto de trabalho; não publicar sem entidade responsável, contatos e revisão jurídica.
 
 Uma capacidade descrita como objetivo não é prova de que ela já está disponível. O estado observado fica em architecture/current-state.md e as alterações de direção ficam em decisions/.
+
+O planejamento anexado (`planejamento.zip`) classifica conteúdo como confirmado,
+proposta ou hipótese. Propostas e hipóteses não viram tarefas de implementação
+sem confirmação explícita. O resumo de fronteiras está em
+`architecture/planning-alignment.md`.
 
 ## Princípios fundamentais
 
@@ -51,11 +57,11 @@ Uma capacidade descrita como objetivo não é prova de que ela já está dispon�
 7. Memória é controlável: consultar, corrigir, exportar, pausar e excluir.
 8. Coletar o mínimo de dados necessário para uma finalidade explicada.
 9. Menor privilégio, separação de segredos e isolamento entre usuários são requisitos de produto.
-10. A marca usa Black, Bone e Oxide; aquarela é material de superfície, não uma nova paleta de produto.
+10. A marca usa Black, Bone e os acentos Oxide e azul-petróleo de apoio; aquarela é material de superfície.
 
 ## Estado atual resumido
 
-O workspace contém frontend estático, backend FastAPI/gateway, agente Windows e contratos compartilhados. Há cadastro e sessão de conta, pareamento de dispositivos e uma superfície limitada de controle desktop. Isso ainda não comprova caixa postal, memória sincronizada avançada, navegador dedicado de produção, controle remoto visual completo, publicação atualizada ou prontidão para beta.
+O workspace contém frontend estático, backend FastAPI/gateway, agente Windows e contratos compartilhados. A entrada AIvyn usa localmente o serviço independente itsaivyn via OIDC Authorization Code + PKCE; o provedor escolhe contas, mantém sessões lembradas e é dono do cadastro e recuperação. A publicação e a prontidão para produção ainda dependem de domínios/client, e-mail verificado, SMTP, migrações e revisão de segurança. O login nativo AIvyn permanece separado e disponível no preview; o login publicado usa Turnstile validado no backend. O histórico é gerido no backend, a memória pessoal pede confirmação e há pareamento de dispositivos com aprovação no PC. A marca v1 mantém o símbolo circular PNG e separa wordmark AIvyn e mascote Vyn sem boca. A persistência local em SQLite ainda não comprova prontidão para produção. Caixa postal, notificações persistentes e conectores de e-mail não estão implementados.
 
 Antes de um lançamento público, atualizar o estado observado, repetir os testes, revisar o modelo de ameaça, confirmar os contratos de hospedagem e transformar os rascunhos legais em textos aprovados.
 

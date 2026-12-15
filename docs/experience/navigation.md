@@ -3,9 +3,10 @@
 ## Estrutura recomendada
 
 - Início — conversa principal com Vyn.
-- Atividade — tarefas e histórico.
+- Histórico — conversas salvas pelo backend, com controle para apagar.
+- Atividade — tarefas e andamento; a tela atual informa que essa capacidade ainda não está disponível.
 - Contas — conexões e permissões.
-- Memória — dados retidos e controles.
+- Memória — lembranças pessoais, confirmação de registros pendentes e exclusão.
 - Dispositivos — celulares, PCs e agentes vinculados.
 - Arquivos — materiais do usuário.
 - Configurações — perfil, privacidade, segurança e preferências.

@@ -5,7 +5,7 @@
              ShutdownMode="OnMainWindowClose">
   <Application.Resources>
     <SolidColorBrush x:Key="CanvasBrush" Color="#090909" />
-    <SolidColorBrush x:Key="BoneBrush" Color="#F1E4CF" />
+    <SolidColorBrush x:Key="BoneBrush" Color="#F4EBDD" />
     <SolidColorBrush x:Key="MutedBoneBrush" Color="#B9B2A6" />
     <SolidColorBrush x:Key="OxideBrush" Color="#C77E54" />
     <SolidColorBrush x:Key="InkBrush" Color="#271911" />

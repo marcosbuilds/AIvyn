@@ -7,7 +7,9 @@ Uma experiência unificada, com separação clara entre identidade, memória, co
 ## Componentes lógicos
 
 1. **Experiência:** web e mobile; apresenta Vyn, atividade, memória, contas e dispositivos.
-2. **Identidade:** contas, autenticação, sessões, recuperação, dispositivos e políticas.
+2. **Identidade:** o serviço itsaivyn autentica; o backend AIvyn valida a
+   identidade externa, emite sessões próprias e aplica políticas de acesso.
+   Cadastro, credenciais e recuperação ficam no provedor independente.
 3. **Coordenação:** interpreta tarefas, prepara planos e seleciona capacidades.
 4. **Memória:** persiste dados autorizados por usuário e fornece recuperação contextual.
 5. **Conectores:** APIs de serviços externos e integrações oficiais.

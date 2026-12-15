@@ -8,6 +8,7 @@ def test_local_memory_redacts_provider_secrets_and_searches(tmp_path):
         "A sessão autorizada usa o gateway local. nvapi-should-never-be-stored",
         role="user",
         source="test",
+        consented=True,
     )
 
     results = store.search("sessão gateway local")
@@ -24,6 +25,7 @@ def test_local_memory_redacts_common_secret_shapes_and_metadata(tmp_path):
     store.remember(
         "agent-token=synthetic-agent JWT=eyJaaaaaaaaaaa.eyJbbbbbbbbbbb.eyJccccccccccc",
         metadata={"secret": "synthetic-secret", "nested": ["pairing-code=12345"]},
+        consented=True,
     )
     result = store.search("segredo removido")[0]
     assert "synthetic-agent" not in result["content"]

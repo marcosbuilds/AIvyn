@@ -2,18 +2,22 @@
 
 AI that helps you Visualize Your Mind.
 
-aivyn aproxima celular e PC por uma ponte segura. O celular solicita a conexão; o PC decide se aprova ou não. O backend roda no ACLClouds e o frontend estático é publicado no Worker/Pages da Cloudflare.
+aivyn aproxima dispositivos e capacidades por uma conexão autorizada. O PC decide se aprova cada novo dispositivo. O backend tem raiz de deploy no ACLClouds; o frontend é estático e tem destino Netlify conforme `agents.md`.
 
 ## Estrutura
 
 - `agents.md` — regras do projeto e critérios de verificação.
 - `backend/` — raiz independente do servidor ACLClouds. Contém `main.py`, dependências, gateway, integrações, estado de execução e testes.
-- `frontend/` — raiz independente do site/PWA Cloudflare. Contém as superfícies
+- `frontend/` — raiz independente do site/PWA Netlify. Contém as superfícies
   `index.html`, `account/`, `app/` e `help/`, além de assets, manifest e
   configuração da origem do backend.
 - `app/` — agente Windows instalável e recursos locais, incluindo o runtime opcional de IA.
 - `shared/` — contratos mínimos realmente universais entre backend e app.
 - `docs/` — decisões de arquitetura que não pertencem a um deploy específico.
+
+Os assets oficiais de marca ficam separados por símbolo circular, wordmark e
+mascote em `frontend/assets/brand/`; as fontes originais recebidas são
+preservadas em `docs/brand/assets/`.
 
 ## Deploys
 
@@ -30,11 +34,15 @@ O ZIP do backend é extraído diretamente na raiz do servidor ACLClouds e inicia
 python main.py
 ```
 
-O frontend é publicado como arquivos estáticos no Worker/Pages da Cloudflare. No domínio `itsaivyn.com`, as superfícies `app`, `account` e `help`
-usam Routes do Worker e o `index.html` raiz encaminha cada hostname para sua
-pasta. Ele usa `frontend/config.js` para apontar para o backend ACLClouds; o
-backend aceita as origens públicas por `AIVYN_ALLOWED_ORIGINS` e protege o
-pareamento com código temporário + aprovação no PC.
+O destino atual do frontend é Netlify. Os registros e guias de Cloudflare em
+`docs/operations/` registram uma topologia anterior; não mudam o alvo definido
+em `agents.md`. O `frontend/config.js` aponta para a API canônica e o backend
+aceita as origens permitidas por `AIVYN_ALLOWED_ORIGINS`.
+
+O histórico de conversa é fonteado pelo backend e fica no banco ativo até a
+pessoa apagá-lo. Memória pessoal é separada e exige confirmação explícita. A
+implementação local usa SQLite e não está pronta para produção sem PostgreSQL,
+volume persistente e plano testado de backup/restauração.
 
 ## Desenvolvimento local
 
@@ -43,6 +51,10 @@ app\scripts\bootstrap.ps1
 app\scripts\start-orbit.ps1
 app\scripts\start-desktop-agent.ps1
 ```
+
+Para manter a prévia web local com conta isolada, siga
+`backend/scripts/start_local_login_sandbox.ps1`. Não use o banco de sandbox para
+deploy.
 
 Para a IA local opcional, use `app\scripts\install-local-ai.ps1` e `app\scripts\start-local-ai.ps1`. Os arquivos baixados ficam em `app/` e não entram nos ZIPs de publicação.
 

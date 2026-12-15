@@ -1,24 +1,25 @@
 # 0002 — Paleta visual
 
-**Estado:** direção visual de trabalho  
+**Estado:** histórica; substituída em 2026-12-14 pela decisão 0013
 **Data:** 2026-12-08
 
 ## Decisão
 
-Adotar três cores principais:
+Esta decisão registrou a paleta anterior ao kit de marca v1:
 
 - Black `#050505`.
 - Bone `#E6E2D9`.
 - Oxide `#B87954`.
 
-Black domina; Bone sustenta leitura e forma; Oxide é acento raro.
+Ela foi substituída pela decisão 0013, que registra os HEX atuais recebidos no
+kit e preserva o canvas preto e dois acentos.
 
-## Consequências
+## Consequências registradas na época
 
-- Substituir gradualmente a paleta roxa/verde/ciano presente em partes do frontend legado.
-- Reconstruir assets vetoriais com HEX exato.
-- Testar contraste e acessibilidade.
-- Não introduzir cores extras como decoração.
+Estas orientações pertencem à decisão histórica e foram superadas pela 0013:
+os assets oficiais do kit AIvyn v1 e sua paleta substituem os desenhos e cores
+anteriores. Para regras atuais de aplicação, consulte `brand/palette.md` e
+`design/contract.md`.
 
 ## Revisão
 

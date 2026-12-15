@@ -128,7 +128,7 @@ public partial class MainWindow : Window
     {
         if (!AivynAuthClient.TryNormalizeEmail(EmailBox.Text, out _normalizedEmail))
         {
-            ShowStatus("Use um endereço @itsaivyn.com válido.", isError: true);
+            ShowStatus("Informe um endereço de e-mail válido.", isError: true);
             EmailBox.Focus();
             return;
         }

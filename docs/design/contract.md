@@ -1,7 +1,7 @@
 # Contrato visual das superfícies
 
 **Produto:** aivyn, software de inteligência pessoal.  
-**Escopo desta rodada:** site público e páginas públicas de ajuda e políticas. A aplicação autenticada e o cadastro ficam com outra frente de trabalho.
+**Escopo atual:** site público, conta, ajuda, políticas e app autenticado. Os limites de disponibilidade e origem de dados são descritos em architecture/current-state.md.
 
 ## Trabalho principal
 
@@ -20,14 +20,24 @@ A pessoa precisa entender em poucos segundos o que aivyn faz, ver um pedido vira
 
 ## Sistema visual
 
-- canvas Black #050505;
-- leitura Bone #E6E2D9;
-- acento Oxide #B87954;
+- o app autenticado usa canvas Black #050505 e leitura Bone #F4EBDD;
+- a página pública inicial usa papel Bone com tinta Charcoal, seguindo a
+  referência aprovada de 2026-12-14;
+- o primeiro painel da home usa a imagem de papel anexada pela pessoa usuária,
+  sem filtro, overlay de cor ou reconstrução decorativa;
+- a cor de destaque da home usa Oxide #C16B48, uma variação de exibição do
+  Oxide institucional #B96B4E;
+- a ilustração da rede neural na home recebe carvão e cobre na camada visual;
+  o asset circular oficial permanece intacto;
+- acento Oxide #B96B4E e azul-petróleo auxiliar #4B7B87;
 - papel #F1E4CF somente como superfície editorial;
 - dois acentos institucionais, sem roxo, neon, ciano ou gradiente decorativo;
-- cantos opostos arredondados apenas onde ajudam a agrupar;
+- botões têm cantos opostos arredondados na diagonal; campos de texto usam a
+  diagonal inversa, mantendo foco visível e área de toque confortável;
+- superfícies de conteúdo não repetem automaticamente a geometria dos controles;
 - bordas leves, uma escala de espaçamento e controles com área de toque confortável;
-- assets oficiais existentes primeiro: ícone circular para inteligência e mascote isolado para presença.
+- assets oficiais separados: símbolo circular para inteligência, wordmark AIvyn
+  para assinatura nominal e mascote Vyn sem boca para presença editorial.
 
 ## Modos responsivos
 

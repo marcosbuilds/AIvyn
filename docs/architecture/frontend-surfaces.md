@@ -1,67 +1,66 @@
-# Superfícies do frontend aivyn
+# Superfícies do frontend AIvyn
 
-## Organização atual
+## Organização e fluxo de cada página
 
-O frontend estático continua com `frontend/` como raiz de publicação, mas cada
-superfície fica em seu próprio diretório para manter responsabilidades claras:
+O frontend estático usa `frontend/` como raiz de publicação. Cada rota tem uma
+função própria; não se deve copiar o cartão de login para áreas que têm outra
+intenção.
 
-| Diretório | Host/entrada | Responsabilidade |
+| Rota no checkout | Host/entrada | Responsabilidade |
 |---|---|---|
-| `frontend/index.html` | `itsaivyn.com` | Apresentação pública e entrada para conta/app |
-| `frontend/account/` | `account.itsaivyn.com` ou `/account/` | Criação e perfil inicial da conta aivyn |
-| `frontend/app/` | `app.itsaivyn.com` ou `/app/` | Método itsaivyn, seletor de contas, login e aplicação autenticada |
-| `frontend/account/recovery/` | `account.itsaivyn.com/recovery/` | Entrada dedicada para recuperação, sem afirmar entrega de e-mail antes do provedor |
-| `frontend/help/` | `help.itsaivyn.com` | Ajuda pública inicial e primeiros passos |
+| `frontend/index.html` | `itsaivyn.com` | Apresentar o AIvyn e abrir o app |
+| `frontend/app/` | `app.itsaivyn.com` ou `/app/` | Entrada do AIvyn e workspace autenticado |
+| `frontend/account/` | `/account/` em preview | Ponte curta para o serviço itsaivyn; sem cadastro ou senha |
+| `frontend/account/recovery/` | `/account/recovery/` em preview | Ponte para gerenciamento de acesso no serviço itsaivyn |
+| Serviço itsaivyn | `account.itsaivyn.com` | Identidade, escolha de conta, cadastro e recuperação, em projeto separado |
+| `frontend/help/` | `help.itsaivyn.com` | Ajuda pública e primeiros passos |
 | `frontend/privacy/` | `itsaivyn.com/privacy/` | Política pública de privacidade em revisão |
 | `frontend/terms/` | `itsaivyn.com/terms/` | Termos públicos de uso em revisão |
-| `frontend/assets/` | compartilhado | Logo, mascote e ícones aprovados |
 
 ## Regras
 
-- `account` é uma superfície dedicada de criação de conta, não uma identidade
-  alternativa ao app.
-- `app` é a casa autenticada e concentra conversa, atividade, contas,
-  memória, dispositivos e configurações.
-- O seletor de contas pode lembrar identificadores neste navegador, mas nunca
-  substitui uma sessão autenticada pelo backend.
-- O PC não aparece como pré-requisito para acessar o app.
-- A home e o login usam uma ação principal por tela. Textos auxiliares podem ser reduzidos no mobile sem esconder validações ou estados.
-- A linguagem visual compartilhada usa cantos opostos arredondados em painéis,
-  ações e campos. `select`, data e checkbox devem preservar essa geometria; o
-  foco continua visível em Oxide, sem outline branco padrão.
-- `help` já possui uma superfície estática inicial; `status`, `download` e
-  `mail` continuam reservados até terem conteúdo, contrato e configuração próprios.
-- `privacy` e `terms` são páginas públicas de leitura. Enquanto os rascunhos
-  legais não tiverem entidade, contato e revisão aprovados, a página deve
-  mostrar essa limitação e não fingir ser um texto jurídico final.
-- Não compartilhar cookies entre subdomínios automaticamente; a API recebe a
-  sessão explicitamente e cada superfície deve manter seus limites de origem.
+- `itsaivyn.com` é o serviço de identidade independente. O AIvyn é seu cliente;
+  não publica nem administra suas credenciais.
+- **Continuar com itsaivyn** chama o início OAuth no backend. O serviço
+  independente mostra contas lembradas, login, cadastro e recuperação.
+- `/account/` neste projeto é uma ponte de desenvolvimento e não pode voltar a
+  apresentar cadastro. O hostname `account.itsaivyn.com` não deve ser
+  encaminhado pelo `route.js` do AIvyn.
+- O preview local pode mostrar uma identidade de teste para validar a API local.
+  O backend valida a conta e emite a sessão como cookie protegido. Não guardar
+  senha ou token em `localStorage` ou `sessionStorage`.
+- O contrato local OIDC, callback, escopos e claims fica na documentação do
+  serviço itsaivyn. Client de produção, domínio e publicação precisam de
+  configuração própria antes de liberar a entrada pública.
+- Ao retornar ao `/` com sessão AIvyn válida, o site consulta `/api/auth/me` e
+  encaminha a pessoa para o app. O retorno à apresentação pública fica
+  disponível depois do logout.
+- O app mantém estados próprios para conversa, histórico, atividade, contas,
+  memória, dispositivos e configurações. Se uma API não existe, a página mostra
+  indisponibilidade real, não conteúdo de exemplo.
+- O PC não é requisito para entrar no app. O computador mantém a decisão final
+  sobre aprovar um novo dispositivo.
+- A direção visual usa Black, Bone e dois acentos. Ações e campos mantêm cantos
+  opostos arredondados. Cada rota pode usar uma composição diferente.
+- `privacy` e `terms` são páginas de leitura. Enquanto os textos legais não
+  tiverem entidade responsável, contato e revisão aprovados, mostrar a
+  limitação claramente.
+- Não compartilhar cookies entre subdomínios automaticamente. A sessão AIvyn
+  deve ser validada e emitida pelo backend do AIvyn.
 
-## Verificação
+## Movimento e acessibilidade
 
-As superfícies devem ser verificadas separadamente em desktop e compactos. A
-landing pública, o cadastro e o login não podem depender do WebSocket do PC.
-O pareamento só começa na área de dispositivos e precisa manter os estados
-`encontrando`, `aguardando aprovação`, `conectado`, `indisponível` e `erro`.
+- Navegações entre documentos podem usar View Transitions curtas e discretas.
+- Trocas internas do workspace animam a entrada da nova área sem atrasar a
+  interação.
+- `prefers-reduced-motion` desativa animações.
+- O link de salto ao conteúdo fica fora da tela no uso normal e aparece quando
+  recebe foco de teclado (`:focus-visible`).
+- Verificar as rotas em desktop e larguras compactas, com teclado, foco e
+  console sem erros.
 
-## Publicação e mascote
+## Publicação
 
-- A origem de publicação desta etapa é `frontend/`; o Worker Cloudflare precisa
-  receber esse estado, não o ZIP antigo de `frontend/deploys/2026-12-08`.
-- A home usa o PNG transparente do mascote no header e no CTA. O palco da
-  direita usa o PNG circular da IA; não há carregamento de modelo 3D nas
-  superfícies ativas.
-- A régua “pedido · contexto · ação” usa o símbolo circular oficial
-  `aivyn-ai-icon.png`. O antigo `mark.svg`, que trazia a marca visual do Orbit,
-  foi removido e não deve reaparecer em páginas ou pacotes.
-- Os arquivos GLB antigos permanecem apenas como material local de referência e
-  não entram no HTML, no service worker ou no pacote de publicação. O mascote
-  ativo é `frontend/assets/aivyn-mascot.png`, com `aivyn-mascote.svg` disponível
-  como fonte vetorial para futuras animações por partes. Os PNGs de marca que
-  não são o mascote continuam podendo servir como ícone, favicon ou OG image.
-- O PNG do mascote entra no pacote público somente para o botão pequeno de login.
-  Seleção, arraste e interação direta ficam desativados como dissuasão; um asset
-  entregue ao navegador não pode ser tecnicamente impedido de ser copiado ou
-  capturado.
-- A aplicação deve mostrar a mensagem de erro do contrato `{ detail, error,
-  request_id }` sem expor stack trace ou detalhes de provedor.
+`frontend/` é a raiz estática de Netlify conforme `agents.md`. Guias Cloudflare
+registram topologia anterior; não alteram o deploy nem autorizam que o AIvyn
+assuma o hostname do serviço de identidade.

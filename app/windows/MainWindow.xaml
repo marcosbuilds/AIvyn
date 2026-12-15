@@ -57,7 +57,7 @@
           <Grid x:Name="LoginView" Visibility="Collapsed">
               <Border Width="450" MaxWidth="620" Margin="16" Padding="24" HorizontalAlignment="Center" VerticalAlignment="Center" Background="#E30A0A09" BorderBrush="#70F1E4CF" BorderThickness="1" CornerRadius="0,26,0,26">
                 <StackPanel>
-                  <Image Width="50" Height="50" HorizontalAlignment="Center" Source="/Aivyn.Windows;component/Assets/aivyn-ai-icon-paper.png" Stretch="Uniform" />
+                  <Image Width="50" Height="50" HorizontalAlignment="Center" Source="/Aivyn.Windows;component/Assets/Brand/network-icon-paper.png" Stretch="Uniform" />
                   <TextBlock Text="Entrar" Margin="0,10,0,2" HorizontalAlignment="Center" Foreground="{StaticResource BoneBrush}" FontFamily="{StaticResource AivynDisplay}" FontSize="28" />
                   <TextBlock Text="Sua conta AIvyn" HorizontalAlignment="Center" Foreground="{StaticResource MutedBoneBrush}" FontSize="12" />
 
@@ -66,7 +66,7 @@
                       <Grid MinHeight="58">
                         <Grid.ColumnDefinitions><ColumnDefinition Width="52" /><ColumnDefinition Width="*" /><ColumnDefinition Width="22" /></Grid.ColumnDefinitions>
                         <Border Width="42" Height="42" Grid.Column="0" Background="#F1E4CF" CornerRadius="0,13,0,13" ClipToBounds="True">
-                          <Image Source="/Aivyn.Windows;component/Assets/aivyn-mascot.png" Stretch="Uniform" />
+                          <Image Source="/Aivyn.Windows;component/Assets/Brand/Vyn-sem-sorriso.png" Stretch="Uniform" />
                         </Border>
                         <StackPanel Grid.Column="1" VerticalAlignment="Center">
                           <TextBlock Text="Continuar com itsaivyn" Foreground="{StaticResource BoneBrush}" FontSize="13" FontWeight="SemiBold" />
@@ -85,7 +85,7 @@
                     <Border Style="{StaticResource FieldBorder}" Margin="0,6,0,0">
                       <Grid MinHeight="38">
                         <TextBox x:Name="EmailBox" TextChanged="EmailBox_TextChanged" Background="Transparent" Foreground="{StaticResource BoneBrush}" CaretBrush="{StaticResource OxideBrush}" SelectionBrush="{StaticResource OxideBrush}" BorderThickness="0" FontSize="13" Padding="0,8" SpellCheck.IsEnabled="False" AutomationProperties.Name="E-mail" />
-                        <TextBlock x:Name="EmailPlaceholder" Text="seu.nome@itsaivyn.com" IsHitTestVisible="False" Foreground="#78B9B2A6" FontSize="13" VerticalAlignment="Center" />
+                        <TextBlock x:Name="EmailPlaceholder" Text="voce@exemplo.com" IsHitTestVisible="False" Foreground="#78B9B2A6" FontSize="13" VerticalAlignment="Center" />
                       </Grid>
                     </Border>
                     <TextBlock Margin="0,12,0,0" Foreground="{StaticResource MutedBoneBrush}" FontSize="10" TextWrapping="Wrap">

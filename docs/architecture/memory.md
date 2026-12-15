@@ -1,5 +1,38 @@
 # Memória pessoal
 
+## Comportamento implementado em 2026-12-13
+
+- O histórico da conversa é armazenado pelo backend, com proprietário derivado
+  da sessão. O navegador apresenta uma cópia de leitura e não envia turnos
+  anteriores como fonte de contexto.
+- Conversas permanecem no banco ativo do servidor até a pessoa apagá-las na
+  área **Histórico**. A exclusão apaga a conversa e suas mensagens desse banco.
+- Memória pessoal é separada do histórico. O chat não grava mensagens
+  automaticamente na memória, mesmo quando o perfil legado contém
+  `memory_preference="automatic"`.
+- Uma mensagem pode ser salva pela ação **Salvar na memória**. O backend busca
+  a mensagem original pelo identificador e grava a memória com data de
+  confirmação; não confia no conteúdo reenviado pelo navegador.
+- Registros de memória criados pelo comportamento antigo continuam pendentes,
+  não entram na recuperação do modelo e podem ser confirmados ou apagados na
+  área **Memória**. Registros sem proprietário de conta verificável não são
+  mostrados nem recuperados em contas pessoais.
+- `memory_preference="never"` bloqueia novas confirmações e impede a memória
+  pessoal de entrar no contexto do modelo. `ask` e `automatic` exigem ação
+  explícita por registro.
+- Memórias confirmadas podem entrar somente no contexto do modelo local
+  configurado. A integração NVIDIA continua recebendo apenas a instrução do
+  sistema e a mensagem atual, sem histórico ou memória pessoal.
+- Apagar uma conversa não apaga uma memória pessoal confirmada a partir dela;
+  essa memória é independente e deve ser apagada na área **Memória**.
+- O endpoint e a interface paginam as memórias em grupos de 50 para permitir
+  revisar e apagar itens antigos; isso não limita a retenção no banco ativo.
+
+Este fluxo usa SQLite no ambiente local. Ainda não há política implementada de
+backups, restauração ou exclusão de cópias de produção. Não publicar esse estado
+como garantia operacional até existir banco persistente e rotina de backup e
+restore aprovada.
+
 ## Objetivo
 
 Permitir que Vyn mantenha continuidade entre dispositivos sem transformar todo dado recebido em memória permanente.

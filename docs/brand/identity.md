@@ -2,8 +2,10 @@
 
 ## Arquitetura de marca
 
-- **aivyn:** nome visível e técnico da plataforma. Usar sempre a forma
-  minúscula em texto, URLs, assets e identificadores.
+- **aivyn:** nome da plataforma em textos corridos, URLs e identificadores;
+  usar minúsculas.
+- **AIvyn:** wordmark gráfico oficial, respeitando a capitalização e os
+  contornos do SVG recebido; não transcrever como texto de interface.
 - **Vyn:** inteligência principal com a qual o usuário conversa e que coordena o trabalho.
 
 Não criar uma marca independente para cada mecanismo interno. Memória, navegador, execução, especialistas, sincronização e conectores são capacidades da plataforma, não produtos que precisam de nomes comerciais próprios.
