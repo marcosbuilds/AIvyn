@@ -20,7 +20,6 @@ Hashes SHA-256 calculados em 2026-12-22 para todos os documentos Markdown desta 
 - brand\motion.md — SHA-256 123c40ea2ab4d6a0bbb7f1cfd5f62c6f6e963d739228083e364a65574df79294
 - brand\palette.md — SHA-256 988485eec9d33e9fc9bdaf1721abdaf80002362d9100282292387a3f927b598a
 - brand\watercolor.md — SHA-256 a23b9819477417946b07db18723c5a953ce946b9891184feb497fa0f476c0b63
-- design\contract.md — SHA-256 10354e034ba124e03f6ae6a595aed2ccf2b04014e3bbce74aab9f7c94de0f0bb
 - experience\navigation.md — SHA-256 ea0064fe7675dda27f627dddc02de17738c624483680e80f17037626d686902e
 - experience\onboarding.md — SHA-256 e8fac3b0cd519dd06cb4644f21e8ee86d799d720846e5ec5f5edb5d77b2409b4
 - operations\deployment.md — SHA-256 6a75f4ecd7f1789af9d596a291856a51702e30d075690beb03cede63e51db1a4
