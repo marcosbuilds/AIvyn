@@ -2,13 +2,30 @@
 
 ## Experiência atual
 
-- O comando de navegador da conversa abre um painel pela direita.
-- Em janelas largas, conversa e navegador dividem a área. Em janelas menores,
-  o navegador ocupa um painel sobreposto que pode ser fechado pelo botão ou
-  pelo fundo.
-- O navegador tem abas, endereço e pesquisa, voltar, avançar, recarregar e uma
-  nova aba sem atalhos de produtos ou ferramentas.
+- O comando da conversa abre ou minimiza o navegador manualmente; o painel
+  permanece fechado ao iniciar, em qualquer largura.
+- Em janelas largas, o painel aberto divide a área com a conversa. Em janelas
+  compactas, o navegador ocupa toda a área e mostra a aba Chat para voltar à
+  conversa mantendo as abas do navegador.
+- As abas rolam horizontalmente, com o botão de nova aba após a última. A barra
+  de endereço navega ao pressionar Enter; não há botão Ir.
+- A nova aba traz a marca AIvyn, busca central, histórico recente e restaura
+  até oito abas abertas.
+- Ctrl+T, Ctrl+W, Ctrl+Shift+T, Ctrl+L, Ctrl+Tab, Ctrl+1–9, F5 e Alt+setas
+  funcionam enquanto o navegador está aberto.
 - O perfil do navegador fica separado do WebView2 autenticado do AIvyn.
+- O perfil local guarda até 40 endereços recentes e restaura até oito abas
+  abertas. `Limpar histórico` apaga a lista recente; abas salvas e dados locais
+  dos sites permanecem. O arquivo de estado não é enviado ao backend.
+
+## Dados locais
+
+O estado do workspace fica em `%LOCALAPPDATA%\Aivyn\Browser\workspace-state.json`.
+Ele contém títulos, endereços completos (incluindo caminho, consulta e fragmento)
+em texto legível, e a lista de abas que pode ser restaurada. O perfil WebView2
+na mesma pasta pode manter cookies e armazenamento dos sites. A lista recente
+tem um controle de limpeza, e cada aba pode ser fechada individualmente; a
+interface ainda não oferece um comando para limpar todos os dados dos sites.
 
 ## Fronteira para o runtime final
 

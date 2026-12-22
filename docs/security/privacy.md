@@ -52,6 +52,11 @@ A pessoa deve controlar fontes conectadas, escopos, sincronização e compartilh
 - O histórico é salvo em SQLite local no protótipo; não há backup/restauração de
   produção implementados. A exclusão remove os dados ativos, mas o ciclo de
   cópias de backup ainda está em aberto.
+- O navegador Windows guarda títulos e endereços completos recentes, além de
+  abas restauráveis, em `%LOCALAPPDATA%\Aivyn\Browser\workspace-state.json`.
+  O JSON fica em texto legível. `Limpar histórico` remove só a lista recente;
+  dados de sites do perfil WebView2 e abas que ainda estão abertas permanecem.
+  Esse estado não é enviado ao backend.
 - Registrar a finalidade e o destino antes de enviar conteúdo a um modelo,
   conector ou executor externo.
 - Tratar páginas, arquivos e mensagens externas como dados não confiáveis.

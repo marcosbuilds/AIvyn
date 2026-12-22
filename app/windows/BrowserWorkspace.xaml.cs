@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.IO;
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -14,19 +15,36 @@ namespace Aivyn.Windows;
 
 public partial class BrowserWorkspace : UserControl, IBrowserWorkspaceController
 {
+    private const int MaximumHistoryEntries = 40;
+    private const int MaximumRestoredTabs = 8;
     private readonly List<BrowserTab> _tabs = [];
+    private readonly List<BrowserHistoryEntry> _history = [];
+    private readonly List<string> _restoredOpenTabs = [];
+    private readonly List<string> _closedTabAddresses = [];
+    private readonly string _stateFilePath;
     private Task<CoreWebView2Environment>? _environmentTask;
     private BrowserTab? _activeTab;
+    private string? _lastSelectedAddress;
     private bool _initialized;
+    private bool _compactMode;
     private bool _updatingAddress;
 
     public BrowserWorkspace()
     {
         InitializeComponent();
+        var dataDirectory = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "Aivyn",
+            "Browser");
+        Directory.CreateDirectory(dataDirectory);
+        _stateFilePath = Path.Combine(dataDirectory, "workspace-state.json");
+        LoadState();
+        RefreshStartPage();
     }
 
     public event RoutedEventHandler? CloseRequested;
     public event EventHandler? RevealRequested;
+    public event EventHandler? ChatTabRequested;
     public event Action<BrowserWorkspaceSnapshot>? SnapshotChanged;
 
     public BrowserWorkspaceSnapshot Snapshot => new(
@@ -42,8 +60,20 @@ public partial class BrowserWorkspace : UserControl, IBrowserWorkspaceController
 
     public void FocusAddress()
     {
+        if (_activeTab is not null && IsBlank(_activeTab.Address))
+        {
+            NewTabSearchBox.Focus();
+            NewTabSearchBox.SelectAll();
+            return;
+        }
         AddressBox.Focus();
         AddressBox.SelectAll();
+    }
+
+    public void SetCompactMode(bool compact)
+    {
+        _compactMode = compact;
+        ChatTabButton.Visibility = compact ? Visibility.Visible : Visibility.Collapsed;
     }
 
     public async Task InitializeAsync(CancellationToken cancellationToken = default)
@@ -58,7 +88,30 @@ public partial class BrowserWorkspace : UserControl, IBrowserWorkspaceController
         _initialized = true;
         try
         {
-            await OpenTabCoreAsync(null, cancellationToken);
+            var restoredTabs = _restoredOpenTabs
+                .Where(IsAllowedUri)
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .Take(MaximumRestoredTabs)
+                .ToArray();
+            _restoredOpenTabs.Clear();
+            if (restoredTabs.Length == 0)
+            {
+                await OpenTabCoreAsync(null, cancellationToken);
+            }
+            else
+            {
+                foreach (var address in restoredTabs)
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    await OpenTabCoreAsync(address, cancellationToken, persistState: false);
+                }
+
+                var selected = _tabs.FirstOrDefault(tab =>
+                    string.Equals(tab.Address, _lastSelectedAddress, StringComparison.OrdinalIgnoreCase));
+                if (selected is not null) SetActiveTab(selected);
+            }
+            RefreshStartPage();
+            SaveState();
         }
         catch
         {
@@ -90,6 +143,7 @@ public partial class BrowserWorkspace : UserControl, IBrowserWorkspaceController
 
         cancellationToken.ThrowIfCancellationRequested();
         await InitializeAsync(cancellationToken);
+        RevealRequested?.Invoke(this, EventArgs.Empty);
         var tab = _activeTab ?? throw new InvalidOperationException("The browser has no active tab.");
         var target = ResolveAddress(address);
         RevealRequested?.Invoke(this, EventArgs.Empty);
@@ -113,6 +167,7 @@ public partial class BrowserWorkspace : UserControl, IBrowserWorkspaceController
         var tab = _tabs.FirstOrDefault(item => item.Id == tabId);
         if (tab is null) return;
         SetActiveTab(tab);
+        SaveState();
         RevealRequested?.Invoke(this, EventArgs.Empty);
     }
 
@@ -127,9 +182,15 @@ public partial class BrowserWorkspace : UserControl, IBrowserWorkspaceController
         cancellationToken.ThrowIfCancellationRequested();
         var tab = _tabs.FirstOrDefault(item => item.Id == tabId);
         if (tab is null) return;
+        if (!IsBlank(tab.Address) && IsAllowedUri(tab.Address))
+        {
+            _closedTabAddresses.Insert(0, tab.Address);
+            if (_closedTabAddresses.Count > MaximumRestoredTabs) _closedTabAddresses.RemoveAt(_closedTabAddresses.Count - 1);
+        }
         if (_tabs.Count == 1)
         {
             await NavigateTabAsync(tab, "about:blank", cancellationToken);
+            SaveState();
             return;
         }
 
@@ -147,6 +208,7 @@ public partial class BrowserWorkspace : UserControl, IBrowserWorkspaceController
             RefreshTabStrip();
             PublishSnapshot();
         }
+        SaveState();
     }
 
     public async Task<BrowserPageSnapshot> ObserveActivePageAsync(CancellationToken cancellationToken = default)
@@ -174,7 +236,7 @@ public partial class BrowserWorkspace : UserControl, IBrowserWorkspaceController
                   && Number(style.opacity) !== 0;
               };
               const elements = [...document.querySelectorAll(
-                'a[href],button,input:not([type="hidden"]),textarea,select,[role="button"],[role="link"],[contenteditable="true"]'
+                'a[href],button,input:not([type="hidden"]):not([type="password"]),textarea,select,[role="button"],[role="link"],[contenteditable="true"]'
               )].filter(isVisible).slice(0, 100).map((element, index) => {
                 const rect = element.getBoundingClientRect();
                 const id = observationId + "-" + (index + 1);
@@ -445,7 +507,10 @@ public partial class BrowserWorkspace : UserControl, IBrowserWorkspaceController
         if (_activeTab?.View.CoreWebView2 is { } core) core.Reload();
     }
 
-    private async Task<string> OpenTabCoreAsync(string? address, CancellationToken cancellationToken)
+    private async Task<string> OpenTabCoreAsync(
+        string? address,
+        CancellationToken cancellationToken,
+        bool persistState = true)
     {
         cancellationToken.ThrowIfCancellationRequested();
         var environment = await EnsureEnvironmentAsync();
@@ -474,6 +539,8 @@ public partial class BrowserWorkspace : UserControl, IBrowserWorkspaceController
         }
 
         PublishSnapshot();
+        if (persistState) SaveState();
+        await Dispatcher.InvokeAsync(new Action(TabStripScrollViewer.ScrollToRightEnd));
         return tab.Id;
     }
 
@@ -581,6 +648,7 @@ public partial class BrowserWorkspace : UserControl, IBrowserWorkspaceController
             else ShowError("Não foi possível carregar esta página. Confira o endereço e tente novamente.");
             UpdateNavigationControls();
         }
+        if (e.IsSuccess && !IsBlank(tab.Address)) RecordVisit(tab);
         RefreshTabStrip();
         PublishSnapshot();
     }
@@ -603,6 +671,7 @@ public partial class BrowserWorkspace : UserControl, IBrowserWorkspaceController
     private void SetActiveTab(BrowserTab tab)
     {
         _activeTab = tab;
+        _lastSelectedAddress = tab.Address;
         foreach (var item in _tabs)
         {
             item.IsActive = ReferenceEquals(item, tab);
@@ -618,6 +687,9 @@ public partial class BrowserWorkspace : UserControl, IBrowserWorkspaceController
     private void RefreshTabStrip()
     {
         TabsItems.Items.Clear();
+        ChatTabButton.Visibility = _compactMode ? Visibility.Visible : Visibility.Collapsed;
+        ChatTabButton.Background = Brushes.Transparent;
+        ChatTabButton.BorderBrush = Brushes.Transparent;
         foreach (var tab in _tabs)
         {
             var surface = new Border
@@ -642,6 +714,7 @@ public partial class BrowserWorkspace : UserControl, IBrowserWorkspaceController
                 HorizontalContentAlignment = HorizontalAlignment.Left,
                 Background = Brushes.Transparent,
                 BorderThickness = new Thickness(0),
+                FocusVisualStyle = null,
                 Cursor = Cursors.Hand,
                 ToolTip = tab.Title,
                 Content = new TextBlock
@@ -671,6 +744,7 @@ public partial class BrowserWorkspace : UserControl, IBrowserWorkspaceController
                 },
                 Background = Brushes.Transparent,
                 BorderThickness = new Thickness(0),
+                FocusVisualStyle = null,
                 Cursor = Cursors.Hand
             };
             AutomationProperties.SetName(close, $"Fechar aba {tab.Title}");
@@ -680,6 +754,148 @@ public partial class BrowserWorkspace : UserControl, IBrowserWorkspaceController
             grid.Children.Add(close);
             surface.Child = grid;
             TabsItems.Items.Add(surface);
+        }
+    }
+
+    private void RecordVisit(BrowserTab tab)
+    {
+        if (!IsAllowedUri(tab.Address) || IsBlank(tab.Address)) return;
+        var address = tab.Address;
+        var existingIndex = _history.FindIndex(entry =>
+            string.Equals(entry.Address, address, StringComparison.OrdinalIgnoreCase));
+        if (existingIndex >= 0) _history.RemoveAt(existingIndex);
+        _history.Insert(0, new BrowserHistoryEntry
+        {
+            Title = string.IsNullOrWhiteSpace(tab.Title) ? GetHostLabel(address) : tab.Title,
+            Address = address,
+            VisitedAt = DateTimeOffset.Now
+        });
+        if (_history.Count > MaximumHistoryEntries)
+        {
+            _history.RemoveRange(MaximumHistoryEntries, _history.Count - MaximumHistoryEntries);
+        }
+        RefreshStartPage();
+        SaveState();
+    }
+
+    private void RefreshStartPage()
+    {
+        HistoryItems.Items.Clear();
+        ClearHistoryButton.IsEnabled = _history.Count > 0;
+        foreach (var entry in _history.Take(8))
+        {
+            var content = new StackPanel { Orientation = Orientation.Vertical };
+            content.Children.Add(new TextBlock
+            {
+                Text = entry.Title,
+                Foreground = new SolidColorBrush(Color.FromRgb(230, 224, 214)),
+                FontSize = 12,
+                FontWeight = FontWeights.SemiBold,
+                TextTrimming = TextTrimming.CharacterEllipsis
+            });
+            content.Children.Add(new TextBlock
+            {
+                Text = GetHostLabel(entry.Address),
+                Margin = new Thickness(0, 3, 0, 0),
+                Foreground = new SolidColorBrush(Color.FromRgb(143, 136, 125)),
+                FontSize = 10,
+                TextTrimming = TextTrimming.CharacterEllipsis
+            });
+            var button = new Button
+            {
+                Tag = entry.Address,
+                Content = content,
+                Margin = new Thickness(0, 0, 0, 7),
+                Padding = new Thickness(12, 9, 12, 9),
+                HorizontalContentAlignment = HorizontalAlignment.Stretch,
+                Background = new SolidColorBrush(Color.FromRgb(27, 25, 23)),
+                BorderBrush = new SolidColorBrush(Color.FromRgb(58, 51, 45)),
+                BorderThickness = new Thickness(1),
+                Cursor = Cursors.Hand,
+                FocusVisualStyle = null
+            };
+            button.Click += HistoryEntryButton_Click;
+            HistoryItems.Items.Add(button);
+        }
+
+        if (_history.Count == 0)
+        {
+            HistoryItems.Items.Add(new TextBlock
+            {
+                Text = "Os sites que você visitar vão aparecer aqui.",
+                Foreground = new SolidColorBrush(Color.FromRgb(143, 136, 125)),
+                FontSize = 11,
+                Margin = new Thickness(2, 2, 2, 0)
+            });
+        }
+    }
+
+    private void ClearHistoryButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (_history.Count == 0) return;
+        _history.Clear();
+        RefreshStartPage();
+        SaveState();
+    }
+
+    private async void HistoryEntryButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { Tag: string address }) return;
+        try
+        {
+            await NavigateActiveAsync(address);
+        }
+        catch (Exception exception) when (exception is InvalidOperationException or System.Runtime.InteropServices.COMException or IOException)
+        {
+            ShowError("Não foi possível abrir esse site.");
+        }
+    }
+
+    private void LoadState()
+    {
+        try
+        {
+            if (!File.Exists(_stateFilePath)) return;
+            var state = JsonSerializer.Deserialize<BrowserWorkspaceState>(File.ReadAllText(_stateFilePath));
+            if (state is null) return;
+            _history.AddRange((state.History ?? [])
+                .Where(entry => entry is not null
+                    && !string.IsNullOrWhiteSpace(entry.Address)
+                    && IsAllowedUri(entry.Address))
+                .Take(MaximumHistoryEntries));
+            _restoredOpenTabs.AddRange((state.OpenTabs ?? [])
+                .Where(IsAllowedUri)
+                .Take(MaximumRestoredTabs));
+            _lastSelectedAddress = state.LastSelectedAddress is { } address && IsAllowedUri(address)
+                ? address
+                : null;
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or JsonException)
+        {
+            Debug.WriteLine($"AIvyn browser state could not be read: {exception.GetType().Name}");
+        }
+    }
+
+    private void SaveState()
+    {
+        try
+        {
+            var state = new BrowserWorkspaceState
+            {
+                History = _history.Take(MaximumHistoryEntries).ToList(),
+                OpenTabs = _tabs
+                    .OrderByDescending(tab => ReferenceEquals(tab, _activeTab))
+                    .Where(tab => IsAllowedUri(tab.Address) && !IsBlank(tab.Address))
+                    .Select(tab => tab.Address)
+                    .Take(MaximumRestoredTabs)
+                    .ToList(),
+                LastSelectedAddress = _activeTab?.Address ?? _lastSelectedAddress
+            };
+            File.WriteAllText(_stateFilePath, JsonSerializer.Serialize(state));
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            Debug.WriteLine($"AIvyn browser state could not be saved: {exception.GetType().Name}");
         }
     }
 
@@ -697,7 +913,6 @@ public partial class BrowserWorkspace : UserControl, IBrowserWorkspaceController
         BackButton.IsEnabled = core?.CanGoBack == true;
         ForwardButton.IsEnabled = core?.CanGoForward == true;
         ReloadButton.IsEnabled = core is not null;
-        GoButton.IsEnabled = core is not null;
     }
 
     private CoreWebView2? GetObservedActiveCore(string observationId)
@@ -795,15 +1010,16 @@ public partial class BrowserWorkspace : UserControl, IBrowserWorkspaceController
         }
     }
 
-    private void ClosePanelButton_Click(object sender, RoutedEventArgs e) => CloseRequested?.Invoke(this, new RoutedEventArgs());
+    private void MinimizePanelButton_Click(object sender, RoutedEventArgs e) => CloseRequested?.Invoke(this, new RoutedEventArgs());
+
+    private void ChatTabButton_Click(object sender, RoutedEventArgs e) =>
+        ChatTabRequested?.Invoke(this, EventArgs.Empty);
 
     private void BackButton_Click(object sender, RoutedEventArgs e) => GoBack();
 
     private void ForwardButton_Click(object sender, RoutedEventArgs e) => GoForward();
 
     private void ReloadButton_Click(object sender, RoutedEventArgs e) => Reload();
-
-    private async void GoButton_Click(object sender, RoutedEventArgs e) => await NavigateFromTextBoxAsync(AddressBox);
 
     private async void AddressBox_KeyDown(object sender, KeyEventArgs e)
     {
@@ -864,25 +1080,109 @@ public partial class BrowserWorkspace : UserControl, IBrowserWorkspaceController
         if (sender is Button { Tag: string tabId }) await CloseTabAsync(tabId);
     }
 
-    private async void BrowserWorkspace_PreviewKeyDown(object sender, KeyEventArgs e)
+    private void BrowserWorkspace_PreviewKeyDown(object sender, KeyEventArgs e) =>
+        HandleKeyboardShortcut(e);
+
+    public bool HandleKeyboardShortcut(KeyEventArgs e)
     {
-        if ((Keyboard.Modifiers & ModifierKeys.Control) == 0) return;
-        switch (e.Key)
+        var modifiers = Keyboard.Modifiers;
+        var control = (modifiers & ModifierKeys.Control) != 0;
+        var shift = (modifiers & ModifierKeys.Shift) != 0;
+        var alt = (modifiers & ModifierKeys.Alt) != 0;
+
+        if (alt && e.Key == Key.Left)
         {
-            case Key.L:
+            GoBack();
+        }
+        else if (alt && e.Key == Key.Right)
+        {
+            GoForward();
+        }
+        else if ((e.Key == Key.F5 && modifiers == ModifierKeys.None)
+            || (control && !shift && e.Key == Key.R))
+        {
+            Reload();
+        }
+        else if (control && !shift && (e.Key == Key.L || e.Key == Key.D))
+        {
                 AddressBox.Focus();
                 AddressBox.SelectAll();
-                e.Handled = true;
-                break;
-            case Key.T:
-                e.Handled = true;
-                await OpenTabAsync();
-                break;
-            case Key.W when _activeTab is not null:
-                e.Handled = true;
-                await CloseTabAsync(_activeTab.Id);
-                break;
         }
+        else if (control && shift && e.Key == Key.T)
+        {
+            _ = ReopenClosedTabAsync();
+        }
+        else if (control && !shift && e.Key == Key.T)
+        {
+            _ = OpenTabAsync();
+        }
+        else if (control && !shift && e.Key == Key.W && _activeTab is not null)
+        {
+            _ = CloseTabAsync(_activeTab.Id);
+        }
+        else if (control && e.Key == Key.Tab)
+        {
+            SelectRelativeTab(shift ? -1 : 1);
+        }
+        else if (control && TryGetTabOrdinal(e.Key, out var ordinal))
+        {
+            SelectTabByOrdinal(ordinal);
+        }
+        else
+        {
+            return false;
+        }
+
+        e.Handled = true;
+        return true;
+    }
+
+    private async Task ReopenClosedTabAsync()
+    {
+        if (_closedTabAddresses.Count == 0) return;
+        var address = _closedTabAddresses[0];
+        _closedTabAddresses.RemoveAt(0);
+        try { await OpenTabAsync(address); }
+        catch (Exception exception) when (exception is InvalidOperationException or System.Runtime.InteropServices.COMException or IOException)
+        {
+            ShowError("Não foi possível reabrir essa aba.");
+        }
+    }
+
+    private void SelectRelativeTab(int offset)
+    {
+        if (_tabs.Count == 0) return;
+        var index = _activeTab is null ? 0 : _tabs.IndexOf(_activeTab);
+        var targetIndex = (index + offset + _tabs.Count) % _tabs.Count;
+        SetActiveTab(_tabs[targetIndex]);
+        SaveState();
+    }
+
+    private void SelectTabByOrdinal(int ordinal)
+    {
+        if (_tabs.Count == 0) return;
+        var index = ordinal == 9 ? _tabs.Count - 1 : ordinal - 1;
+        if (index < 0 || index >= _tabs.Count) return;
+        SetActiveTab(_tabs[index]);
+        SaveState();
+    }
+
+    private static bool TryGetTabOrdinal(Key key, out int ordinal)
+    {
+        ordinal = key switch
+        {
+            Key.D1 or Key.NumPad1 => 1,
+            Key.D2 or Key.NumPad2 => 2,
+            Key.D3 or Key.NumPad3 => 3,
+            Key.D4 or Key.NumPad4 => 4,
+            Key.D5 or Key.NumPad5 => 5,
+            Key.D6 or Key.NumPad6 => 6,
+            Key.D7 or Key.NumPad7 => 7,
+            Key.D8 or Key.NumPad8 => 8,
+            Key.D9 or Key.NumPad9 => 9,
+            _ => 0
+        };
+        return ordinal != 0;
     }
 
     private sealed class BrowserTab(string id, WebView2 view)
@@ -894,5 +1194,19 @@ public partial class BrowserWorkspace : UserControl, IBrowserWorkspaceController
         public bool IsActive { get; set; }
         public bool IsLoading { get; set; }
         public string? LastObservationId { get; set; }
+    }
+
+    private sealed class BrowserWorkspaceState
+    {
+        public List<BrowserHistoryEntry> History { get; set; } = [];
+        public List<string> OpenTabs { get; set; } = [];
+        public string? LastSelectedAddress { get; set; }
+    }
+
+    private sealed class BrowserHistoryEntry
+    {
+        public string Title { get; set; } = "Site";
+        public string Address { get; set; } = string.Empty;
+        public DateTimeOffset VisitedAt { get; set; }
     }
 }

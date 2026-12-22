@@ -15,8 +15,9 @@
         WindowStartupLocation="CenterScreen"
         SnapsToDevicePixels="True"
         UseLayoutRounding="True"
+        PreviewKeyDown="Window_PreviewKeyDown"
         Loaded="Window_Loaded">
-  <Border CornerRadius="8" BorderBrush="#302A24" BorderThickness="1" Background="#141210" ClipToBounds="True">
+  <Border CornerRadius="0" BorderBrush="#302A24" BorderThickness="1" Background="#141210" ClipToBounds="True">
     <Grid>
       <Grid.Background>
         <SolidColorBrush Color="#141210" />

@@ -5,6 +5,8 @@ body.aivyn-windows {
   min-height: 0;
   overflow: hidden !important;
   background: #141210 !important;
+  color-scheme: dark;
+  accent-color: #d48a6d;
 }
 
 body.aivyn-windows::before {
@@ -243,6 +245,24 @@ body.aivyn-windows .windows-control svg {
   width: 16px;
   height: 16px;
   flex: 0 0 16px;
+}
+
+body.aivyn-windows .windows-approval-control[data-approval-mode="request"] {
+  border-color: rgb(230 226 217 / 17%);
+  background: #191715;
+  color: #d6d0c5;
+}
+
+body.aivyn-windows .windows-approval-control[data-approval-mode="approve"] {
+  border-color: rgb(212 138 109 / 48%);
+  background: rgb(125 55 38 / 24%);
+  color: #e5a087;
+}
+
+body.aivyn-windows .windows-approval-control[data-approval-mode="full"] {
+  border-color: #a94b36;
+  background: #6b291f;
+  color: #ffc4b2;
 }
 
 body.aivyn-windows .windows-composer {
@@ -801,14 +821,32 @@ body.aivyn-windows .windows-toast.is-visible {
 
 @media (max-width: 900px) {
   body.aivyn-windows .workspace-body {
-    grid-template-columns: 156px minmax(0, 1fr);
-    gap: 14px;
-    padding-inline: 15px;
-  }
-
-  body.aivyn-windows.windows-sidebar-collapsed .workspace-body {
+    position: relative;
     grid-template-columns: minmax(0, 1fr);
     gap: 0;
+    padding: 0 16px 12px;
+  }
+
+  body.aivyn-windows .app-sidebar {
+    position: absolute;
+    z-index: 12;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: min(238px, 78vw);
+    height: auto;
+    padding: 16px 14px;
+    border-right: 1px solid rgb(230 226 217 / 15%);
+    background: #191715;
+    box-shadow: 18px 0 38px rgb(0 0 0 / 30%);
+  }
+
+  body.aivyn-windows .app-content {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    min-width: 0;
+    padding-inline: 0;
   }
 
   body.aivyn-windows .windows-model-control {
@@ -818,19 +856,12 @@ body.aivyn-windows .windows-toast.is-visible {
 
 @media (max-width: 720px) {
   body.aivyn-windows .workspace-body {
-    grid-template-columns: 140px minmax(0, 1fr);
-    gap: 10px;
-    padding: 0 10px 10px;
+    padding: 0 12px 10px;
   }
 
   body.aivyn-windows .app-sidebar {
-    min-width: 0;
-    padding-inline: 7px;
-  }
-
-  body.aivyn-windows .app-content {
-    height: 100%;
-    min-width: 0;
+    width: min(226px, 82vw);
+    padding-inline: 12px;
   }
 
   body.aivyn-windows .windows-chat-heading-main {
@@ -845,6 +876,19 @@ body.aivyn-windows .windows-toast.is-visible {
     width: 34px;
     height: 34px;
     flex-basis: 34px;
+  }
+
+  body.aivyn-windows .windows-approval-control {
+    width: 36px;
+    min-width: 36px;
+    height: 34px;
+    min-height: 34px;
+    padding: 0;
+    gap: 0;
+  }
+
+  body.aivyn-windows .windows-approval-control span {
+    display: none;
   }
 }
 

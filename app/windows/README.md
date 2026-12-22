@@ -56,10 +56,23 @@ em loopback; builds `Release` mantêm a verificação humana obrigatória.
 
 ## Navegador integrado
 
-O botão de navegador da conversa abre o painel lateral do app. Ele tem abas,
-barra de endereço e pesquisa, navegação manual, voltar, avançar e recarregar.
+O botão de navegador da conversa abre ou minimiza o painel manualmente. Em
+janelas largas, ele divide a área com o chat; em janelas compactas, ocupa toda
+a área e inclui uma aba Chat para voltar à conversa. As abas têm rolagem
+horizontal, e o botão de nova aba fica após a última aba. A nova aba mostra
+busca central, histórico recente e marca AIvyn. Ctrl+T, Ctrl+W, Ctrl+Shift+T,
+Ctrl+L, Ctrl+Tab, Ctrl+1–9, F5 e Alt+setas funcionam com o navegador aberto.
+
 O perfil WebView2 fica separado da sessão autenticada do AIvyn em
-`%LOCALAPPDATA%\Aivyn\Browser`.
+`%LOCALAPPDATA%\Aivyn\Browser`; cookies e dados dos sites são mantidos ali.
+
+O app guarda nesse perfil até 40 endereços visitados recentemente e até oito
+abas abertas para restaurar o workspace. Os endereços completos ficam em texto
+legível em `workspace-state.json`, apenas no perfil local do Windows; não são
+enviados ao backend. `Limpar histórico` remove a lista recente, mas mantém as
+abas abertas salvas e os dados de sites do perfil WebView2, como cookies e
+armazenamento dos sites. As abas podem ser fechadas individualmente; ainda não
+há um comando para limpar os dados de sites.
 
 `IBrowserWorkspaceController` é a interface própria do app para as abas,
 navegação, observação da página e interação com controles. `MainWindow.BrowserController`

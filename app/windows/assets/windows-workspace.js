@@ -393,6 +393,12 @@
     const title = selected?.querySelector("strong")?.textContent || "Solicitar aprovação";
     const label = document.querySelector(".windows-approval-control span");
     if (label) label.textContent = title;
+    const control = document.querySelector(".windows-approval-control");
+    if (control) {
+      control.dataset.approvalMode = preferences.approval;
+      control.setAttribute("aria-label", title);
+      control.title = title;
+    }
   }
 
   function syncModelControls() {
@@ -538,6 +544,8 @@
   function setBrowserPanelOpen(open, { notifyHost = false, restoreFocus = false } = {}) {
     const trigger = document.querySelector(".windows-chat-heading-actions [aria-controls='aivyn-browser-pane']");
     const next = Boolean(open);
+    const previous = trigger?.getAttribute("aria-expanded") === "true";
+    if (notifyHost && previous === next) return next;
     trigger?.setAttribute("aria-expanded", String(next));
     if (notifyHost) {
       if (!window.chrome?.webview) {

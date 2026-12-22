@@ -49,6 +49,12 @@ cada conversa. A memória pessoal é separada do histórico e só recebe um regi
 após confirmação explícita; entradas legadas sem confirmação não são usadas nas
 respostas. Apagar conversa não apaga uma memória pessoal confirmada separada.
 
+No cliente Windows, o navegador manual mantém localmente até 40 endereços
+recentes e até oito abas abertas no perfil do usuário. A ação `Limpar histórico`
+apaga somente a lista recente; abas salvas, cookies e outros dados dos sites
+permanecem no perfil WebView2 até serem removidos. Os endereços ficam em texto
+legível no perfil local, e o workspace não os envia ao backend.
+
 A consulta e a exclusão de conversas/memórias estão disponíveis no app local.
 Exportação, pausa da captura, expurgo de cópias de backup e prazo de logs ainda
 não estão implementados nem definidos para produção. Desconectar uma fonte deve

@@ -31,12 +31,16 @@ public partial class MainWindow : Window
     private string _normalizedEmail = string.Empty;
     private bool _busy;
     private bool _sidebarCollapsed;
+    private bool _sidebarManuallyChanged;
     private bool _browserPanelOpen;
+    private readonly SemaphoreSlim _browserPanelTransitionGate = new(1, 1);
+    private int _browserPanelTransitionId;
 
     public MainWindow()
     {
         InitializeComponent();
         BrowserPanel.RevealRequested += BrowserPanel_RevealRequested;
+        BrowserPanel.ChatTabRequested += BrowserPanel_ChatTabRequested;
         WorkspaceView.SizeChanged += WorkspaceView_SizeChanged;
         SetWorkspaceCommandsEnabled(false);
     }
@@ -61,19 +65,31 @@ public partial class MainWindow : Window
         }
     }
 
+    private void ToggleMaximize() =>
+        WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
+
     private void SidebarToggleButton_Click(object sender, RoutedEventArgs e)
     {
         if (WorkspaceBrowser.CoreWebView2 is null) return;
 
-        _sidebarCollapsed = !_sidebarCollapsed;
+        _sidebarManuallyChanged = true;
+        ApplySidebarCollapsedState(!_sidebarCollapsed, syncWebView: true);
+    }
+
+    private void ApplySidebarCollapsedState(bool collapsed, bool syncWebView)
+    {
+        _sidebarCollapsed = collapsed;
         SidebarToggleIcon.Data = Geometry.Parse(_sidebarCollapsed
             ? "M5,3.75 H19 A1.75,1.75 0 0 1 20.75,5.5 V18.5 A1.75,1.75 0 0 1 19,20.25 H5 A1.75,1.75 0 0 1 3.25,18.5 V5.5 A1.75,1.75 0 0 1 5,3.75 Z M15,4 V20"
             : "M5,3.75 H19 A1.75,1.75 0 0 1 20.75,5.5 V18.5 A1.75,1.75 0 0 1 19,20.25 H5 A1.75,1.75 0 0 1 3.25,18.5 V5.5 A1.75,1.75 0 0 1 5,3.75 Z M9,4 V20");
         SidebarToggleButton.SetValue(
             AutomationProperties.NameProperty,
             _sidebarCollapsed ? "Mostrar menu lateral" : "Ocultar menu lateral");
-        _ = WorkspaceBrowser.ExecuteScriptAsync(
-            $"window.aivynWindows?.setSidebarCollapsed?.({_sidebarCollapsed.ToString().ToLowerInvariant()});");
+        if (syncWebView && WorkspaceBrowser.CoreWebView2 is not null)
+        {
+            _ = WorkspaceBrowser.ExecuteScriptAsync(
+                $"window.aivynWindows?.setSidebarCollapsed?.({_sidebarCollapsed.ToString().ToLowerInvariant()});");
+        }
     }
 
     private void BackButton_Click(object sender, RoutedEventArgs e)
@@ -620,6 +636,8 @@ public partial class MainWindow : Window
                 {
                     await core.ExecuteScriptAsync(WindowsWorkspaceExperience.BuildStylesheetScript());
                     await core.ExecuteScriptAsync(WindowsWorkspaceExperience.BuildBehaviorScript());
+                    await core.ExecuteScriptAsync(
+                        $"window.aivynWindows?.setSidebarCollapsed?.({_sidebarCollapsed.ToString().ToLowerInvariant()});");
                 }
             }
             catch (Exception exception) when (exception is InvalidOperationException or System.Runtime.InteropServices.COMException)
@@ -658,6 +676,14 @@ public partial class MainWindow : Window
     private void BrowserPanel_RevealRequested(object? sender, EventArgs e) =>
         _ = SetBrowserPanelOpenAsync(true);
 
+    private void BrowserPanel_ChatTabRequested(object? sender, EventArgs e) =>
+        _ = SetBrowserPanelOpenAsync(false, restoreFocus: true);
+
+    private void Window_PreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (_browserPanelOpen) BrowserPanel.HandleKeyboardShortcut(e);
+    }
+
     private async void BrowserPanel_CloseRequested(object sender, RoutedEventArgs e) =>
         await SetBrowserPanelOpenAsync(false, restoreFocus: true);
 
@@ -669,96 +695,115 @@ public partial class MainWindow : Window
 
     private void WorkspaceView_SizeChanged(object sender, SizeChangedEventArgs e)
     {
-        if (!_browserPanelOpen) return;
-        ConfigureBrowserPanelLayout();
-        if (BrowserPanel.RenderTransform is TranslateTransform transform) transform.X = 0;
+        if (!_sidebarManuallyChanged)
+        {
+            var collapseSidebar = WorkspaceView.ActualWidth < 900;
+            if (_sidebarCollapsed != collapseSidebar)
+            {
+                ApplySidebarCollapsedState(collapseSidebar, syncWebView: true);
+            }
+        }
+        if (_browserPanelOpen)
+        {
+            ConfigureBrowserPanelLayout();
+            if (BrowserPanel.RenderTransform is TranslateTransform transform) transform.X = 0;
+        }
     }
 
     private async Task SetBrowserPanelOpenAsync(bool open, bool restoreFocus = false)
     {
         if (WorkspaceView.Visibility != Visibility.Visible || _activeSession is null) return;
-        if (open)
+        var transitionId = Interlocked.Increment(ref _browserPanelTransitionId);
+        await _browserPanelTransitionGate.WaitAsync();
+        try
         {
-            if (_browserPanelOpen) return;
-
-            try
+            if (transitionId != Volatile.Read(ref _browserPanelTransitionId)) return;
+            if (open)
             {
-                await BrowserPanel.InitializeAsync();
-            }
-            catch (Exception exception) when (exception is InvalidOperationException or IOException or System.Runtime.InteropServices.COMException)
-            {
-                Debug.WriteLine($"AIvyn browser initialization failed: {exception.GetType().Name}");
-                if (WorkspaceBrowser.CoreWebView2 is { } workspaceCore)
+                if (_browserPanelOpen) return;
+                try
                 {
-                    await workspaceCore.ExecuteScriptAsync("window.aivynWindows?.setBrowserPanelOpen?.(false);");
+                    await BrowserPanel.InitializeAsync();
                 }
+                catch (Exception exception) when (exception is InvalidOperationException or IOException or System.Runtime.InteropServices.COMException)
+                {
+                    Debug.WriteLine($"AIvyn browser initialization failed: {exception.GetType().Name}");
+                    if (WorkspaceBrowser.CoreWebView2 is { } workspaceCore)
+                    {
+                        await workspaceCore.ExecuteScriptAsync("window.aivynWindows?.setBrowserPanelOpen?.(false);");
+                    }
+                    return;
+                }
+                if (transitionId != Volatile.Read(ref _browserPanelTransitionId)) return;
+
+                _browserPanelOpen = true;
+                ConfigureBrowserPanelLayout();
+                BrowserPanel.Visibility = Visibility.Visible;
+                BrowserPanel.UpdateLayout();
+                var width = Math.Max(120, BrowserPanel.ActualWidth);
+                var transform = new TranslateTransform(width, 0);
+                BrowserPanel.RenderTransform = transform;
+                if (SystemParameters.ClientAreaAnimation)
+                {
+                    var animation = new DoubleAnimation(width, 0, TimeSpan.FromMilliseconds(190))
+                    {
+                        EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
+                    };
+                    transform.BeginAnimation(TranslateTransform.XProperty, animation);
+                }
+                else
+                {
+                    transform.X = 0;
+                }
+
+                if (WorkspaceBrowser.CoreWebView2 is { } core)
+                {
+                    await core.ExecuteScriptAsync("window.aivynWindows?.setBrowserPanelOpen?.(true);");
+                }
+                if (transitionId != Volatile.Read(ref _browserPanelTransitionId)) return;
+                await Dispatcher.InvokeAsync(new Action(BrowserPanel.FocusAddress));
                 return;
             }
 
-            _browserPanelOpen = true;
-            ConfigureBrowserPanelLayout();
-            BrowserPanel.Visibility = Visibility.Visible;
-            BrowserPanel.UpdateLayout();
-            var width = Math.Max(120, BrowserPanel.ActualWidth);
-            var transform = new TranslateTransform(width, 0);
-            BrowserPanel.RenderTransform = transform;
-            if (SystemParameters.ClientAreaAnimation)
+            if (!_browserPanelOpen)
             {
-                var animation = new DoubleAnimation(width, 0, TimeSpan.FromMilliseconds(190))
-                {
-                    EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
-                };
-                transform.BeginAnimation(TranslateTransform.XProperty, animation);
-            }
-            else
-            {
-                transform.X = 0;
-            }
-
-            if (WorkspaceBrowser.CoreWebView2 is { } core)
-            {
-                await core.ExecuteScriptAsync("window.aivynWindows?.setBrowserPanelOpen?.(true);");
-            }
-            await Dispatcher.InvokeAsync(new Action(BrowserPanel.FocusAddress));
-            return;
-        }
-
-        if (!_browserPanelOpen)
-        {
-            if (restoreFocus && WorkspaceBrowser.CoreWebView2 is { } core)
-            {
-                await core.ExecuteScriptAsync("window.aivynWindows?.setBrowserPanelOpen?.(false, {restoreFocus:true});");
-            }
-            return;
-        }
-
-        _browserPanelOpen = false;
-        var closingTransform = BrowserPanel.RenderTransform as TranslateTransform ?? new TranslateTransform();
-        BrowserPanel.RenderTransform = closingTransform;
-        var closeWidth = Math.Max(120, BrowserPanel.ActualWidth);
-        if (SystemParameters.ClientAreaAnimation)
-        {
-            var animation = new DoubleAnimation(closingTransform.X, closeWidth, TimeSpan.FromMilliseconds(160))
-            {
-                EasingFunction = new CubicEase { EasingMode = EasingMode.EaseIn }
-            };
-            animation.Completed += async (_, _) =>
-            {
-                FinishClosingBrowserPanel();
                 if (restoreFocus && WorkspaceBrowser.CoreWebView2 is { } core)
                 {
                     await core.ExecuteScriptAsync("window.aivynWindows?.setBrowserPanelOpen?.(false, {restoreFocus:true});");
                 }
-            };
-            closingTransform.BeginAnimation(TranslateTransform.XProperty, animation);
-        }
-        else
-        {
-            FinishClosingBrowserPanel();
-            if (restoreFocus && WorkspaceBrowser.CoreWebView2 is { } core)
-            {
-                await core.ExecuteScriptAsync("window.aivynWindows?.setBrowserPanelOpen?.(false, {restoreFocus:true});");
+                return;
             }
+
+            _browserPanelOpen = false;
+            if (restoreFocus && WorkspaceBrowser.CoreWebView2 is { } focusCore)
+            {
+                await focusCore.ExecuteScriptAsync("window.aivynWindows?.setBrowserPanelOpen?.(false, {restoreFocus:true});");
+            }
+            if (transitionId != Volatile.Read(ref _browserPanelTransitionId)) return;
+            var closingTransform = BrowserPanel.RenderTransform as TranslateTransform ?? new TranslateTransform();
+            BrowserPanel.RenderTransform = closingTransform;
+            var closeWidth = Math.Max(120, BrowserPanel.ActualWidth);
+            if (SystemParameters.ClientAreaAnimation)
+            {
+                var animation = new DoubleAnimation(closingTransform.X, closeWidth, TimeSpan.FromMilliseconds(160))
+                {
+                    EasingFunction = new CubicEase { EasingMode = EasingMode.EaseIn }
+                };
+                animation.Completed += (_, _) =>
+                {
+                    if (transitionId != Volatile.Read(ref _browserPanelTransitionId) || _browserPanelOpen) return;
+                    FinishClosingBrowserPanel();
+                };
+                closingTransform.BeginAnimation(TranslateTransform.XProperty, animation);
+            }
+            else
+            {
+                FinishClosingBrowserPanel();
+            }
+        }
+        finally
+        {
+            _browserPanelTransitionGate.Release();
         }
     }
 
@@ -771,9 +816,9 @@ public partial class MainWindow : Window
             BrowserPanelColumn.Width = new GridLength(0);
             Grid.SetColumn(BrowserPanel, 0);
             Grid.SetColumnSpan(BrowserPanel, 2);
-            BrowserPanel.Width = Math.Min(620, Math.Max(320, WorkspaceView.ActualWidth * 0.86));
-            BrowserPanel.HorizontalAlignment = HorizontalAlignment.Right;
-            BrowserPanelScrim.Visibility = Visibility.Visible;
+            BrowserPanel.Width = double.NaN;
+            BrowserPanel.HorizontalAlignment = HorizontalAlignment.Stretch;
+            BrowserPanelScrim.Visibility = Visibility.Collapsed;
         }
         else
         {
@@ -785,6 +830,7 @@ public partial class MainWindow : Window
             BrowserPanel.HorizontalAlignment = HorizontalAlignment.Stretch;
             BrowserPanelScrim.Visibility = Visibility.Collapsed;
         }
+        BrowserPanel.SetCompactMode(compact);
     }
 
     private void FinishClosingBrowserPanel()
@@ -794,6 +840,7 @@ public partial class MainWindow : Window
         BrowserPanel.RenderTransform = null;
         BrowserPanel.Width = double.NaN;
         BrowserPanel.HorizontalAlignment = HorizontalAlignment.Stretch;
+        BrowserPanel.SetCompactMode(false);
         Grid.SetColumn(BrowserPanel, 1);
         Grid.SetColumnSpan(BrowserPanel, 1);
         BrowserPanelColumn.Width = new GridLength(0);

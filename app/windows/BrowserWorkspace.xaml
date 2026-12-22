@@ -7,7 +7,7 @@
   <Border Background="#11100F" BorderBrush="#3A332D" BorderThickness="1,0,0,0">
     <Grid>
       <Grid.RowDefinitions>
-        <RowDefinition Height="42" />
+        <RowDefinition Height="46" />
         <RowDefinition Height="46" />
         <RowDefinition Height="*" />
       </Grid.RowDefinitions>
@@ -23,7 +23,15 @@
                       VerticalScrollBarVisibility="Disabled"
                       PanningMode="HorizontalOnly"
                       Focusable="False">
-          <StackPanel Orientation="Horizontal" Margin="7,4,4,4">
+          <ScrollViewer.Resources>
+            <Style TargetType="{x:Type ScrollBar}">
+              <Setter Property="Height" Value="5" />
+              <Setter Property="Background" Value="#171513" />
+              <Setter Property="Foreground" Value="#A65B42" />
+              <Setter Property="BorderBrush" Value="Transparent" />
+            </Style>
+          </ScrollViewer.Resources>
+          <StackPanel Orientation="Horizontal" Margin="7,2,4,2">
             <Button x:Name="ChatTabButton"
                     Margin="0,0,5,0"
                     Padding="11,0"
@@ -169,7 +177,7 @@
                 Data="M11.5,4.5 A5.5,5.5 0 1 0 12.5,8 M11.5,1.5 V5 H8" />
         </Button>
         <Border x:Name="AddressBorder" Grid.Column="3" Margin="4,7,7,7" Padding="10,0"
-                Background="#1B1917" BorderBrush="#3B342E" BorderThickness="1"
+                Background="#1B1917" BorderThickness="1"
                 CornerRadius="8">
           <Border.Style>
             <Style TargetType="{x:Type Border}">
@@ -210,7 +218,8 @@
         <Grid x:Name="WebViewHost" />
         <Grid x:Name="NewTabView" Background="#11100F" Visibility="Visible">
           <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
-            <StackPanel MaxWidth="680" HorizontalAlignment="Stretch" VerticalAlignment="Center" Margin="24,36">
+            <Grid MinHeight="{Binding ActualHeight, ElementName=BrowserSurface}">
+              <StackPanel MaxWidth="680" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="24,36">
               <TextBlock Text="AIvyn"
                          HorizontalAlignment="Center"
                          Foreground="#F4EBDD"
@@ -251,18 +260,69 @@
                 </Grid>
               </Border>
               <StackPanel x:Name="ContinueSection" Margin="0,28,0,0">
-                <TextBlock Text="Continuar de onde parou"
-                           Margin="2,0,0,10"
-                           Foreground="#E6E0D6"
-                           FontSize="13"
-                           FontWeight="SemiBold" />
+                <Grid Margin="2,0,0,10">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                  </Grid.ColumnDefinitions>
+                  <TextBlock Text="Continuar de onde parou"
+                             VerticalAlignment="Center"
+                             Foreground="#E6E0D6"
+                             FontSize="13"
+                             FontWeight="SemiBold" />
+                  <Button x:Name="ClearHistoryButton"
+                          Grid.Column="1"
+                          Content="Limpar histórico"
+                          Padding="8,4"
+                          Background="Transparent"
+                          Foreground="#D48A6D"
+                          BorderBrush="Transparent"
+                          BorderThickness="1"
+                          Cursor="Hand"
+                          FocusVisualStyle="{x:Null}"
+                          Click="ClearHistoryButton_Click"
+                          AutomationProperties.Name="Limpar histórico recente do navegador">
+                    <Button.Style>
+                      <Style TargetType="{x:Type Button}">
+                        <Setter Property="FontSize" Value="11" />
+                        <Setter Property="Template">
+                          <Setter.Value>
+                            <ControlTemplate TargetType="{x:Type Button}">
+                              <Border x:Name="ClearHistoryBorder"
+                                      Background="{TemplateBinding Background}"
+                                      BorderBrush="{TemplateBinding BorderBrush}"
+                                      BorderThickness="{TemplateBinding BorderThickness}"
+                                      CornerRadius="6"
+                                      Padding="{TemplateBinding Padding}">
+                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                              </Border>
+                              <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                  <Setter TargetName="ClearHistoryBorder" Property="Background" Value="#211E1A" />
+                                  <Setter TargetName="ClearHistoryBorder" Property="BorderBrush" Value="#423A33" />
+                                </Trigger>
+                                <Trigger Property="IsKeyboardFocused" Value="True">
+                                  <Setter TargetName="ClearHistoryBorder" Property="BorderBrush" Value="#D48A6D" />
+                                </Trigger>
+                                <Trigger Property="IsEnabled" Value="False">
+                                  <Setter TargetName="ClearHistoryBorder" Property="Opacity" Value="0.45" />
+                                </Trigger>
+                              </ControlTemplate.Triggers>
+                            </ControlTemplate>
+                          </Setter.Value>
+                        </Setter>
+                      </Style>
+                    </Button.Style>
+                  </Button>
+                </Grid>
                 <ItemsControl x:Name="HistoryItems">
                   <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate><StackPanel /></ItemsPanelTemplate>
                   </ItemsControl.ItemsPanel>
                 </ItemsControl>
               </StackPanel>
-            </StackPanel>
+              </StackPanel>
+            </Grid>
           </ScrollViewer>
         </Grid>
         <Border x:Name="BrowserErrorPanel"

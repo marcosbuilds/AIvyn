@@ -16,6 +16,7 @@
 | arquivos e evidências | quando enviados ou gerados | cumprir a tarefa e provar resultado | vinculada à tarefa e à política escolhida | apagar e exportar |
 | tokens e cookies externos | quando uma conexão existe | autenticar o conector | até revogação ou expiração | cofre, rotação e revogação |
 | logs técnicos | mínimo necessário | segurança e operação | prazo curto documentado por ambiente | acesso auditado |
+| histórico e abas locais do navegador Windows | ao usar o navegador integrado | continuar sites visitados e restaurar abas | histórico até limpar ou sair do limite de 40 entradas; abas até serem fechadas; cookies e dados de sites seguem no perfil WebView2 | limpar histórico e fechar abas individualmente; limpeza dos dados de sites ainda não disponível |
 
 ## Regras de fluxo
 
