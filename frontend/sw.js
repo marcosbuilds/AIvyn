@@ -1,4 +1,4 @@
-const CACHE = "aivyn-shell-v52";
+const CACHE = "aivyn-shell-v53";
 const ASSETS = [
   "/",
   "/styles/site.css?v=20261214-3",
@@ -19,8 +19,6 @@ const ASSETS = [
   "/app/",
   "/app/app.css?v=20261215-4",
   "/app/app.js?v=20261215-2",
-  "/app/auth-popup.html",
-  "/app/auth-popup.js?v=20261215-1",
   "/signup/",
   "/signup/signup.css?v=20261215-2",
   "/signup/signup.js?v=20261215-1",
@@ -69,4 +67,3 @@ self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
   event.respondWith(fetch(event.request).catch(() => caches.match(event.request)));
 });
-
