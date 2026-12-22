@@ -12,6 +12,7 @@
 - Within `brain/`, `vynbrain/` is the active Python runtime and
   `experiments/baselines/v04/` is the intentionally preserved textual baseline.
   Universal identity facts and behavior policy are separate namespaces.
+- brain/runtime/ is an inactive Rust prototype; vynbrain/ remains the canonical active runtime.
 - `local/` contains ignored machine state: caches, models, runtimes, logs,
   databases, previews and archives. It is never a deploy source.
 - `shared/` may only contain small, dependency-light contracts used by both backend and app.

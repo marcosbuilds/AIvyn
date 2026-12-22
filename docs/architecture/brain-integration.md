@@ -11,6 +11,7 @@ modelo e permissões reais. Este documento não cria uma integração.
 | Caminho | Função |
 |---|---|
 | `brain/vynbrain/` | Runtime local ativo: percepção, grafo, política, solucionista, agentes e adaptador de composição |
+| brain/runtime/ | Protótipo Rust inativo; fora dos testes, do terminal e da integração de produção |
 | `brain/lab/` | Terminal experimental, Nemotron via cliente NVIDIA do backend, perfil isolado do Chrome, pacotes de skill e inferência VynCore ONNX |
 | `brain/experiments/baselines/v04/` | Código e testes da memória textual antiga, preservados para comparação |
 | `brain/data/universal/vyn.json` | Fatos universais fechados de identidade e projeto |

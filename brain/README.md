@@ -10,6 +10,10 @@ planejamento verificável e uma passagem pequena ao modelo leitor. As metáforas
 reptiliano/límbico/neocórtex significam prioridade e proteção, estado afetivo e
 deliberação. São funções de software, não equivalência anatômica.
 
+## Protótipo Rust inativo
+
+brain/runtime/ conserva uma implementação experimental em Rust para configuração, embeddings locais e recuperação SQLite. Ela não é importada por vynbrain, não é usada pelo terminal do laboratório, não participa dos testes ou do CI atual e não está integrada a clientes nem ao backend. O runtime Python em brain/vynbrain/ permanece canônico. O checkout usado nesta revisão não tem Cargo instalado, então a compilação do protótipo não foi verificada.
+
 ## Limites de arquitetura
 
 | Caminho | Responsabilidade | Persiste texto livre? |
@@ -157,7 +161,7 @@ corretamente e o negativo ficou como falso positivo. Esse par comprova inferênc
 real do artefato, não qualidade do modelo ou memória geral. O relatório e os
 limites estão em [`docs/research/e31-terminal-lab.md`](docs/research/e31-terminal-lab.md).
 
-E32 acrescentou navegação experimental por plano semântico e ferramentas observadas no Chrome isolado. Operações incertas levam a reinspeção; login, campos secretos, CAPTCHA e ações que exigem confirmação pausam para a pessoa. A evidência cobriu páginas públicas e fixtures, mas não jogos, login automatizado nem canvas/arraste. Na suíte geral do Brain executada em 22/12/2026, 262 testes passaram. O Brain Lab continua separado do painel Windows e sem integração de produção; detalhes e limites em [docs/research/e32-browser-tools.md](docs/research/e32-browser-tools.md).
+E32 acrescentou navegação experimental por plano semântico e ferramentas observadas no Chrome isolado. Operações incertas levam a reinspeção; login, campos secretos, CAPTCHA e ações que exigem confirmação pausam para a pessoa. A evidência cobriu páginas públicas e fixtures, mas não jogos, login automatizado nem canvas/arraste. Na suíte geral do Brain executada em 22/12/2026, 310 testes passaram. O Brain Lab continua separado do painel Windows e sem integração de produção; detalhes e limites em [docs/research/e32-browser-tools.md](docs/research/e32-browser-tools.md).
 
 Os pacotes de skill `maintainer` e `codigo-limpo` foram instalados sob
 `brain/skills/` e são carregados apenas em tarefas de engenharia de software.

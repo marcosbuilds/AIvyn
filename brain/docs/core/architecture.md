@@ -22,6 +22,10 @@ Solicitação -> atenção -> agenda de lacunas -> memória/index/grafo
 
 Quatro planos independentes: memória (fatos, origem e relações), execução (agenda, operações, limites), regulação (autorização, orçamento, consistência), projeção (Brain View). Nenhum cliente escreve políticas. Nenhum agente recebe credenciais de outros serviços. O armazenamento é canônico, índices são reconstruíveis, visualização é derivada.
 
+## Protótipo Rust separado
+
+brain/runtime/ contém um protótipo de pesquisa independente em Rust. Ele não define a arquitetura ativa, não é consumido pelo terminal experimental e não está conectado ao backend. A implementação Python de referência permanece em brain/vynbrain/.
+
 ## Caminhos
 
 **Leitura**: autenticar no gateway futuro, determinar proprietário e finalidade, delimitar escopos, construir agenda, recuperar pistas, expandir somente relações autorizadas e úteis, materializar evidências, avaliar lacunas, verificar novamente versões/política, compor. Se não houver evidência, responder sem memória ou reconhecer ausência.

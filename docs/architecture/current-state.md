@@ -9,7 +9,7 @@
 - `frontend/`: aplicação web estática/PWA; destino Netlify conforme `agents.md`.
 - `backend/`: FastAPI e gateway com WebSocket, estado SQLite e integrações de IA/memória.
 - `app/`: clientes Windows/Android/iOS, agente local e scripts de operação.
-- brain/: runtime Python experimental de Vyn, laboratório, pesquisa e baseline preservado; sem integração com produção.
+- brain/: runtime Python experimental ativo em vynbrain/, laboratório e baseline preservado; runtime Rust separado continua inativo. Nenhum deles está integrado à produção.
 - `local/`: estado de máquina ignorado pelo Git, separado do código.
 - `shared/`: contratos compartilhados.
 - `docs/decisions/`: ADRs do estágio Orbit.
@@ -94,6 +94,10 @@ qual versão está publicada nos provedores.
 - `status`, `download`, `mail` e integrações de modelos externos continuam
   planejados, não implementados como serviços de produção.
 - O cliente Windows tem navegação manual em um perfil WebView2 separado. A automação do Brain opera só no laboratório isolado, não consome o contrato do Windows e não está integrada ao produto de produção.
+- O workspace de navegador Windows salva localmente histórico recente e abas
+  restauráveis em `%LOCALAPPDATA%\Aivyn\Browser\workspace-state.json`. A lista
+  recente pode ser limpa; até oito abas e dados de sites permanecem no perfil
+  local. Esse estado não é sincronizado com o backend.
 - Visualização remota completa, mouse e teclado pelo celular não estão comprovados pela superfície atual de ações.
 - Caixa postal `@itsaivyn.com`, sincronização multi-dispositivo de memória e controle completo de contas externas não estão implementados no snapshot analisado.
 - Os efeitos de movimento atuais são uma camada provisória de apresentação: a
@@ -106,7 +110,7 @@ O armazenamento usa SQLite, FTS5 quando disponível e vetores determinísticos c
 
 ## Nota sobre verificação
 
-Em 22/12/2026, passaram 49 testes do backend (com três avisos de depreciação de dependências/framework), 262 testes do Brain, a compilação Release do cliente Windows e as verificações de sintaxe JavaScript do frontend. Nenhuma versão foi publicada. Esta rodada não fez inspeção visual da aplicação; a prontidão de deploy, o isolamento negativo multiusuário e a persistência de produção continuam sem comprovação.
+Em 22/12/2026, passaram 49 testes do backend (com três avisos de depreciação de dependências/framework), 310 testes do Brain, a compilação Release do cliente Windows e as verificações de sintaxe JavaScript do frontend. Nenhuma versão foi publicada. Esta rodada não fez inspeção visual da aplicação; a prontidão de deploy, o isolamento negativo multiusuário e a persistência de produção continuam sem comprovação.
 
 ## Próximas ações técnicas recomendadas
 

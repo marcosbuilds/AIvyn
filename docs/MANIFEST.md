@@ -3,9 +3,9 @@
 Hashes SHA-256 calculados em 2026-12-22 para todos os documentos Markdown desta pasta, exceto este manifesto.
 
 - architecture/accounts.md — SHA-256 a72d9292ee0c0c7f9531aa92a8dab16211e3595e0f690b576649817047c1c3ae
-- architecture/brain-integration.md — SHA-256 5ac14210405872a19be207bb6613333da70c2642aa9d32aaf17dfcf83350a5fb
+- architecture/brain-integration.md — SHA-256 90deee844a2bf0f586b4f30554e411d8cee4a655afe88aeb4fc31a5cef49af4e
 - architecture/browser.md — SHA-256 bd2075de00e464183766921ccaa69bf57e4560ff880e467ef2bd49827e0970a9
-- architecture/current-state.md — SHA-256 1b3f285aea306d00e82252cfe4c8332c02aee6d2ca681db1eb505f6a87a15e82
+- architecture/current-state.md — SHA-256 37fd837e9482bfaa9fc83b27c436e5be43ae179568c123d09ee28cfefc8f7aca
 - architecture/devices.md — SHA-256 eb45ce0fd5c4c76e72cdd18d9493ccbce4188544bac55fa99504a923602eac5a
 - architecture/execution.md — SHA-256 ddc82f84b541f96788d1e52d4cd5f95d7cb1e891b2b9cc13b8b334f4334cb14e
 - architecture/frontend-surfaces.md — SHA-256 89fab79ce6425508c831c04abe10c03618573d81c1a766173e6b960ef442709c
@@ -16,7 +16,7 @@ Hashes SHA-256 calculados em 2026-12-22 para todos os documentos Markdown desta 
 - architecture/planning-alignment.md — SHA-256 0c6d10e642d61b312bef748ac23d8fa8f9f706f3f540e783602a92d38c8b8248
 - architecture/specialists.md — SHA-256 def5cb49874ad24100553028b2de3177c42e0c2e928adc24dd19a4a65773223c
 - architecture/windows-app.md — SHA-256 a3c0f2f6bb3ed40f29049827d03d6a19d49387ef72ab9d376e6e4ec0c3753071
-- architecture/windows-browser-workspace.md — SHA-256 cb6641c7bf56c85fd2918aafb87a1d7a5eeffd277f30b3d89702c1f950fe0aac
+- architecture/windows-browser-workspace.md — SHA-256 f347496d9a6075202b6b666b008839c0799cb6d47cfd249b238de7fb51d26d18
 - architecture/workspace-organization.md — SHA-256 3a29f8da4e31dd4bab61acdec27ed930d8a6da84e962f61a161f1fd4894f3083
 - brand/assets/README.md — SHA-256 12f76771426e3237319fc720834561ee9d9e7ea436db3b2cdbf834ca342a1281
 - brand/icons.md — SHA-256 ae734f66a11e38f94481935ddae554fdf97cbb066f85684a8ce5c79d0f20fca8
@@ -48,8 +48,8 @@ Hashes SHA-256 calculados em 2026-12-22 para todos os documentos Markdown desta 
 - experience/navigation.md — SHA-256 99f0c64ea02c48ca7985f30e17bacef6b305dbf35bda55d958b7926616126734
 - experience/onboarding.md — SHA-256 6b448f17ac8f242db1cabf70500e5ee3ba2dd811ef623d32602ddb4f549c4e4e
 - experience/page-flows.md — SHA-256 616550323a35ac4c7534e1b920238609d3b1b0b40f21e9020db150afa2957a50
-- legal/data.md — SHA-256 de3558c9c46994ebac4541d050280fee88b993de0b6aa56d8ad0c5e0b3f75079
-- legal/privacy.md — SHA-256 db73d81697911a8912d4e019eff9bac29dfd7a388a759ca03fade81d0d0677c3
+- legal/data.md — SHA-256 64102de5c5885aea733e92e73e9bc3b402a3e13747ceae5789d19c66fd05c0da
+- legal/privacy.md — SHA-256 c0c659dea493f9d97caf8eebeada9b98d80df3ae1e39c3591ac8aa5e3210bada
 - legal/README.md — SHA-256 af059f5d9f16a33df75591be9180c0bffd673c6c3329e749d73b70fdaa10b8f5
 - legal/terms.md — SHA-256 73291605e8e692defa79e21703b5fc8a53a28a52273edbf26f3ddef40b6d1f2e
 - operations/cloudflare-and-mail.md — SHA-256 9beee2bae0dabd56e9596654d035eb7841d7ca2c2af1cc5bc9ebbd1f61878755
@@ -72,4 +72,4 @@ Hashes SHA-256 calculados em 2026-12-22 para todos os documentos Markdown desta 
 - security/authentication.md — SHA-256 07833025d0088ea4ddea0a8a7b72671857bd98aea89032e92004b9b129b89cb6
 - security/model.md — SHA-256 3ec8b56a382ddddbbc9dac015bd222129ff232aa5a8a86712cade217945242bb
 - security/permissions.md — SHA-256 0f5c5d651cacac8370c1e614e04468f19966c40e11213eac4e8bb40b48a1ddc7
-- security/privacy.md — SHA-256 bafc9e21239a81c28f43d8b07758e822f64572643b8ab7889e68741249bff444
+- security/privacy.md — SHA-256 1b44f2f825aa004aa8c160bcae484b30ea66e3ae28612e9540e5151154458b98

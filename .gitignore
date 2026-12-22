@@ -6,6 +6,7 @@ __pycache__/
 .pytest_cache/
 .coverage
 htmlcov/
+brain/runtime/target/
 
 # Local secrets and environment overrides
 .env
@@ -32,4 +33,5 @@ tools/*.glb
 # Skill packages are available locally to Codex; their research copies are versioned under brain/skills/.
 .agents/skills/codigo-limpo/
 .agents/skills/maintainer/
+brain/runtime/target/
 

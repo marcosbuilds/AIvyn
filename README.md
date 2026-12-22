@@ -19,6 +19,7 @@ aivyn aproxima dispositivos e capacidades por uma conexão autorizada. O PC deci
   `brain/experiments/baselines/v04/`. Não é raiz de deploy nem está conectado
   ao fluxo de produção. A auditoria de conversão está em
   `brain/docs/architecture/v04-migration-audit.md`.
+  O diretório brain/runtime contém um protótipo Rust inativo; o runtime canônico continua em brain/vynbrain/.
 - `local/` — estado de máquina ignorado pelo Git: modelos, runtimes, caches,
   logs, bancos, prévias e arquivos preservados.
 - `shared/` — contratos mínimos realmente universais entre backend e app.
