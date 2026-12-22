@@ -6,4 +6,4 @@ A licença do código não cobre automaticamente documentação, nomes de produt
 
 Os termos de uso do produto são separados da licença do código e devem ser consultados na superfície oficial quando publicados. Identificadores e registros de licença locais não devem ser incluídos em commits, issues, Pull Requests ou pacotes distribuídos.
 
-O repositório [brain](https://github.com/marcosbuilds/brain) é um projeto separado e privado durante avaliação. Esta licença não concede direitos sobre o código, dados ou artefatos desse projeto.
+O repositório público [brain](https://github.com/marcosbuilds/brain) é mantido separadamente e tem sua própria licença Apache-2.0. Consulte o [LICENSE do Brain](https://github.com/marcosbuilds/brain/blob/main/LICENSE); esta licença do AIvyn não se estende a dados ou artefatos desse projeto.
