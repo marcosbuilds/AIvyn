@@ -143,7 +143,6 @@ public partial class BrowserWorkspace : UserControl, IBrowserWorkspaceController
 
         cancellationToken.ThrowIfCancellationRequested();
         await InitializeAsync(cancellationToken);
-        RevealRequested?.Invoke(this, EventArgs.Empty);
         var tab = _activeTab ?? throw new InvalidOperationException("The browser has no active tab.");
         var target = ResolveAddress(address);
         RevealRequested?.Invoke(this, EventArgs.Empty);
@@ -220,6 +219,7 @@ public partial class BrowserWorkspace : UserControl, IBrowserWorkspaceController
 
         cancellationToken.ThrowIfCancellationRequested();
         await InitializeAsync(cancellationToken);
+        RevealRequested?.Invoke(this, EventArgs.Empty);
         var tab = _activeTab ?? throw new InvalidOperationException("The browser has no active tab.");
         var core = tab.View.CoreWebView2 ?? throw new InvalidOperationException("The active browser tab is not ready.");
         var observationId = Guid.NewGuid().ToString("N");
