@@ -61,25 +61,49 @@ class NVIDIAClient:
             "served_models": served_models,
         }
 
-    def chat(self, messages: list[dict[str, str]], max_tokens: int) -> dict[str, Any]:
+    def chat(
+        self,
+        messages: list[dict[str, Any]],
+        max_tokens: int,
+        *,
+        enable_thinking: bool = True,
+        tools: list[dict[str, Any]] | None = None,
+        tool_choice: str | dict[str, Any] = "auto",
+    ) -> dict[str, Any]:
+        body: dict[str, Any] = {
+            "model": self.model,
+            "messages": messages,
+            "max_tokens": max_tokens,
+            "temperature": 0.2,
+            "top_p": 0.95,
+            "stream": False,
+            "chat_template_kwargs": {"enable_thinking": enable_thinking},
+        }
+        if tools:
+            body["tools"] = tools
+            body["tool_choice"] = tool_choice
         payload = self._request(
             "/chat/completions",
             method="POST",
-            body={
-                "model": self.model,
-                "messages": messages,
-                "max_tokens": max_tokens,
-                "temperature": 0.2,
-                "top_p": 0.95,
-                "stream": False,
-                "chat_template_kwargs": {"enable_thinking": True},
-            },
+            body=body,
         )
         choices = payload.get("choices")
         if not isinstance(choices, list) or not choices:
             raise NVIDIAUnavailable("NVIDIA model returned no choices")
         message = choices[0].get("message", {})
+        if not isinstance(message, dict):
+            raise NVIDIAUnavailable("NVIDIA model returned an invalid message")
         content = message.get("content")
+        tool_calls = message.get("tool_calls", [])
+        if not isinstance(tool_calls, list):
+            raise NVIDIAUnavailable("NVIDIA model returned invalid tool calls")
+        if content is None and tool_calls:
+            content = ""
         if not isinstance(content, str):
             raise NVIDIAUnavailable("NVIDIA model returned an invalid message")
-        return {"content": content, "model": payload.get("model", self.model)}
+        return {
+            "content": content,
+            "model": payload.get("model", self.model),
+            "tool_calls": tool_calls,
+            "finish_reason": choices[0].get("finish_reason"),
+        }

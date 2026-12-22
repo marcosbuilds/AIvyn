@@ -29,3 +29,7 @@ tools/__pycache__/
 tools/*.glb
 .wrangler/
 
+# Skill packages are available locally to Codex; their research copies are versioned under brain/skills/.
+.agents/skills/codigo-limpo/
+.agents/skills/maintainer/
+

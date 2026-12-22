@@ -1,0 +1,44 @@
+{
+  "experiment": "E25 final Brain preflight only; no reader model call",
+  "request_characters": 10585,
+  "runs": 5,
+  "latency_ms": [
+    1659.79,
+    1635.892,
+    1598.811,
+    1629.414,
+    1588.445
+  ],
+  "median_ms": 1629.414,
+  "mean_ms": 1622.471,
+  "min_ms": 1588.445,
+  "max_ms": 1659.79,
+  "task_areas": [
+    "concept.task_debug"
+  ],
+  "recall_gaps": [
+    "profile.stable",
+    "task.debug"
+  ],
+  "style_preferences": [],
+  "verified_roles": 7,
+  "team_verified": true,
+  "token_counts": null,
+  "historical_comparisons": {
+    "pre_batch_single_run_ms": 2378.515,
+    "pre_hardening_batch_runs_ms": [
+      1787.682,
+      1735.648,
+      1734.183,
+      1748.072,
+      1825.74
+    ],
+    "interpretation": "Sequential and not interleaved; exploratory only, not a causal speedup estimate."
+  },
+  "measurement_excludes": [
+    "encoder/model initialization",
+    "reader generation",
+    "network/tools",
+    "tokenization"
+  ]
+}

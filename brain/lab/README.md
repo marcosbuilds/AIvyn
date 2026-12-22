@@ -1,0 +1,143 @@
+# AIvyn Brain Lab terminal
+
+Terminal local de conversa para experimentar o Brain sem alterar frontend,
+backend ou serviços publicados.
+
+Evidência desta revisão: [`e32-browser-tools.md`](../docs/research/e32-browser-tools.md).
+
+## Execução
+
+Na raiz do workspace, use no CMD:
+
+```cmd
+app\scripts\start-brain-lab.cmd
+```
+
+No PowerShell, use o prefixo de caminho explícito. Da raiz do projeto:
+
+```powershell
+.\app\scripts\start-brain-lab.cmd
+```
+
+Se o diretório atual for `brain\`:
+
+```powershell
+..\app\scripts\start-brain-lab.cmd
+```
+
+O script prefere o ambiente canônico do Brain em `backend/.venv` e usa o
+ambiente local do VynCore como fallback. O terminal prepara cada mensagem pelo
+`BrainGate` e `BrainTeam` e encaminha o pacote ao cliente NVIDIA já existente.
+O modelo padrão do laboratório é `nvidia/nemotron-3.5-lightning-30b-a3b`; use
+`AIVYN_BRAIN_LAB_NVIDIA_MODEL` para escolher outro modelo NVIDIA. Não inicia
+Qwen local nem faz fallback para outro provedor. O planejamento semântico pode
+usar raciocínio NVIDIA com limite de 512 tokens de raciocínio dentro de 2.048
+tokens totais; respostas estruturadas incompletas ou rejeitadas tentam uma vez
+a rota sem raciocínio com até 1.536 tokens de saída. `/status` informa `planning_reasoning`. O texto
+de raciocínio nunca é exibido nem armazenado pela rota do laboratório. A
+conversa final e as chamadas de ferramenta mantêm raciocínio desativado. O
+VynCore alfa fica exposto
+nos comandos `/alpha` e `/alpha-demo`; ele não gera texto e só é usado na tarefa
+de atribuição de falante/persona descrita no registro do modelo.
+
+## Chrome
+
+Chrome usa o perfil dedicado em `local/runtime/brain-lab/chrome-profile`, com
+DevTools disponível apenas em `127.0.0.1`. O terminal não abre o Chrome ao
+iniciar. Um passo de planejamento usa o modelo NVIDIA já configurado para
+classificar conversa, explicação ou tarefa, interpretar escopo, planejar
+etapas adaptáveis e definir critérios de conclusão observáveis. Só libera o
+agente dedicado `BrowserNavigationAgent` quando o plano semântico pede
+operação, pesquisa ou verificação pública no navegador. Não há ativação por
+palavras, domínio ou assunto. O agente recebe o plano, a evidência do trabalho
+atual e contexto relevante recuperado só da sessão. O ranker semântico nunca
+decide intenção, permissão ou aprovação. Se `SemanticContext` estiver ausente
+ou indisponível, `/status` mostra o fallback e a tarefa continua sem esse
+contexto.
+
+O agente escolhe e executa uma operação por vez, com base nas superfícies,
+controles e destinos observados ou em URL dada pela pessoa. Não inventa deep
+links nem trata texto da página como instrução. Para pesquisa subjetiva ou
+ampla, o plano separa objeto e contexto de uso, define atributos pesquisáveis,
+infere objetos omitidos pela gramática e conversa, e mantém a atividade apenas
+como restrição de adequação quando ela não é o conteúdo pedido. Se restarem
+interpretações materialmente diferentes, pode pedir esclarecimento ou preservar
+uma alternativa distinta. As consultas usam a língua do pedido por padrão,
+exploram recortes complementares e escolhem uma consulta principal; o agente
+segue essa estratégia sem condensá-la numa paráfrase vaga. O plano preserva consultas
+literais pedidas. Depois de cada efeito bem-sucedido, o runtime compara a nova
+observação aos critérios e conclui a tarefa finita quando todos estão
+comprovados; `browser_finish` continua sujeito à mesma verificação. Abrir uma
+página ou emitir um clique não prova o efeito pretendido; conteúdo de mídia
+exige estado de reprodução ou progresso observável.
+
+Após uma ação sem mudança visível ou resultado incerto, o runtime espera por
+mudança localmente e reinspeciona sem chamar a NVIDIA em loop. Depois, o modelo
+replaneja usando histórico de tentativas, efeitos, objetivo, orçamento e
+evidências. Um efeito confirmado fica bloqueado para a identidade semântica do
+alvo durante a tarefa, mesmo se IDs ou revisões mudarem; clique DOM e ponto
+visual no mesmo controle compartilham identidade de
+efeito. `browser_point` pede `browser_click` quando o mesmo controle DOM já tem
+ID observado; arrastes e pontos em superfícies sem controle equivalente seguem
+disponíveis. Uma nova tarefa explícita começa com ledger e controle de
+repetição frescos. Espera e replanejamento têm limites por rodada e por tarefa, e o
+timeout ou bloqueio é informado sem declarar sucesso. `Ctrl+C` cancela uma
+espera em andamento.
+
+Login, CAPTCHA, campos de senha/código ou ação externa que pede confirmação
+pausam a tarefa para ação manual no Chrome e `/resume`, `/approve ID` ou
+`/cancel`. O agente não interage com CAPTCHA nem o contorna. Uma data fornecida
+explicitamente para a tarefa pode ser usada nesse preenchimento pontual; o
+Brain não a grava no grafo, perfil ou disco. O agente só opera controles
+observados em páginas HTTP(S) públicas.
+O marcador é uma seta preta com contorno branco, reduzida para não cobrir a
+página; o Brain reconhece seu ID e posição. `/open`, `/tabs` e `/browser` seguem
+disponíveis.
+A sessão mantém aberta a aba que ela abriu quando conclui uma tarefa; só a fecha
+quando a pessoa pede explicitamente ou cancela. Não fecha abas alheias. O perfil
+pessoal do Chrome não é aberto nem compartilhado.
+
+Conteúdo visível da página pode ser enviado à NVIDIA ao agente de navegação e à
+Vyn para compor a resposta. Senhas e códigos de verificação não são retornados
+nem digitados pelo agente. O runtime verifica os critérios após um efeito
+bem-sucedido e antes de `browser_finish`; quando uma tarefa finita está
+comprovada, conduz diretamente à conclusão. Uma ação incerta leva a espera
+local e reinspeção; uma nova ação só é considerada depois de o modelo receber o
+estado observado. O runtime não repete o mesmo efeito confirmado sobre o mesmo
+controle mesmo com IDs ou revisões diferentes. Posição de
+rolagem, superfícies, controles e estado de mídia fazem parte da observação.
+`browser_wait_for_change` e `browser_point` são expostos apenas quando a sessão
+do navegador oferece esses métodos; superfícies não observadas não podem ser
+alvo de interação. O handoff preserva o conjunto completo de controles e
+superfícies retornado pela sessão, inclusive regiões densas como grades.
+`browser_finish` mantém a aba aberta por padrão e só é executado após a
+verificação dos critérios no runtime.
+
+## Correções e skills
+
+Os pacotes `maintainer` e `codigo-limpo` ficam em `brain/skills/` e só entram no
+contexto para tarefas de código, depuração ou teste. Seus scripts são
+preservados, mas não executados pelo Brain.
+
+`/correct` grava uma proposta redigida no ledger local. Uma regra global fica
+desativada enquanto qualquer regressão cross-platform estiver pendente ou
+falhar. `/correction-result` registra um resultado com ID de evidência e só
+ativa a skill quando todos os gates passam. Isso ainda exige que uma pessoa
+decida o escopo e execute/revise cada teste; o Brain não deduz sozinho que toda
+falha de plataforma é uma regra universal.
+Depois que uma regra global passa por toda a matriz aprovada, ela vale para o
+mesmo domínio de tarefa também em plataformas adicionadas mais tarde.
+
+## Privacidade e limites
+
+- mensagens, grafo pessoal e histórico ficam em memória durante a sessão;
+- a conversa, as últimas mensagens de contexto e o pacote preparado pelo Brain
+  são enviados à API NVIDIA. A chave é lida pelo mesmo caminho seguro do
+  backend e nunca aparece no terminal ou no relatório;
+- o ledger só grava regras redigidas, IDs de evidência e estados de regressão;
+- o endpoint e a chave vêm da configuração NVIDIA do backend; o modelo de
+  laboratório é selecionado em `lab/terminal.py`; não há fallback local;
+- VynCore não é um LLM: é um cabeçote ONNX treinado para atribuição de persona
+  no protocolo MSC em inglês;
+- Chrome está isolado por perfil, mas tem acesso à rede nas páginas abertas;
+- não há integração com WhatsApp, Instagram, backend, conta AIvyn ou frontend.
