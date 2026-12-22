@@ -1,4 +1,4 @@
-const CACHE = "aivyn-shell-v51";
+const CACHE = "aivyn-shell-v52";
 const ASSETS = [
   "/",
   "/styles/site.css?v=20261214-3",
@@ -43,7 +43,6 @@ const ASSETS = [
   "/assets/watercolor/aivyn-desktop-paper.png",
   "/assets/watercolor/homepage-paper-reference.png",
   "/assets/watercolor/aivyn-mobile-paper.png",
-  "/assets/watercolor/continuity-atlas.png",
   "/assets/watercolor/continuity-atlas-warm.png",
   "/assets/watercolor/next-step-watercolor.png",
   "/assets/icons/ui/ai.svg",

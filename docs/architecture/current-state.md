@@ -1,6 +1,6 @@
 # Estado observado no projeto aivyn
 
-**Base:** workspace `D:\projetos\Its AIvyn`, código e documentação revisados em 2026-12-15.
+**Base:** checkout local, código e documentação revisados em 2026-12-22.
 **Propósito:** registrar a diferença entre o ponto de partida e a visão do produto.  
 **Não é:** auditoria de segurança independente, garantia de deploy ou certificação de prontidão.
 
@@ -9,6 +9,7 @@
 - `frontend/`: aplicação web estática/PWA; destino Netlify conforme `agents.md`.
 - `backend/`: FastAPI e gateway com WebSocket, estado SQLite e integrações de IA/memória.
 - `app/`: clientes Windows/Android/iOS, agente local e scripts de operação.
+- brain/: runtime Python experimental de Vyn, laboratório, pesquisa e baseline preservado; sem integração com produção.
 - `local/`: estado de máquina ignorado pelo Git, separado do código.
 - `shared/`: contratos compartilhados.
 - `docs/decisions/`: ADRs do estágio Orbit.
@@ -45,6 +46,8 @@ qual versão está publicada nos provedores.
   áreas de conversa, histórico, memória, dispositivos e configurações continuam
   sob autenticação de backend. Atividade e
   conexões externas aparecem como indisponíveis, pois não têm APIs de dados.
+  A sessão local do cliente Windows é protegida por DPAPI; preferências de
+  aparência/modelo ficam no perfil da aplicação e não são enviadas à API.
 - Mensagens anteriores vêm do backend, que deriva o owner da sessão. O browser
   envia somente a nova mensagem, um identificador idempotente e o identificador
   da conversa. O contexto local usa as últimas 20 mensagens; o histórico da UI
@@ -90,7 +93,7 @@ qual versão está publicada nos provedores.
   device selecionado; não é controle remoto visual completo.
 - `status`, `download`, `mail` e integrações de modelos externos continuam
   planejados, não implementados como serviços de produção.
-- O navegador dedicado, perfis isolados e automação verificável não estão implementados como produto de produção.
+- O cliente Windows tem navegação manual em um perfil WebView2 separado. A automação do Brain opera só no laboratório isolado, não consome o contrato do Windows e não está integrada ao produto de produção.
 - Visualização remota completa, mouse e teclado pelo celular não estão comprovados pela superfície atual de ações.
 - Caixa postal `@itsaivyn.com`, sincronização multi-dispositivo de memória e controle completo de contas externas não estão implementados no snapshot analisado.
 - Os efeitos de movimento atuais são uma camada provisória de apresentação: a
@@ -103,10 +106,7 @@ O armazenamento usa SQLite, FTS5 quando disponível e vetores determinísticos c
 
 ## Nota sobre verificação
 
-Nesta rodada, a suíte de backend e a prévia visual do frontend são verificadas
-separadamente; nenhuma versão é publicada por este documento. Deploy,
-isolamento negativo multiusuário e persistência de produção continuam sem
-comprovação nesta rodada.
+Em 22/12/2026, passaram 49 testes do backend (com três avisos de depreciação de dependências/framework), 262 testes do Brain, a compilação Release do cliente Windows e as verificações de sintaxe JavaScript do frontend. Nenhuma versão foi publicada. Esta rodada não fez inspeção visual da aplicação; a prontidão de deploy, o isolamento negativo multiusuário e a persistência de produção continuam sem comprovação.
 
 ## Próximas ações técnicas recomendadas
 

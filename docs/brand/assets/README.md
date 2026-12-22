@@ -1,11 +1,8 @@
 # Assets oficiais de marca
 
-Este diretório preserva os arquivos recebidos no kit de marca AIvyn v1. Os arquivos de origem são mantidos byte a byte; exports usados na web ficam em `frontend/assets/brand/`.
+Este diretório preserva os originais do kit AIvyn v1 em pastas por tipo. Estes são os arquivos-fonte canônicos; exports otimizados usados na web ficam em `frontend/assets/brand/`, e cópias usadas pelo Windows ficam em `app/windows/assets/brand/`. Ilustrações editoriais para documentação ficam separadas em `docs/brand/illustrations/`.
 
-Os arquivos de imagem na raiz com nomes anteriores foram mantidos como fonte
-histórica. A fonte canônica está somente nos diretórios organizados abaixo;
-arquivos antigos de trabalho foram retirados da árvore ativa e preservados em
-`local/archives/` quando necessário.
+Em 22 de dezembro de 2026, sete aliases históricos da raiz foram removidos após confirmar que eram cópias byte a byte dos originais organizados abaixo e que não tinham referências no código nem nos documentos. Use os caminhos canônicos deste catálogo. Arquivos 3D antigos do mascote permanecem fora da árvore ativa em `local/archives/`.
 
 ## Símbolo de rede neural
 
@@ -33,3 +30,9 @@ O mascote foi aprovado sem boca; preserve os dois olhos, a forma em V, a paleta,
 ## Uso
 
 Use SVGs originais da wordmark em interfaces. Use WebP transparente do mascote na web e PNG original em superfícies que não aceitam WebP. Preserve as proporções e os espaços negativos. O círculo de rede neural permanece separado do mascote e da wordmark.
+
+## Rotas ativas
+
+- Web: `/assets/brand/wordmark/`, `/assets/brand/symbol/` e `/assets/brand/mascot/` correspondem a `frontend/assets/brand/`.
+- Windows: recursos de marca ficam em `app/windows/assets/brand/`; a URI WPF usa `/Aivyn.Windows;component/assets/brand/`.
+- Originais: este diretório é a referência para identificar a variante oficial; não copie aliases antigos para a raiz.

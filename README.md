@@ -2,6 +2,8 @@
 
 AI that helps you Visualize Your Mind.
 
+![Ilustração em aquarela sobre continuidade entre computador, telefone e caderno](docs/brand/illustrations/aivyn-workspace-continuity.png)
+
 aivyn aproxima dispositivos e capacidades por uma conexão autorizada. O PC decide se aprova cada novo dispositivo. O backend tem raiz de deploy no ACLClouds; o frontend é estático e tem destino Netlify conforme `agents.md`.
 
 ## Estrutura
@@ -12,6 +14,11 @@ aivyn aproxima dispositivos e capacidades por uma conexão autorizada. O PC deci
   `index.html`, `account/`, `app/` e `help/`, além de assets, manifest e
   configuração da origem do backend.
 - `app/` — fontes dos clientes Windows, Android e iOS, agente local e scripts.
+- `brain/` — laboratório experimental do Brain para Vyn; o pacote Python ativo
+  fica em `brain/vynbrain/` e o legado textual foi separado em
+  `brain/experiments/baselines/v04/`. Não é raiz de deploy nem está conectado
+  ao fluxo de produção. A auditoria de conversão está em
+  `brain/docs/architecture/v04-migration-audit.md`.
 - `local/` — estado de máquina ignorado pelo Git: modelos, runtimes, caches,
   logs, bancos, prévias e arquivos preservados.
 - `shared/` — contratos mínimos realmente universais entre backend e app.
@@ -60,11 +67,28 @@ deploy.
 
 Para a IA local opcional, use `app\scripts\install-local-ai.ps1` e `app\scripts\start-local-ai.ps1`. Os arquivos baixados ficam em `local/` e não entram nos ZIPs de publicação.
 
+Para verificar o Brain, execute a suíte a partir de `brain/` usando
+`..\backend\.venv\Scripts\python.exe -m unittest discover -s tests -v`.
+O contrato de integração e os limites atuais ficam em
+`docs/architecture/brain-integration.md`; experimentos sintéticos e sua
+transcrição ficam em `brain/experiments/e25/`, `brain/experiments/e26/` e
+`brain/experiments/e27/`; a regressão do parser de estilo está em
+`brain/experiments/e28-style-paraphrase-regression.md`.
+
+O terminal local do Brain é iniciado por `app\scripts\start-brain-lab.ps1`.
+Ele envia o pacote preparado pelo Brain ao cliente NVIDIA configurado no
+backend e só abre o Chrome com perfil isolado quando uma tarefa pede navegação.
+VynCore alfa fica restrito à atribuição experimental de persona; não gera
+respostas de conversa. Os detalhes e limites estão em `brain/lab/README.md`.
+
 ## Verificação
 
 ```powershell
 Set-Location backend
 .\.venv\Scripts\python.exe -m pytest -q
 ```
+
+Para o Brain, execute a partir de `brain/` com `..\backend\.venv\Scripts\python.exe -m unittest discover -s tests -v`.
+Para compilar o cliente Windows, use `dotnet build app\windows\Aivyn.Windows.csproj`.
 
 

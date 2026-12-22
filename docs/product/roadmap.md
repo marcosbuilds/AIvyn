@@ -38,6 +38,8 @@ A sequência abaixo é uma proposta de dependências. Não representa cronograma
 - Automação via API oficial quando possível e navegador quando permitido.
 - Aprovação para operações sensíveis e trilha de auditoria.
 
+O cliente Windows já oferece navegação manual em perfil WebView2 separado. O agente de navegador do Brain permanece experimental e isolado; a integração automatizada prevista nesta etapa continua aberta.
+
 **Saída esperada:** Vyn executa fluxos web autorizados em perfil isolado sem acessar indiscriminadamente o navegador pessoal.
 
 ## Etapa 5 — Integrações e comunicação

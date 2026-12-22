@@ -1,9 +1,9 @@
 # aivyn — documentação do produto
 
 **Versão:** 0.2  
-**Data:** 2026-12-14
+**Data:** 2026-12-22
 
-**Status:** base alinhada ao workspace e ao planejamento anexado; textos legais ainda dependem de revisão jurídica e da validação dos serviços reais.
+**Status:** base alinhada ao workspace e à matriz de direção; textos legais ainda dependem de revisão jurídica e validação dos serviços reais.
 
 Esta pasta é a fonte de verdade do produto, da experiência, da arquitetura, da segurança, da operação e da marca. Ela separa o que o produto pretende fazer, o que já existe, o que está apenas proposto e o que ainda precisa de prova.
 
@@ -19,15 +19,15 @@ O computador, o navegador dedicado e os serviços externos ampliam capacidades; 
 
 | Diretório | Guarda |
 |---|---|
-| brand | Identidade, logos, paleta, mascote e motion |
-| design | Prompts de assets e contrato visual das superfícies |
-| product | Intenção, princípios, capacidades, experiência e roadmap |
-| architecture | Contas, memória, dispositivos, execução e componentes |
-| security | Modelo de ameaça, permissões e controles técnicos de privacidade |
-| legal | Rascunhos públicos de termos, privacidade e inventário de dados |
-| experience | Navegação e onboarding |
-| operations | Domínios, deploy, persistência e confiabilidade |
-| decisions | Decisões vigentes e questões que ainda precisam de resposta |
+| [brand](brand/identity.md) | Identidade, logos, paleta, mascote, motion e ilustrações editoriais |
+| [design](design/contract.md) | Prompts de assets e contrato visual das superfícies |
+| [product](product/vision.md) | Intenção, princípios, capacidades, experiência e roadmap |
+| [architecture](architecture/overview.md) | Contas, memória, dispositivos, execução e componentes |
+| [security](security/model.md) | Modelo de ameaça, permissões e controles técnicos de privacidade |
+| [legal](legal/README.md) | Rascunhos públicos de termos, privacidade e inventário de dados |
+| [experience](experience/navigation.md) | Navegação e onboarding |
+| [operations](operations/deployment.md) | Domínios, deploy, persistência e confiabilidade |
+| [decisions](decisions/README.md) | Decisões vigentes e questões que ainda precisam de resposta |
 
 Todos os diretórios usam uma única palavra em inglês. Decisões substituídas podem permanecer neste registro para explicar a evolução do produto, mas devem estar marcadas como históricas e vinculadas à decisão vigente. Elas não são instruções atuais.
 
@@ -41,7 +41,7 @@ Todos os diretórios usam uma única palavra em inglês. Decisões substituídas
 
 Uma capacidade descrita como objetivo não é prova de que ela já está disponível. O estado observado fica em architecture/current-state.md e as alterações de direção ficam em decisions/.
 
-O planejamento anexado (`planejamento.zip`) classifica conteúdo como confirmado,
+A matriz de planejamento classifica conteúdo como confirmado,
 proposta ou hipótese. Propostas e hipóteses não viram tarefas de implementação
 sem confirmação explícita. O resumo de fronteiras está em
 `architecture/planning-alignment.md`.
@@ -62,6 +62,8 @@ sem confirmação explícita. O resumo de fronteiras está em
 ## Estado atual resumido
 
 O workspace contém frontend estático, backend FastAPI/gateway, agente Windows e contratos compartilhados. A entrada AIvyn usa localmente o serviço independente itsaivyn via OIDC Authorization Code + PKCE; o provedor escolhe contas, mantém sessões lembradas e é dono do cadastro e recuperação. A publicação e a prontidão para produção ainda dependem de domínios/client, e-mail verificado, SMTP, migrações e revisão de segurança. O login nativo AIvyn permanece separado e disponível no preview; o login publicado usa Turnstile validado no backend. O histórico é gerido no backend, a memória pessoal pede confirmação e há pareamento de dispositivos com aprovação no PC. A marca v1 mantém o símbolo circular PNG e separa wordmark AIvyn e mascote Vyn sem boca. A persistência local em SQLite ainda não comprova prontidão para produção. Caixa postal, notificações persistentes e conectores de e-mail não estão implementados.
+
+O cliente Windows também oferece navegação manual em um perfil WebView2 separado. O agente de navegação do Brain roda apenas no laboratório isolado e ainda não consome esse contrato nem integra o produto de produção.
 
 Antes de um lançamento público, atualizar o estado observado, repetir os testes, revisar o modelo de ameaça, confirmar os contratos de hospedagem e transformar os rascunhos legais em textos aprovados.
 

@@ -6,6 +6,7 @@
 backend/    servidor e raiz de deploy ACLClouds
 frontend/   site estático e raiz de deploy Netlify
 app/        clientes Windows/Android/iOS, agente local e scripts
+brain/      runtime de pesquisa e laboratório do Brain; sem deploy ou import em produção
 shared/     contratos pequenos compartilhados
 docs/       arquitetura, decisões, marca, operação e segurança
 tools/      ferramentas de manutenção agrupadas por responsabilidade

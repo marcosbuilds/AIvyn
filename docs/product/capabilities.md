@@ -9,6 +9,8 @@
 | Serviços conectados | Operações por APIs oficiais e escopos concedidos | OAuth/credenciais protegidas, escopos, quotas e termos de cada fornecedor |
 | Mail | Receber, enviar, pesquisar e relacionar mensagens ao contexto | Provedor de caixa postal, entrega, antispam, reputação e conformidade |
 
+No checkout atual, navegação manual existe no app Windows. Automação pelo Brain segue no laboratório e não satisfaz ainda a capacidade de produção.
+
 ## Capacidades não equivalem a permissões universais
 
 Uma conta conectada pode permitir leitura sem permitir envio, publicação, exclusão ou alteração. As permissões precisam ser granulares e visíveis.
