@@ -1,11 +1,11 @@
 # Dispositivos
 
-Conta e dispositivo são identidades distintas. A interface só deve mostrar um dispositivo como conectado quando o estado vier de uma fonte autorizada.
+O frontend e o backend mantêm conta e dispositivo como registros distintos. O estado de conexão exibido pelo app vem do backend e do agente local.
 
 ## Aprovação
 
-O PC decide se aprova uma conexão nova. A interface informa estados diferentes para procura, espera de aprovação, conexão, indisponibilidade e tentativa de reconexão.
+Os pedidos de pareamento chegam ao agente do PC, que apresenta a decisão local. Após aprovação, o backend autoriza o dispositivo. O app apresenta estados de procura, espera de aprovação, conexão, indisponibilidade e tentativa de reconexão.
 
 ## Controle
 
-Conectar um PC não concede acesso ilimitado ao computador. Cada operação local precisa respeitar as permissões do produto e a decisão da pessoa. O estado da conexão não é prova de que uma tarefa foi executada.
+O estado de conexão exibido pelo app não representa o resultado de uma operação local.

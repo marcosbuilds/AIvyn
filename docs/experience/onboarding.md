@@ -1,13 +1,13 @@
 # Primeiro acesso
 
-O primeiro acesso deve permitir conhecer o AIvyn antes de conectar um PC ou conceder acesso a um dispositivo.
+O primeiro acesso começa na página inicial e segue para o fluxo de conta.
 
 ## Fluxo
 
-1. A pessoa conhece o produto na página inicial.
-2. Abre a experiência AIvyn.
-3. Conclui o fluxo de conta apresentado.
-4. Entra no app autenticado.
-5. Se quiser conectar um PC, acompanha o estado e aguarda a decisão final no próprio PC.
+1. A página inicial apresenta o AIvyn.
+2. A superfície de conta conduz ao fluxo de entrada.
+3. Após autenticar, a pessoa abre o app.
+4. O app exibe o estado de conexão com o PC.
+5. O agente do PC mostra novos pedidos de pareamento para decisão local.
 
-Sem um PC conectado, a conta continua acessível e o estado de conexão aparece como indisponível. A página de memória mostra a contagem retornada pela API; histórico e lista de memórias não fazem parte desta interface.
+O estado de Memória exibe a contagem retornada pela API. Esta interface não contém histórico de conversas nem lista de memórias.

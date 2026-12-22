@@ -2,24 +2,20 @@
 
 Hashes SHA-256 dos documentos Markdown desta pasta, exceto este manifesto.
 
-- architecture\accounts.md — SHA-256 9a4844358ebf794f4fd27f2457f40576f6c85f7e4848f963a7e16b09546ef905
-- architecture\browser.md — SHA-256 5890cb49f920cf33adb8376970da0a12103a45a84abcac0ddf115e4cbaa7c5ec
+- architecture\accounts.md — SHA-256 8e7538b37e12ce49176184e7fed732b3af29da076b1b303049f013792d96a011
+- architecture\browser.md — SHA-256 085e391c74fe8252894391ff48f17966b020f0f06f7ff23d67cee903487eecea
+- architecture\components.md — SHA-256 04a10bb91f3c4c921b463759a816d2535d8e388c5ec1e5bb1503d8545fbbda85
 - architecture\current-state.md — SHA-256 8b17445c8d96a2bb4ea205a94dd34d38e9b8f26db0a05e7216e07b1561db73b1
-- architecture\devices.md — SHA-256 1c920a73b9d11de4ef6556b40430b7b8ac5d8cd850b436a81e75ab41bb40854c
-- architecture\frontend-surfaces.md — SHA-256 4dfaad054349f3374219c096d893acb64eb54cf5dd7b0176a5cad74e14544c3f
-- architecture\memory.md — SHA-256 f6f06bcdbca2b7f9605638a78e3d06523e91eaf353d666597fd1c2bfb4c5b409
-- architecture\overview.md — SHA-256 74620615af31cc8e658fd7abb16819da8450a6a910870f7dec255f76c75f48fe
-- architecture\windows-app.md — SHA-256 16fe9bbadc9e8f62e255aa90e1b193ba0b1b0fd68b42b9810c60ee75f79e5b22
+- architecture\devices.md — SHA-256 72800e59381f1652166635ab938931530f78b3895f2f0f8aec9c7e8ecdeda211
+- architecture\frontend-surfaces.md — SHA-256 fbc5bdf56f856d40419f6c6ab8bb527697ba54a26187e0b93d0ea1522704a958
+- architecture\memory.md — SHA-256 37d6695042229fae342fca540c0f1f8ffae6421446c61659f841b34b09833dbf
+- architecture\overview.md — SHA-256 34f2ac9c3bcc10e550465c5dffdee29d34136fc02dd7d0a84815357a14f7d365
+- architecture\windows-app.md — SHA-256 85ffe5a3978e2e2c0c924c4ef81aa13a319b7b6bb6ba046a0521fa616997adbb
 - architecture\workspace-organization.md — SHA-256 37eda3c150ffac563cf570435aff4c5e11481f0c6b0e5b7a148cc15327875499
-- brand\assets\README.md — SHA-256 aa88377ec2011efe54ad3c276e4640b808fa4296fe01380e643fd20ddd438944
-- brand\identity.md — SHA-256 914d3b920bcea0c28ebdc62bb8bb081e0cbaa660aff9b516ed058d04d7ce585c
-- brand\illustrations\README.md — SHA-256 2a0bb6784fe1a2cfdd3e5466dfd9c054c419dbd21834e763c03c4f4e1df9b9fb
-- experience\navigation.md — SHA-256 c236a3e9078b5e7f5452d01c2342d5e40ed109672e279ed9e63f2dc47c56e1e5
-- experience\onboarding.md — SHA-256 a4ed48f9765a2baed6ccebc9a4762ae9c4864320c3c874b76ed76b996c55bdb5
+- brand\assets\README.md — SHA-256 615a5e1b4d9dbf1795d49c11594261bc919657c6b4f3e8efcfa24d5a26a41e59
+- brand\identity.md — SHA-256 fe5db7b9700ec156c98703c46e36f886a6b7906cb9fefb264bf85a3efd7a9399
+- brand\illustrations\README.md — SHA-256 34615707fae6068b0febd6055d4b74b44e21c853b68f21a1d3e55961494e797c
+- experience\navigation.md — SHA-256 bcb26d6d5522620950a0e36073bb88c6aca520aee4d3dac6d4a0c8bd4696341e
+- experience\onboarding.md — SHA-256 02509fbc994018f8a123b030ed054264594a253dc5d7f09e66b17eaaf253a02f
 - operations\deployment.md — SHA-256 3797fa70c50203f8fd1c1bfba8bfe3ceacdbffe19b24c8d626dd693f05c75038
-- product\capabilities.md — SHA-256 bb6b607f8598b70375f4fdf21a0829585edb443ca51be89f31c6ba62b61bb6e9
-- product\principles.md — SHA-256 712b743e7beb1e8d6fcc8b57cedb094b40895742c04ebecfcc8330a1eca15ec1
-- README.md — SHA-256 334cc62cd3078f94a3801baada692958a7f14f40d2e182fbc247a6633572137c
-- security\model.md — SHA-256 ff868d8d9c08dac7734a909b5d1d61419da7a4e866c92d5aaaed174e17a82e1a
-- security\permissions.md — SHA-256 b4c41d1b501a405c2e71853d7ee3afc648729d74e543e776853339e999f6bcf4
-- security\privacy.md — SHA-256 671032b70535f056a81615f5626e020849f2ef475290f1cb520c8b10b3b66c52
+- README.md — SHA-256 f8833571f9bdc20d4a8affb1532027f254122e54f41c76eb4fda75920835e532

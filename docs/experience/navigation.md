@@ -1,5 +1,5 @@
 # Navegação
 
-A experiência web contém início, entrada de conta, app autenticado, ajuda, privacidade e termos. Dentro do app, a navegação mostra somente áreas presentes no código e estados que a API consegue sustentar.
+As superfícies web desta branch incluem início, conta, app autenticado e ajuda. A navegação do app contém Início, Memória, Dispositivos e Configurações.
 
-Os controles de conexão ficam visíveis sem indicar que um dispositivo está conectado antes da aprovação do PC. A interface principal não expõe nomes de provedores, URLs internas ou detalhes de implementação.
+No app, o chat envia mensagens pelo fluxo disponível no backend; a tela de Memória mostra a contagem recebida da API. A navegação não contém telas de Atividade, Contas externas ou histórico de conversas.
