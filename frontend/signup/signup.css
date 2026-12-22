@@ -1,0 +1,22 @@
+.signup-screen{min-height:100svh;display:flex;flex-direction:column}.signup-header{display:flex;align-items:center;justify-content:space-between;padding-block:18px}.signup-brand img{display:block;width:140px;height:auto}.signup-back,.signup-switch a{color:var(--oxide);text-underline-offset:4px}.signup-back{font-size:.78rem;text-decoration:none}.signup-layout{width:min(100% - 32px,560px);flex:1;display:grid;align-items:center;padding-block:24px}.signup-card{padding:clamp(24px,6vw,42px);border:1px solid rgb(230 226 217 / 18%);border-radius:28px 4px 28px 4px;background:linear-gradient(145deg,rgb(230 226 217 / 9%),rgb(230 226 217 / 4%));box-shadow:0 24px 70px rgb(0 0 0 / 25%)}.signup-eyebrow{color:var(--oxide);font-size:.68rem;font-weight:700;letter-spacing:.16em}.signup-card h1{margin:12px 0;font-size:clamp(2.2rem,6vw,3.2rem);letter-spacing:-.075em;line-height:1.02}.signup-lead{max-width:440px;margin:0 0 20px;color:var(--muted);font-size:.86rem;line-height:1.55}.signup-status{margin:0 0 16px;padding:12px 14px;border:1px solid rgb(185 107 78 / 48%);border-radius:14px 3px 14px 3px;background:rgb(185 107 78 / 10%);color:var(--bone);font-size:.8rem;line-height:1.5}.signup-card label:not(.signup-check){display:block;margin:16px 0 7px;color:var(--muted);font-size:.76rem}.signup-card input:not([type=checkbox]){width:100%;min-height:48px;padding:0 13px;border:1px solid var(--line);border-radius:14px 4px 14px 4px;background:rgb(5 5 5 / 46%);color:var(--bone);font:inherit}.signup-card input:focus-visible{outline:3px solid rgb(201 111 73 / 55%);outline-offset:2px}.signup-help{margin:6px 0 0;color:var(--quiet);font-size:.68rem;line-height:1.5}.signup-check{display:flex;align-items:flex-start;gap:9px;margin:17px 0;color:var(--muted);font-size:.72rem;line-height:1.5}.signup-check input{flex:0 0 auto;width:16px;height:16px;margin:2px 0 0;accent-color:var(--oxide)}.signup-check a{color:var(--bone);text-underline-offset:3px}.signup-turnstile:not([hidden]){min-height:66px;margin-top:14px}.signup-submit{width:100%;min-height:50px;margin-top:15px;padding:0 18px;border:0;border-radius:16px 4px 16px 4px;background:var(--oxide);color:var(--black);font-family:inherit;font-size:.82rem;font-weight:700;cursor:pointer;transition:background .18s ease,transform .18s ease}.signup-submit:hover:not(:disabled){background:#cc8f68;transform:translateY(-1px)}.signup-submit:disabled{cursor:not-allowed;opacity:.55}.signup-switch{margin:20px 0 0;color:var(--muted);font-size:.74rem}.signup-footer{display:flex;justify-content:space-between;gap:12px;padding-block:16px 22px;color:var(--muted);font-size:.66rem}@media(max-width:520px){.signup-header{padding-block:12px}.signup-brand img{width:120px}.signup-layout{width:min(100% - 24px,560px);padding-block:16px}.signup-card{padding:24px 20px}.signup-footer{padding-inline:8px}}@media(prefers-reduced-motion:reduce){.signup-submit{transition:none}}
+
+/* Match the shared watercolor login surface while keeping field contrast high. */
+.watercolor-login.signup-page .signup-card {
+  border-color: rgb(241 233 220 / 40%);
+  background: rgb(28 25 21 / 88%);
+  box-shadow: 0 18px 58px rgb(37 25 14 / 22%);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+@supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+  .watercolor-login.signup-page .signup-card {
+    background: rgb(28 25 21 / 72%);
+    -webkit-backdrop-filter: blur(18px);
+    backdrop-filter: blur(18px);
+  }
+}
+.watercolor-login.signup-page .signup-eyebrow { color: var(--wc-rust-light); }
+.watercolor-login.signup-page .signup-back,
+.watercolor-login.signup-page .signup-switch a { color: var(--wc-rust-light); }
+.watercolor-login.signup-page .signup-help { color: var(--wc-muted); }
+.watercolor-login.signup-page .signup-footer { color: var(--wc-muted); }

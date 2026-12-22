@@ -3,21 +3,36 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#050505" />
-    <meta name="description" content="Recuperação da conta @itsaivyn.com." />
-    <link rel="icon" type="image/webp" href="/assets/aivyn-ai-icon-256.webp" />
-    <link rel="stylesheet" href="/account/recovery/recovery.css?v=20261211-1" />
-    <link rel="stylesheet" href="/mascot.css" />
-    <title>Recuperar acesso · AIvyn</title>
+    <meta name="theme-color" content="#11100f" />
+    <meta name="description" content="Gerencie o acesso da sua identidade itsaivyn no serviço de identidade." />
+    <link rel="icon" type="image/png" href="/assets/brand/symbol/network-icon.png" />
+    <link rel="stylesheet" href="/account/account.css?v=20261214-1" />
+    <link rel="stylesheet" href="/styles/focus.css?v=20261214-1" />
+    <link rel="stylesheet" href="/styles/transitions.css?v=20261214-2" />
+    <script src="/scripts/focus.js?v=20261214-1" defer></script>
+    <title>Gerenciar acesso · AIvyn</title>
   </head>
-  <body>
-    <a class="skip-link" href="#recovery-main">Pular para o conteúdo</a>
-    <div class="recovery-top wrap"><a class="recovery-back" href="/app/"><img class="back-icon" src="/assets/icons/ui/arrow-left.svg" alt="" width="16" height="16" />Voltar ao login</a></div>
-    <main class="recovery-layout wrap" id="recovery-main">
-      <section class="recovery-copy"><p class="eyebrow">CONTA AIvyn</p><h1>Recupere seu acesso.</h1><p>A recuperação por e-mail será ativada quando a caixa postal AIvyn estiver disponível.</p><div class="recovery-art" aria-hidden="true"><span class="mascot-shell mascot-art" data-load="desktop"><img class="mascot-image" data-mascot-image src="/assets/aivyn-mascot.png" alt="" width="520" height="520" draggable="false" /></span></div></section>
-      <section class="recovery-panel" aria-labelledby="recovery-title"><span class="eyebrow">RECUPERAÇÃO</span><h2 id="recovery-title">Ainda não está ativa.</h2><p>Seu endereço continua sendo usado apenas para entrar na AIvyn. Nenhuma mensagem será enviada por esta tela.</p><a class="button button-primary" data-surface="app" href="/app/">Voltar ao login</a></section>
+  <body class="identity-handoff-page">
+    <main class="handoff-layout wrap" id="recovery-main" aria-labelledby="recovery-title">
+      <header class="handoff-brand">
+        <img src="/assets/brand/symbol/network-icon.png" alt="" width="42" height="42" />
+        <span>AIvyn</span>
+      </header>
+      <section class="handoff-card">
+        <p class="eyebrow">ACESSO À CONTA</p>
+        <h1 id="recovery-title">Gerencie seu acesso no itsaivyn.</h1>
+        <p class="handoff-copy">A conta e os métodos de recuperação pertencem ao serviço de identidade itsaivyn.</p>
+        <a class="handoff-primary" data-surface="account" href="/">
+          Continuar para itsaivyn
+          <span aria-hidden="true">↗</span>
+        </a>
+      </section>
+      <footer class="handoff-footer">
+        <a data-surface="app" href="/app/">Voltar ao AIvyn</a>
+        <span>AI that helps you Visualize Your Mind.</span>
+      </footer>
     </main>
-    <footer class="recovery-footer wrap"><span>itsaivyn.com</span><a data-surface="help" href="/help/">Ajuda</a></footer>
-    <script src="/config.js"></script><script src="/mascot.js" defer></script><script src="/site.js" defer></script>
+    <script src="/config.js?v=20261214-2"></script>
+    <script src="/scripts/site.js?v=20261215-1" defer></script>
   </body>
 </html>

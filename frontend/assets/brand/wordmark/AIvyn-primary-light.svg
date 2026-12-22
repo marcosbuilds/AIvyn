@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="5590" height="2130" viewBox="0 0 5590 2130" role="img" aria-labelledby="title desc">
+  <title id="title">AIvyn wordmark for light backgrounds</title>
+  <desc id="desc">The name AIvyn only, with a custom rounded lowercase v.</desc>
+  <g aria-label="AIvyn"><path d="M40 0 494 1440H847L1301 0H1053L641 1292H695L288 0ZM293 312V537H1049V312Z" fill="#252421" transform="translate(130,1550) scale(1,-1)"/>
+  <path d="M160 0V1440H401V0Z" fill="#252421" transform="translate(1459,1550) scale(1,-1)"/>
+  <path d="M 150 1000 C 330 650 420 125 553 110 C 686 95 776 650 956 1000" fill="none" stroke="#B96B4E" stroke-width="180" stroke-linecap="round" stroke-linejoin="round" transform="translate(2008,1550) scale(1,-1)"/>
+  <path d="M282 -480 490 91 494 -77 23 1080H274L608 224H544L869 1080H1110L508 -480Z" fill="#252421" transform="translate(3102,1550) scale(1,-1)"/>
+  <path d="M887 0V520Q887 571 880.0 633.0Q873 695 847.5 752.5Q822 810 771.5 847.0Q721 884 635 884Q589 884 544.0 869.0Q499 854 462.5 817.5Q426 781 404.0 717.5Q382 654 382 555L239 616Q239 754 292.5 866.0Q346 978 450.0 1044.5Q554 1111 706 1111Q826 1111 904.0 1071.0Q982 1031 1028.0 969.0Q1074 907 1096.0 837.0Q1118 767 1124.5 704.5Q1131 642 1131 603V0ZM138 0V1080H353V745H382V0Z" fill="#252421" transform="translate(4209,1550) scale(1,-1)"/></g>
+</svg>

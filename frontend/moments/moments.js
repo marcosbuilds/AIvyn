@@ -3,8 +3,8 @@
 
     <section data-moment="pinned-chapters" data-moment-opts='{"hold": 2.4}'>…</section>
 
-    in system.js:   const m = await import(new URL('moments/moments.js', HERE).href); await m.ready;
-    on its own:     <script type="module" src="assets/moments/moments.js"></script>
+    in site.js:     const m = await import(new URL('/moments/moments.js', location.origin)); await m.ready;
+    on its own:     <script type="module" src="/moments/moments.js"></script>
 
   It finds every [data-moment], links <id>/moment.css, imports <id>/moment.js and calls its default
   export mount(root, opts, lib) -> { destroy }. The page keeps scrolling natively; every moment shows
@@ -23,7 +23,7 @@
   element (its CSS shows the finished state at once). The 2.5 s timer and .mo-js can also be set
   earlier by one line in <head>, with modulepreload links for this file, lib.js and the dealt moment:
     <script>document.documentElement.classList.add('mo-js');setTimeout(()=>document.documentElement.classList.add('mo-safe'),2500)</script>
-    <link rel="modulepreload" href="assets/moments/moments.js"><link rel="modulepreload" href="assets/moments/lib.js">
+    <link rel="modulepreload" href="/moments/moments.js"><link rel="modulepreload" href="/moments/lib.js">
 */
 import * as lib from './lib.js';
 

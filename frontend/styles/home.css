@@ -1,0 +1,407 @@
+/* Public homepage: warm paper, ink, and one centered symbol. */
+:root:has(body.watercolor-home) {
+  color-scheme: light;
+  --wrap: min(1380px, calc(100% - clamp(48px, 9vw, 160px)));
+  --wc-wrap: var(--wrap);
+  --home-paper: #f4ebdd;
+  --home-paper-deep: #eee1cf;
+  --home-ink: #252421;
+  --home-copy: #423d36;
+  --home-line: rgb(37 36 33 / 22%);
+  --home-rust: #c16b48;
+}
+
+html:has(body.watercolor-home) {
+  background: var(--home-paper);
+  scrollbar-color: var(--home-rust) #e5d9c9;
+}
+
+html:has(body.watercolor-home)::-webkit-scrollbar-track { background: #e5d9c9; }
+html:has(body.watercolor-home)::-webkit-scrollbar-thumb { border-color: #e5d9c9; background: var(--home-rust); }
+
+body.watercolor-home {
+  position: relative;
+  isolation: isolate;
+  min-height: 100vh;
+  color: var(--home-ink);
+  background: var(--home-paper);
+}
+
+body.watercolor-home::before { display: none; }
+
+.watercolor-home .site-header {
+  top: 40px;
+  width: var(--wc-wrap);
+  min-height: 76px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.watercolor-home .brand { width: auto; }
+.watercolor-home .brand-logo {
+  display: block;
+  width: clamp(154px, 13vw, 198px);
+  height: auto;
+  object-fit: contain;
+  mix-blend-mode: normal;
+  filter: none;
+}
+@media (min-width: 761px) {
+  .watercolor-home .brand-logo { transform: translate(6px, 8px); }
+}
+@media (min-width: 1041px) {
+  .watercolor-home .hero-copy { padding-left: 7px; }
+  .watercolor-home .hero .primary-action { margin-left: -7px; }
+}
+
+.watercolor-home .site-nav { gap: clamp(12px, 2vw, 30px); color: var(--home-ink); font-size: 1rem; }
+.watercolor-home .site-nav a {
+  min-height: 52px;
+  gap: 9px;
+  padding-inline: 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--home-ink);
+  font-size: clamp(1.1rem, 1.6vw, 1.6rem);
+  text-decoration: none;
+}
+.watercolor-home .site-nav a:hover { color: #7f422d; box-shadow: none; }
+.watercolor-home .site-nav a:not(.nav-login):hover { padding-inline: 8px; border-radius: 0; background: transparent; text-decoration: underline; text-decoration-color: var(--home-rust); text-underline-offset: 5px; }
+.watercolor-home .site-nav img { width: 22px; height: 22px; opacity: 1; filter: brightness(0) saturate(100%) invert(42%) sepia(26%) saturate(1177%) hue-rotate(329deg) brightness(88%) contrast(90%); }
+.watercolor-home .nav-login {
+  min-width: 230px !important;
+  min-height: 60px !important;
+  padding-inline: 22px !important;
+  border-color: var(--home-rust) !important;
+  background: var(--home-rust) !important;
+  color: var(--home-paper) !important;
+  font-size: clamp(1.1rem, 1.5vw, 1.5rem) !important;
+  font-weight: 760;
+  transform: translate(20px, 3px);
+}
+.watercolor-home .nav-login:hover { border-color: #a9573c !important; background: #a9573c !important; color: var(--home-paper) !important; }
+.watercolor-home .nav-login img { filter: brightness(0) invert(1); }
+.watercolor-home .nav-login:hover img { filter: brightness(0) invert(1); }
+@media (max-width: 760px) {
+  .watercolor-home .nav-login { min-width: 0 !important; transform: none; }
+}
+
+.watercolor-home .hero {
+  position: relative;
+  min-height: 100svh;
+  padding-block: clamp(194px, 15vw, 230px) 56px;
+  background-color: var(--home-paper);
+  background-image: url("/assets/watercolor/homepage-paper-reference.png");
+  background-position: center top;
+  background-repeat: no-repeat;
+  background-size: cover;
+}
+.watercolor-home .hero-layout {
+  min-height: calc(100svh - clamp(246px, 18.9vw, 282px));
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, .92fr);
+  align-items: start;
+  gap: clamp(20px, 3vw, 48px);
+}
+.watercolor-home .hero-copy { max-width: 720px; }
+.watercolor-home .eyebrow {
+  color: var(--home-rust);
+  font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+  font-size: clamp(.9rem, 1.32vw, 1.15rem);
+  font-weight: 680;
+  letter-spacing: .2em;
+  text-transform: lowercase;
+}
+.watercolor-home .hero h1 {
+  max-width: 740px;
+  margin-block: 33px 57px;
+  color: var(--home-ink);
+  font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+  font-size: clamp(4.45rem, 8.1vw, 8rem);
+  font-weight: 680;
+  letter-spacing: -.09em;
+  line-height: .87;
+}
+.watercolor-home .hero-heading-main { letter-spacing: -.07em; }
+.watercolor-home .hero em,
+.watercolor-home .closing-copy h2 em { color: var(--home-rust); }
+.watercolor-home .hero-lead {
+  max-width: 640px;
+  color: var(--home-copy);
+  font-size: clamp(1.15rem, 1.95vw, 1.95rem);
+  line-height: 1.3;
+}
+.watercolor-home .primary-action {
+  width: min(100%, 475px);
+  min-height: 84px;
+  margin-top: 51px;
+  padding-inline: 42px;
+  border: 1px solid var(--home-rust);
+  background: var(--home-rust);
+  color: var(--home-paper);
+  font-size: clamp(1.1rem, 1.65vw, 1.65rem);
+  font-weight: 760;
+  transition: transform .18s ease, background-color .18s ease, border-color .18s ease, color .18s ease;
+}
+.watercolor-home .hero .primary-action { margin-left: -7px; }
+.watercolor-home .primary-action:hover { border-color: #a9573c; background: #a9573c; color: var(--home-paper); transform: translateY(-2px); }
+.watercolor-home .primary-action img { filter: brightness(0) invert(1); }
+.watercolor-home .primary-action:hover img { filter: brightness(0) invert(1); }
+.watercolor-home .action-arrow { width: 34px; height: 34px; background: transparent; }
+.watercolor-home .action-arrow img { width: 28px; height: 28px; }
+
+.watercolor-home .hero-visual {
+  position: relative;
+  inset: auto;
+  display: grid;
+  width: 100%;
+  min-height: 560px;
+  height: 560px;
+  align-self: start;
+  place-items: center;
+  transform: none;
+}
+.watercolor-home .visual-symbol {
+  position: absolute;
+  inset: 47.6% auto auto 38%;
+  z-index: 0;
+  width: min(82%, 500px);
+  height: auto;
+  aspect-ratio: 1;
+  opacity: .98;
+  transform: translate(-50%, -50%);
+  filter: drop-shadow(0 18px 28px rgb(63 45 30 / 12%));
+  animation: none;
+  isolation: isolate;
+}
+.watercolor-home .visual-symbol picture,
+.watercolor-home .visual-symbol img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.watercolor-home .visual-symbol img { filter: grayscale(1) brightness(.36) contrast(1.2); }
+.watercolor-home .visual-symbol::after {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background:
+    radial-gradient(ellipse 34% 32% at 58% 55%, rgb(193 107 72 / 96%) 0 30%, rgb(193 107 72 / 62%) 52%, transparent 100%),
+    radial-gradient(ellipse 21% 24% at 20% 32%, rgb(193 107 72 / 94%) 0 34%, transparent 100%);
+  content: "";
+  pointer-events: none;
+  -webkit-mask: url("/assets/brand/symbol/network-icon-720.webp") center / 100% 100% no-repeat;
+  mask: url("/assets/brand/symbol/network-icon-720.webp") center / 100% 100% no-repeat;
+}
+.watercolor-home .hero-connectors {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.watercolor-home .hero-connectors path { fill: none; stroke: rgb(90 71 54 / 70%); stroke-width: 1.6; vector-effect: non-scaling-stroke; }
+.watercolor-home .hero-connectors circle { fill: var(--home-rust); stroke: var(--home-paper); stroke-width: 2.3; vector-effect: non-scaling-stroke; }
+.watercolor-home .orbit-links { position: absolute; inset: 0; z-index: 2; }
+.watercolor-home .orbit-link {
+  position: absolute;
+  display: flex;
+  width: min(42%, 230px);
+  min-height: 54px;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--home-ink);
+  text-decoration: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.watercolor-home .orbit-link--context { top: 10px; right: auto; bottom: auto; left: -111px; gap: 15px; }
+.watercolor-home .orbit-link--control { top: 19px; right: -70px; bottom: auto; left: auto; gap: 20px; }
+.watercolor-home .orbit-link--evidence { top: auto; right: auto; bottom: -12.8%; left: 3%; width: min(42%, 240px); transform: none; gap: 24px; }
+.watercolor-home .orbit-link--evidence:hover { transform: none; }
+.watercolor-home .orbit-link:hover { border: 0; background: transparent; color: #7f422d; }
+.watercolor-home .orbit-link > img { width: 36px; height: 36px; flex: 0 0 36px; opacity: 1; filter: brightness(0) saturate(100%) invert(42%) sepia(26%) saturate(1177%) hue-rotate(329deg) brightness(88%) contrast(90%); }
+.watercolor-home .orbit-link span,
+.watercolor-home .orbit-link strong,
+.watercolor-home .orbit-link small { display: block; min-width: 0; }
+.watercolor-home .orbit-link strong { color: inherit; font-size: clamp(1.2rem, 1.75vw, 1.75rem); font-weight: 730; letter-spacing: -.035em; }
+.watercolor-home .orbit-link small { display: none; }
+
+.watercolor-home .flow-section {
+  min-height: auto;
+  border-block: 1px solid rgb(37 36 33 / 16%);
+  background: rgb(238 225 207 / 78%);
+  color: var(--home-ink);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.watercolor-home .flow-layout {
+  min-height: 0;
+  grid-template-columns: minmax(240px, .76fr) minmax(0, 1.3fr);
+  gap: clamp(44px, 7vw, 104px);
+  padding-block: clamp(72px, 9vw, 112px);
+}
+.watercolor-home .flow-section .eyebrow { color: var(--home-rust); }
+.watercolor-home .flow-heading { gap: 28px; }
+.watercolor-home .flow-heading h2 { max-width: 470px; color: var(--home-ink); font-size: clamp(2.8rem, 4.6vw, 4.6rem); }
+.watercolor-home .flow-right { grid-template-columns: minmax(220px, .82fr) minmax(0, 1.18fr); gap: clamp(24px, 4vw, 56px); }
+.watercolor-home .flow-item { min-height: 118px; border-color: var(--home-line); }
+.watercolor-home .flow-item h3 { color: var(--home-ink); font-size: 1.35rem; }
+.watercolor-home .flow-item p { max-width: 290px; color: var(--home-copy); font-size: .98rem; }
+.watercolor-home .flow-visual { width: 100%; min-height: 0; height: auto; overflow: visible; border: 0; border-radius: 0; background: transparent; }
+.watercolor-home .continuity-atlas { display: block; width: 100%; height: auto; max-height: 470px; object-fit: contain; }
+
+@media (min-width: 761px) {
+  .watercolor-home .flow-list { height: auto; align-content: start; }
+  .watercolor-home .flow-item {
+    display: grid;
+    min-height: 132px;
+    align-content: start;
+    align-items: start;
+    border-top: 1px solid var(--home-line);
+  }
+}
+
+.watercolor-home .closing-section {
+  min-height: auto;
+  border-top: 1px solid rgb(37 36 33 / 16%);
+  background: var(--home-paper);
+  color: var(--home-ink);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.watercolor-home .closing-stage { min-height: 0; }
+.watercolor-home .closing-layout {
+  min-height: 0;
+  grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr);
+  gap: clamp(42px, 7vw, 104px);
+  padding-block: clamp(72px, 9vw, 116px);
+}
+.watercolor-home .closing-copy { max-width: 620px; }
+.watercolor-home .closing-copy .eyebrow { color: var(--home-rust); }
+.watercolor-home .closing-copy h2 { max-width: 600px; color: var(--home-ink); font-size: clamp(3.4rem, 5.7vw, 5.7rem); }
+.watercolor-home .closing-copy p:not(.eyebrow) { max-width: 470px; color: var(--home-copy); font-size: 1.12rem; line-height: 1.5; }
+.watercolor-home .closing-visual { min-height: 0; overflow: visible; border: 0; border-radius: 0; background: transparent; }
+.watercolor-home .closing-visual img { width: min(100%, 700px); max-height: 430px; object-fit: contain; filter: drop-shadow(0 14px 22px rgb(75 53 33 / 11%)); }
+.watercolor-home .site-footer {
+  position: relative;
+  inset: auto;
+  z-index: 1;
+  margin: 0;
+  border-top: 1px solid rgb(37 36 33 / 18%);
+  color: #5f574e;
+  font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+  font-size: .78rem;
+  letter-spacing: 0;
+}
+.watercolor-home .footer-layout { min-height: 0; grid-template-columns: 1fr auto 1fr; padding-block: 24px; }
+.watercolor-home .footer-layout > span:nth-child(2) { justify-self: center; }
+.watercolor-home .footer-links { gap: 18px; }
+.watercolor-home .footer-links a { color: var(--home-ink); }
+.watercolor-home .footer-links a:hover { color: #7f422d; }
+.watercolor-home :is(a, button):focus-visible { outline-color: #7f422d !important; }
+
+@media (max-width: 1040px) {
+  :root:has(body.watercolor-home) { --wrap: min(1380px, calc(100% - 80px)); --wc-wrap: var(--wrap); }
+  .watercolor-home .site-nav a { font-size: 1rem; }
+  .watercolor-home .nav-login { min-width: 0 !important; min-height: 56px !important; transform: none; }
+  .watercolor-home .hero { padding-block: 164px 48px; }
+  .watercolor-home .hero-layout { min-height: 0; grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr); align-items: center; gap: 20px; }
+  .watercolor-home .hero h1 { margin-block: 38px 42px; font-size: clamp(4.1rem, 7.3vw, 5.8rem); line-height: .91; }
+  .watercolor-home .hero .primary-action { margin-left: 0; }
+  .watercolor-home .hero-lead { max-width: 550px; font-size: clamp(1.05rem, 1.9vw, 1.35rem); line-height: 1.43; }
+  .watercolor-home .hero-visual { min-height: 540px; height: 540px; align-self: center; }
+  .watercolor-home .visual-symbol { inset: 50% auto auto 50%; width: min(82%, 430px); }
+  .watercolor-home .orbit-link--context { top: 7%; left: 0; }
+  .watercolor-home .orbit-link--control { top: 9%; right: 0; }
+  .watercolor-home .orbit-link--evidence { bottom: -14%; left: 50%; width: min(48%, 240px); transform: translateX(-50%); gap: 12px; }
+  .watercolor-home .orbit-link--evidence:hover { transform: translateX(-50%); }
+  .watercolor-home .orbit-link > img { width: 28px; height: 28px; flex-basis: 28px; }
+  .watercolor-home .orbit-link strong { font-size: clamp(1.1rem, 1.65vw, 1.5rem); }
+  .watercolor-home .flow-layout { grid-template-columns: 1fr; gap: 34px; }
+  .watercolor-home .flow-right { grid-template-columns: minmax(0, .88fr) minmax(0, 1.12fr); }
+}
+
+@media (min-width: 1041px) and (max-width: 1500px) {
+  .watercolor-home .orbit-link--control { right: -65px; }
+}
+
+@media (max-width: 760px) {
+  :root:has(body.watercolor-home) { --wrap: min(100% - 40px, 640px); --wc-wrap: var(--wrap); }
+  .watercolor-home .site-header { top: 12px; min-height: 64px; }
+  .watercolor-home .brand-logo { width: clamp(132px, 24vw, 172px); }
+  .watercolor-home .site-nav { gap: 8px; }
+  .watercolor-home .site-nav a { min-height: 46px; gap: 6px; padding-inline: 8px; font-size: .86rem; }
+  .watercolor-home .site-nav img { width: 20px; height: 20px; }
+  .watercolor-home .nav-login { min-height: 46px !important; padding-inline: 13px !important; font-size: .84rem !important; }
+  .watercolor-home .hero { min-height: 0; padding-block: 132px 54px; background-position: center top; background-size: cover; }
+  .watercolor-home .hero-layout { grid-template-columns: 1fr; gap: 18px; }
+  .watercolor-home .hero h1 { max-width: 680px; margin-block: 22px 20px; font-size: clamp(3.8rem, 10.2vw, 5.3rem); }
+  .watercolor-home .hero-lead { max-width: 610px; font-size: clamp(1.05rem, 2.5vw, 1.3rem); }
+  .watercolor-home .primary-action { width: min(100%, 475px); min-height: 66px; margin-top: 26px; }
+  .watercolor-home .hero-visual { min-height: 490px; height: 490px; align-self: auto; }
+  .watercolor-home .visual-symbol { inset: 50% auto auto 50%; width: min(72%, 390px); }
+  .watercolor-home .orbit-link { width: min(40%, 205px); }
+  .watercolor-home .orbit-link--context { top: 6%; left: 2%; }
+  .watercolor-home .orbit-link--control { top: 7%; right: 2%; }
+  .watercolor-home .orbit-link--evidence { bottom: 1%; left: 50%; width: min(46%, 220px); }
+  .watercolor-home .hero-connectors path { stroke-width: 1.3; }
+  .watercolor-home .flow-layout { padding-block: 64px; }
+  .watercolor-home .flow-right { grid-template-columns: 1fr; gap: 20px; }
+  .watercolor-home .flow-list { grid-template-columns: 1fr; }
+  .watercolor-home .flow-item { min-height: 0; padding-block: 17px; }
+  .watercolor-home .flow-visual { justify-self: center; width: min(100%, 560px); margin-top: 4px; }
+  .watercolor-home .continuity-atlas { max-height: 300px; }
+  .watercolor-home .closing-layout { grid-template-columns: 1fr; gap: 20px; padding-block: 64px; }
+  .watercolor-home .closing-visual { order: -1; }
+  .watercolor-home .closing-visual img { max-height: 300px; }
+  .watercolor-home .footer-layout { grid-template-columns: 1fr; gap: 8px; }
+  .watercolor-home .footer-layout > span:nth-child(2) { grid-column: auto; grid-row: auto; justify-self: start; }
+  .watercolor-home .footer-links { grid-column: auto; grid-row: auto; flex-wrap: wrap; justify-content: flex-start; gap: 4px 16px; }
+}
+
+@media (max-width: 420px) {
+  :root:has(body.watercolor-home) { --wrap: min(100% - 32px, 380px); --wc-wrap: var(--wrap); }
+  .watercolor-home .site-header { top: 8px; min-height: 58px; }
+  .watercolor-home .brand-logo { width: 120px; }
+  .watercolor-home .site-nav { gap: 2px; }
+  .watercolor-home .site-nav a { gap: 4px; padding-inline: 6px; font-size: .76rem; }
+  .watercolor-home .site-nav img { width: 18px; height: 18px; }
+  .watercolor-home .nav-login { min-height: 42px !important; gap: 5px !important; padding-inline: 9px !important; font-size: .73rem !important; }
+  .watercolor-home .hero { padding-top: 118px; }
+  .watercolor-home .hero h1 { font-size: clamp(3.2rem, 12.8vw, 3.8rem); letter-spacing: -.085em; }
+  .watercolor-home .hero-lead { font-size: 1rem; }
+  .watercolor-home .primary-action { min-height: 62px; margin-top: 22px; padding-inline: 18px; font-size: 1rem; }
+  .watercolor-home .hero-visual { min-height: 400px; height: 400px; }
+  .watercolor-home .visual-symbol { width: min(74%, 300px); }
+  .watercolor-home .orbit-link { width: calc(50% - 6px); min-height: 50px; gap: 7px; }
+  .watercolor-home .orbit-link > img { width: 22px; height: 22px; }
+  .watercolor-home .orbit-link strong { font-size: .95rem; }
+  .watercolor-home .orbit-link small { margin-top: 2px; font-size: .7rem; }
+  .watercolor-home .orbit-link--context { top: 4%; left: 0; }
+  .watercolor-home .orbit-link--control { top: 5%; right: 0; }
+  .watercolor-home .orbit-link--evidence { bottom: 1%; left: 50%; width: min(62%, 210px); }
+  .watercolor-home .flow-heading h2 { font-size: clamp(2.7rem, 10.5vw, 3.3rem); }
+  .watercolor-home .closing-copy h2 { font-size: clamp(3rem, 11vw, 3.7rem); }
+}
+
+@media (max-width: 340px) {
+  .watercolor-home .brand-logo { width: 112px; }
+  .watercolor-home .site-nav { gap: 0; }
+  .watercolor-home .site-nav a { padding-inline: 5px; font-size: .7rem; }
+  .watercolor-home .nav-login { white-space: nowrap; padding-inline: 8px !important; font-size: .7rem !important; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .watercolor-home .visual-symbol { animation: none; }
+  .watercolor-home .primary-action { transition: none; }
+}
+
+.watercolor-home .nav-login img,
+.watercolor-home .nav-login:hover img { filter: none !important; }

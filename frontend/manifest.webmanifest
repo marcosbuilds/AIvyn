@@ -5,14 +5,14 @@
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#050505",
-  "theme_color": "#050505",
+  "background_color": "#f4ebdd",
+  "theme_color": "#f4ebdd",
   "description": "AI that helps you Visualize Your Mind. Uma inteligência que continua com você.",
   "icons": [
     {
-      "src": "/assets/aivyn-ai-icon-720.webp",
-      "sizes": "720x720",
-      "type": "image/webp",
+      "src": "/assets/brand/symbol/network-icon.png",
+      "sizes": "1254x1254",
+      "type": "image/png",
       "purpose": "any"
     }
   ]
