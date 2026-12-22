@@ -1,14 +1,10 @@
 # Princípios de produto
 
-1. **Vyn é a principal:** existe uma experiência conversacional e operacional unificada.
-2. **Usuário primeiro:** a plataforma funciona sem PC e sem navegador dedicado.
-3. **Continuidade acima de fragmentação:** evitar múltiplos produtos, logins e marcas sem necessidade real.
-4. **Autorização explícita:** conectar uma conta não implica permitir qualquer ação nela.
-5. **Verificação obrigatória:** não declarar sucesso com base apenas na saída do modelo.
-6. **Transparência:** distinguir conclusão, falha, bloqueio, incerteza e necessidade de aprovação.
-7. **Memória controlável:** usuário pode consultar, corrigir, exportar e excluir memórias, respeitando limites técnicos explicados claramente.
-8. **Menor privilégio:** cada ferramenta recebe apenas os acessos necessários para a tarefa.
-9. **Especialização sob demanda:** não invocar múltiplos agentes quando uma ferramenta simples resolve.
-10. **Modelos substituíveis:** identidade, memória e histórico não podem ficar presos a um único fornecedor de LLM.
-11. **Design silencioso:** preto dominante, hierarquia clara, baixa poluição visual e três cores de marca.
-12. **Capacidade honesta:** não prometer funções que dependem de APIs, políticas ou condições ainda não validadas.
+1. **Vyn é a experiência principal.** Conversa, contexto e tarefas pertencem a uma jornada coerente.
+2. **A pessoa mantém controle.** Conectar uma conta ou dispositivo não autoriza qualquer ação.
+3. **O PC aprova dispositivos novos.** A interface não antecipa essa decisão.
+4. **Memória é explícita.** Conversas não são armazenadas como memória pessoal sem confirmação.
+5. **Estados são honestos.** Diferencie espera, conexão, indisponibilidade, tentativa e resultado verificado.
+6. **A interface é humana e curta.** Não exponha nomes de provedores, protocolos ou caminhos internos no fluxo principal.
+7. **A marca é consistente.** Use o canvas preto e os dois acentos definidos no sistema visual.
+8. **Não prometa comportamento que o código e o ambiente não comprovam.**

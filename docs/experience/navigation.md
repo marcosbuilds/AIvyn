@@ -1,24 +1,5 @@
-# Navegação da aplicação
+# Navegação
 
-## Estrutura recomendada
+A experiência web contém início, entrada de conta, app autenticado, ajuda, privacidade e termos. Dentro do app, a navegação mostra somente áreas presentes no código e estados que a API consegue sustentar.
 
-- Início — conversa principal com Vyn.
-- Atividade — tarefas e histórico.
-- Contas — conexões e permissões.
-- Memória — dados retidos e controles.
-- Dispositivos — celulares, PCs e agentes vinculados.
-- Arquivos — materiais do usuário.
-- Configurações — perfil, privacidade, segurança e preferências.
-
-## Regras de navegação
-
-- Uma única aplicação autenticada como casa da experiência.
-- Não criar menus duplicados para os mesmos recursos.
-- Não expor nomes internos de infraestrutura.
-- A caixa de entrada pode ser incorporada como área da aplicação.
-- Estado da conexão deve estar disponível sem ocupar permanentemente o cabeçalho.
-- Menus devem priorizar contexto e tarefa atual.
-
-## Subdomínios
-
-Subdomínios adicionais são aliases ou pontos de entrada, não motivo para duplicar aplicações e sessões sem necessidade.
+Mantenha os controles de conexão visíveis sem sugerir que um dispositivo está conectado antes da aprovação do PC. Não exponha nomes de provedores, URLs internas ou detalhes de implementação na interface principal.

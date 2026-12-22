@@ -1,21 +1,7 @@
-# Permissões e aprovações
+# Permissões
 
-## Princípio
+Conectar uma conta ou dispositivo não concede permissão ilimitada.
 
-Conectar um serviço ou dispositivo não concede autorização ilimitada.
+Apresente a finalidade da ação e peça confirmação humana quando ela puder enviar, publicar, excluir, compartilhar dados ou alterar acesso. O PC mantém a decisão final sobre aceitar um dispositivo novo.
 
-## Escopos por capacidade
-
-Exemplos: visualizar, pesquisar, criar rascunho, editar, enviar, publicar, excluir, baixar arquivo, executar ação local, controlar entrada, transferir arquivo e administrar configurações.
-
-Cada conector e executor deve declarar exatamente quais operações oferece.
-
-## Aprovação
-
-Exigir confirmação humana proporcional ao impacto para: envio de mensagens externas, publicação, compras, transferências, exclusões, compartilhamento de arquivos, mudanças de segurança, operações financeiras e criação/alteração de contas quando aplicável.
-
-A aprovação deve apresentar alvo, conteúdo/dados envolvidos e consequência esperada. Não usar um consentimento genérico para cobrir operações futuras sem relação.
-
-## Revogação
-
-O usuário deve poder interromper uma tarefa, desconectar um serviço, remover um dispositivo e revogar sessões. A revogação deve bloquear novas operações e tratar tarefas em execução conforme política segura.
+A pessoa deve poder interromper uma tarefa e revogar um dispositivo ou sessão. A interface não deve mostrar uma operação como concluída sem confirmação de resultado.

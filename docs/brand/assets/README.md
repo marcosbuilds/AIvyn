@@ -1,23 +1,13 @@
 # Assets de marca
 
-Arquivos vigentes fornecidos pelo usuário:
+Este diretório guarda as fontes aprovadas de símbolo, wordmark e mascote. As cópias otimizadas usadas pelas aplicações ficam junto da superfície que as consome; a ilustração editorial da documentação fica em `docs/brand/illustrations/`.
 
-- `aivyn-ai-icon.png`: símbolo circular conectado, sem fundo; ícone da IA/Vyn.
-- `aivyn-ai-icon-paper.png`: símbolo circular sobre papel aquarelado.
-- `aivyn-horizontal-watercolor.png`: mascote + wordmark, sem fundo; logo completa.
-- `aivyn-horizontal-watercolor-paper.png`: logo completa sobre papel aquarelado.
-- `aivyn-mascot-watercolor.png`: mascote isolado, sem fundo.
+## Organização
 
-## Variantes de entrega
+- `symbol/`: símbolo circular da marca.
+- `wordmark/`: versões em SVG e PNG do nome AIvyn.
+- `mascot/`: artes de Vyn em fundo transparente, aquarela e prova de contraste.
 
-- `frontend/assets/aivyn-mascot-96.webp`: derivado comprimido do mascote oficial para
-  controles pequenos e o acesso da ajuda; não é uma nova ilustração.
-- `frontend/assets/aivyn-ai-icon-256.webp`: derivado para favicon e superfícies de
-  leitura; `frontend/assets/aivyn-ai-icon-720.webp`: derivado para a demonstração da
-  home. Ambos preservam o símbolo aprovado e só reduzem dimensões e peso.
+Preserve proporções, espaços vazios e cores aprovadas. Não crie variantes de marca paralelas nem duplique um asset quando a fonte canônica já atende.
 
-Os arquivos foram copiados sem edição. Novas superfícies devem usar somente os
-arquivos acima; exports planos e marcas anteriores não fazem parte do frontend
-publicável.
-Para produção, criar vetores SVG somente depois de preservar a textura e a
-geometria das referências recebidas.
+O código está sob Apache-2.0. Marcas, logos e ilustrações têm escopo separado conforme [LICENSING.md](../../../LICENSING.md).

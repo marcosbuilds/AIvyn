@@ -1,28 +1,11 @@
-# Dispositivos e continuidade
+# Dispositivos
 
-## Tipos
+Conta e dispositivo são identidades distintas. A interface só deve mostrar um dispositivo como conectado quando o estado vier de uma fonte autorizada.
 
-- Navegador web.
-- Aplicativo móvel.
-- Computador com agente local.
-- Futuras interfaces ou dispositivos autorizados.
+## Aprovação
 
-## Vínculo
+O PC decide se aprova uma conexão nova. A interface informa estados diferentes para procura, espera de aprovação, conexão, indisponibilidade e tentativa de reconexão.
 
-O usuário inicia o pareamento, vê a identidade do dispositivo, confirma a vinculação e pode revogar o acesso. O dispositivo precisa provar sua identidade em reconexões; o servidor não deve confiar apenas em IP, nome ou User-Agent.
+## Controle
 
-## PC opcional
-
-A ausência de PC não deve bloquear cadastro, conversa, memória, arquivos ou capacidades que rodam na plataforma.
-
-## Conexão do agente
-
-Preferir conexão de saída autenticada do agente até o backend, evitando expor portas locais publicamente. O canal precisa de autenticação mútua adequada, rotação de credenciais, heartbeat, limites de tamanho, proteção contra replay e revogação.
-
-## Roteamento
-
-Toda ação deve ser direcionada a um device_id/agent_id pertencente ao usuário autorizado. É proibido selecionar “o primeiro agente conectado” em uma lista global como critério de roteamento multiusuário.
-
-## Estados visíveis
-
-Desconectado, conectando, aguardando aprovação, conectado, ocupado, indisponível, revogado e erro de sincronização devem ser distintos e honestos.
+Conectar um PC não concede acesso ilimitado ao computador. Cada operação local precisa respeitar as permissões do produto e a decisão da pessoa. O estado da conexão não é prova de que uma tarefa foi executada.
