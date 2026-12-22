@@ -22,6 +22,7 @@ Este diretório descreve o comportamento do código público, os limites das sup
 - [Privacidade](security/privacy.md)
 - [Identidade da marca](brand/identity.md)
 - [Assets de marca](brand/assets/README.md)
+- [Ilustração editorial](brand/illustrations/README.md)
 - [Entrega](operations/deployment.md)
 - [Fluxo GitHub](operations/github.md)
 
