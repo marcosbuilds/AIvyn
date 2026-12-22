@@ -1,27 +1,21 @@
 # Contribuindo com o aivyn
 
-O aivyn é uma plataforma de inteligência pessoal que mantém continuidade entre web, Windows e serviços autorizados.
+Mantenha cada mudança focada em uma responsabilidade e descreva somente comportamentos presentes no código.
 
-## Fluxo de trabalho
+## Branches e commits
 
-- `main` é a linha estável e recebe mudanças somente por Pull Request.
-- Use uma branch curta a partir de `main`: `work/windows`, `work/web`, `work/backend` ou `work/docs`.
-- Faça commits pequenos, com uma intenção clara.
-- Abra o PR com contexto, evidência de verificação e riscos conhecidos.
-- Nunca adicione senhas, tokens, chaves, banco local, logs, modelos ou caches.
+- `main` é a linha estável e recebe mudanças por Pull Request.
+- Use as branches de responsabilidade `work/backend`, `work/web`, `work/windows` ou `work/docs`.
+- Use mensagens específicas no formato `tipo(área): alteração`.
+- Não inclua credenciais, bancos locais, logs, caches, modelos, dados de treino ou registros locais de licença no Git.
 
-## Ambiente
+## Verificação
 
-1. Copie `.env.example` para `.env` apenas no seu ambiente local.
-2. Preencha valores privados fora do GitHub.
-3. Para o backend, use `app\\.venv\\Scripts\\python.exe -m pytest -q` a partir de `backend/`.
-4. Para o agente Windows, use o SDK .NET 8 e o projeto `app/windows/Aivyn.Windows.csproj`.
-5. Para o frontend, sirva `frontend/` como site estático e verifique as rotas em largura desktop e compacta.
+- Backend: em `backend/`, execute `python -m pytest -q` com o ambiente virtual do projeto ativo.
+- Cliente Windows: na raiz do repositório, execute `dotnet build app\windows\Aivyn.Windows.csproj`.
+- Web: confira as larguras desktop e compacta.
+- O Brain tem repositório próprio; não inclua arquivos de pesquisa dele em mudanças do AIvyn.
 
 ## Pull Requests
 
-- Explique o problema e a solução.
-- Liste testes executados e resultados.
-- Inclua capturas somente quando uma mudança visual exigir comparação.
-- Marque dependências externas, migrações ou mudanças de configuração.
-- Aguarde a revisão e o CI antes do merge.
+Explique a mudança, liste as verificações realmente executadas e registre limitações restantes. Mantenha cada PR em uma responsabilidade e aguarde a revisão antes do merge.

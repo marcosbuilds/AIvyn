@@ -22,11 +22,11 @@ aivyn conecta experiências autorizadas entre dispositivos. A aprovação de um 
 
 ## Desenvolvimento
 
-Backend:
+Backend (com o ambiente virtual do projeto ativo):
 
 ```powershell
 Set-Location backend
-.\.venv\Scripts\python.exe -m pytest -q
+python -m pytest -q
 ```
 
 Cliente Windows:
