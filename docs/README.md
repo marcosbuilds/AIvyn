@@ -1,6 +1,6 @@
 # Documentação
 
-Este diretório descreve o comportamento do código público, os limites das superfícies e a identidade visual. Não publica material de laboratório ou uma lista de recursos futuros.
+Estas páginas descrevem o código público do aivyn e seus limites para ajudar a entender a implementação presente. Não são um catálogo de recursos futuros nem uma auditoria independente.
 
 ## Índice
 
@@ -24,10 +24,9 @@ Este diretório descreve o comportamento do código público, os limites das sup
 - [Assets de marca](brand/assets/README.md)
 - [Ilustração editorial](brand/illustrations/README.md)
 - [Entrega](operations/deployment.md)
-- [Fluxo GitHub](operations/github.md)
 
-## Manutenção
+## Escopo
 
-Atualize somente as páginas afetadas por uma mudança e mantenha [MANIFEST.md](MANIFEST.md) alinhado. Diferencie o código presente no repositório do que está habilitado em um ambiente publicado.
+As páginas de arquitetura e capacidades descrevem o código público desta linha. As páginas de produto e segurança registram limites esperados; não provam que toda capacidade esteja implementada ou habilitada em um serviço publicado. O Brain e seus materiais de pesquisa são mantidos em um projeto separado.
 
-Não inclua credenciais, dados pessoais, estado local, registros de licença, modelos, dados de treino ou detalhes internos de pesquisa.
+A documentação não inclui credenciais, dados pessoais, estado local, registros de licença, modelos ou dados de treino.

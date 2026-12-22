@@ -4,7 +4,7 @@ AI that helps you Visualize Your Mind.
 
 ![Ilustração em aquarela sobre continuidade entre computador, telefone e caderno](docs/brand/illustrations/aivyn-workspace-continuity.png)
 
-aivyn conecta experiências autorizadas entre dispositivos. A aprovação de um novo dispositivo sempre fica com a pessoa no PC.
+Este repositório publica o código do aivyn para estudo e inspeção da implementação. A aprovação de um novo dispositivo sempre fica com a pessoa no PC.
 
 ## Projetos
 
@@ -18,9 +18,9 @@ aivyn conecta experiências autorizadas entre dispositivos. A aprovação de um 
 - `app/`: clientes de plataforma, agente local e scripts.
 - `shared/`: contratos pequenos compartilhados entre clientes e backend.
 - `docs/`: arquitetura atual, fluxos de uso e identidade visual.
-- `local/`: estado local ignorado pelo Git. Não inclua dados de máquina em commits ou artefatos de deploy.
+- `local/`: estado de máquina ignorado pelo Git e mantido fora dos commits e artefatos de deploy.
 
-## Desenvolvimento
+## Verificação local
 
 Backend (com o ambiente virtual do projeto ativo):
 
@@ -35,8 +35,8 @@ Cliente Windows:
 dotnet build app\windows\Aivyn.Windows.csproj
 ```
 
-A presença de código neste repositório não confirma o estado publicado de um serviço. Confira o commit e o ambiente de destino antes de descrever um deploy.
+Os comandos abaixo verificam apenas esta cópia do código. Eles não confirmam o estado de um serviço publicado.
 
 ## Licença e termos
 
-O código usa Apache-2.0. Os termos de uso do produto são separados dessa licença. Não inclua neste repositório registros de licença locais, identificadores por máquina, credenciais, bancos ou arquivos de treino.
+O código usa Apache-2.0. Os termos de uso do produto são separados dessa licença. Registros de licença locais, identificadores por máquina, credenciais, bancos e arquivos de treino não fazem parte do conteúdo publicado.

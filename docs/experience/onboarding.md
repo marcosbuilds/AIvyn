@@ -10,4 +10,4 @@ O primeiro acesso deve permitir conhecer o AIvyn antes de conectar um PC ou conc
 4. Entra no app autenticado.
 5. Se quiser conectar um PC, acompanha o estado e aguarda a decisão final no próprio PC.
 
-Não trate a ausência de um PC como erro de conta. Explique cada permissão no contexto em que será usada e não crie memórias sem confirmação explícita.
+Sem um PC conectado, a conta continua acessível e o estado de conexão aparece como indisponível. A página de memória mostra a contagem retornada pela API; histórico e lista de memórias não fazem parte desta interface.

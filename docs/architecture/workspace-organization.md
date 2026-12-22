@@ -11,4 +11,4 @@ Cada diretório de primeiro nível tem uma responsabilidade:
 
 O Brain tem repositório próprio. Seus dados de treino, modelos, experimentos e identificadores locais não pertencem ao histórico público do AIvyn.
 
-Não crie uma segunda cópia de código ou de assets ao lado da fonte canônica. Arquivos gerados e específicos da máquina ficam em `local/`.
+Os diretórios de aplicação guardam as fontes canônicas; arquivos gerados e específicos da máquina ficam em `local/`.
