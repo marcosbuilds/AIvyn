@@ -5,8 +5,6 @@ const configuredOrigins = Array.isArray(window.AIVYN_CONFIG?.apiOrigins)
   : [window.AIVYN_CONFIG?.apiOrigin || window.location.origin];
 const API_ORIGINS = [...new Set(configuredOrigins.map((item) => String(item).replace(/\/$/, "")).filter(Boolean))];
 const TURNSTILE_SITE_KEY = String(window.AIVYN_CONFIG?.turnstileSiteKey || "").trim();
-const LOCAL_DEVELOPMENT = window.AIVYN_CONFIG?.localDevelopment === true
-  && ["localhost", "127.0.0.1"].includes(window.location.hostname);
 let apiOriginIndex = 0;
 
 const desktopFlow = (() => {
@@ -29,12 +27,9 @@ const desktopFlow = (() => {
 for (const legacyKey of ["aivyn.accountSession", "aivyn.deviceSession", "aivyn.deviceId", "aivyn.deviceOwner"]) {
   localStorage.removeItem(legacyKey);
 }
-localStorage.removeItem("aivyn.savedAccounts");
-// Drop the pre-cookie bearer left by older previews. The server session is
-// re-established through the HttpOnly cookie on the next login.
-sessionStorage.removeItem("aivyn.accountSession");
 
 const state = {
+  accountToken: sessionStorage.getItem("aivyn.accountSession") || "",
   account: null,
   deviceToken: sessionStorage.getItem("aivyn.deviceSession") || "",
   deviceId: sessionStorage.getItem("aivyn.deviceId") || "",
@@ -45,23 +40,11 @@ const state = {
   pairingDeviceId: "",
   pairingBusy: false,
   chat: [],
-  hasOlderMessages: false,
-  conversationId: null,
-  conversations: [],
-  hasMoreConversations: false,
-  memoryHasMore: false,
-  memoryBeforeId: null,
-  memoryPreference: "ask",
-  memoryMessageIds: new Set(),
   pendingLoginEmail: "",
   pendingLoginAccount: null,
-  accountRestoreError: "",
   captchaToken: "",
   turnstileWidgetId: null,
   turnstileLoadPromise: null,
-  identityPopup: null,
-  identityPopupState: "",
-  identityPopupMonitor: null,
 };
 
 const apiUrl = (path, origin = API_ORIGINS[apiOriginIndex] || window.location.origin) => `${origin}${path}`;
@@ -92,20 +75,16 @@ function emptyPanel(icon, title, message) {
 }
 
 async function apiFetch(path, options = {}) {
-  // Cookie-authenticated requests must never be redirected to a different API
-  // origin. The current configuration intentionally exposes one canonical
-  // origin; keeping the guard here prevents a future config from widening it.
-  const canFailOver = false;
-  const startIndex = canFailOver ? apiOriginIndex : 0;
+  let lastError;
   for (let offset = 0; offset < API_ORIGINS.length; offset += 1) {
-    const index = (startIndex + offset) % API_ORIGINS.length;
+    const index = (apiOriginIndex + offset) % API_ORIGINS.length;
     try {
-      const response = await fetch(apiUrl(path, API_ORIGINS[index]), { credentials: "include", ...options });
-      if (canFailOver && (response.status === 404 || response.status === 405 || response.status >= 500) && offset < API_ORIGINS.length - 1) continue;
+      const response = await fetch(apiUrl(path, API_ORIGINS[index]), options);
+      if ((response.status === 404 || response.status === 405 || response.status >= 500) && offset < API_ORIGINS.length - 1) continue;
       apiOriginIndex = index;
       return response;
-    } catch {
-      if (!canFailOver || offset === API_ORIGINS.length - 1) break;
+    } catch (error) {
+      lastError = error;
     }
   }
   throw new Error("Não foi possível alcançar a AIvyn agora. Tente novamente em instantes.");
@@ -128,22 +107,16 @@ function pairingErrorMessage(code) {
   return messages[code] || "Não foi possível conectar o PC. Tente novamente.";
 }
 
-function authHeaders() {
-  return state.deviceId && state.deviceConnected ? { "X-Aivyn-Device": state.deviceId } : {};
+function authHeaders(token = state.accountToken) {
+  return token ? { Authorization: `Bearer ${token}`, ...(state.deviceId && state.deviceConnected ? { "X-Aivyn-Device": state.deviceId } : {}) } : {};
 }
 
 function setBodyReady() { document.body.classList.remove("booting"); }
-function setLoginVisible(visible) {
-  $("#login-screen").hidden = !visible;
-  $("#workspace-screen").hidden = visible;
-  document.body.classList.toggle("is-authenticated", !visible);
-  document.title = visible ? "Entrar · AIvyn" : "AIvyn · Conversa";
-}
+function setLoginVisible(visible) { $("#login-screen").hidden = !visible; $("#workspace-screen").hidden = visible; }
 function showToast(message) { const toast = $("#toast"); toast.textContent = message; toast.classList.add("is-visible"); window.clearTimeout(showToast.timer); showToast.timer = window.setTimeout(() => toast.classList.remove("is-visible"), 4200); }
 function setLoginError(message = "") { $("#login-error").textContent = message; $("#password-error").textContent = message; $("#confirm-error").textContent = message; }
 function localPart(email = "") { return String(email).split("@")[0] || ""; }
 function setButtonBusy(button, busy, label = "") { if (!button) return; button.disabled = busy; button.classList.toggle("is-loading", busy); if (label && !busy) button.textContent = label; }
-function applyEnvironmentUi() { $$('[data-local-only]').forEach((element) => { element.hidden = !LOCAL_DEVELOPMENT; }); }
 
 const CONNECTION_LABELS = {
   loading: "Carregando conexão",
@@ -178,6 +151,26 @@ function clearDeviceSession() {
   sessionStorage.removeItem("aivyn.deviceSession");
   sessionStorage.removeItem("aivyn.deviceId");
   sessionStorage.removeItem("aivyn.deviceOwner");
+}
+
+function renderSavedAccounts() {
+  const container = $("#saved-accounts");
+  let accounts = [];
+  try { accounts = JSON.parse(localStorage.getItem("aivyn.savedAccounts") || "[]"); } catch { accounts = []; }
+  container.replaceChildren();
+  if (!accounts.length) {
+    const empty = document.createElement("p"); empty.className = "picker-empty"; empty.textContent = "Nenhuma conta salva neste navegador."; container.append(empty); return;
+  }
+  accounts.forEach((account) => {
+    const button = document.createElement("button"); button.type = "button"; button.className = "account-row";
+    const avatar = document.createElement("span"); avatar.className = "account-avatar"; avatar.textContent = (account.display_name || localPart(account.email) || "A").slice(0, 1).toUpperCase();
+    const copy = document.createElement("span"); const name = document.createElement("strong"); name.textContent = account.display_name || localPart(account.email); const email = document.createElement("small"); email.textContent = account.email; copy.append(name, email);
+    const arrow = document.createElement("span"); arrow.className = "row-arrow"; arrow.append(iconImage("arrow-right", 16)); button.append(avatar, copy, arrow); button.addEventListener("click", () => selectLoginAccount(account.email)); container.append(button);
+  });
+}
+
+function savedAccount(email = "") {
+  try { return JSON.parse(localStorage.getItem("aivyn.savedAccounts") || "[]").find((item) => item.email === email) || null; } catch { return null; }
 }
 
 function setLoginStep(step) {
@@ -219,14 +212,6 @@ function initializeTurnstile() {
   if (!nextButton) return;
   nextButton.disabled = true;
   state.captchaToken = "";
-  if (LOCAL_DEVELOPMENT) {
-    state.captchaToken = "local-development-only";
-    if (widget) widget.hidden = true;
-    if (retryButton) retryButton.hidden = true;
-    nextButton.disabled = false;
-    setTurnstileStatus("A verificação humana fica ativa no AIvyn publicado. Neste acesso local ela não bloqueia o desenvolvimento.");
-    return;
-  }
   if (!TURNSTILE_SITE_KEY) {
     if (widget) widget.hidden = true;
     setTurnstileStatus("A verificação não está disponível agora. Tente novamente mais tarde.", true);
@@ -283,158 +268,42 @@ function resetTurnstileAfterAttempt() {
 
 function renderPendingLogin(account = null) {
   const email = state.pendingLoginEmail || "—";
-  const name = account?.display_name || "Bem-vindo de volta";
-  const initial = (account?.display_name || localPart(email) || "A").slice(0, 1).toUpperCase();
+  const name = account?.display_name || localPart(email) || "Conta AIvyn";
   [$("#confirm-email"), $("#password-email")].forEach((element) => { if (element) element.textContent = email; });
   [$("#confirm-name"), $("#password-name")].forEach((element) => { if (element) element.textContent = name; });
-  [$("#confirm-avatar"), $("#password-avatar")].forEach((element) => { if (element) element.textContent = initial; });
+  [$("#confirm-avatar"), $("#password-avatar")].forEach((element) => { if (element) element.textContent = name.slice(0, 1).toUpperCase(); });
 }
 
-function showAccountPicker() {
-  state.pendingLoginEmail = ""; state.pendingLoginAccount = null;
-  $("#account-picker").hidden = false; $("#login-form").hidden = true; $("#login-status").hidden = true; $("#login-status").textContent = ""; $("#login-email").value = ""; $("#login-password").value = ""; setLoginError("");
-  $("#open-native-login")?.setAttribute("aria-expanded", "false");
+function selectLoginAccount(email = "") {
+  state.pendingLoginEmail = email ? `${localPart(email)}@itsaivyn.com` : "";
+  state.pendingLoginAccount = savedAccount(state.pendingLoginEmail);
+  $("#account-picker").hidden = true; $("#login-form").hidden = false; $("#login-email").value = localPart(email); $("#login-password").value = ""; setLoginError("");
+  renderPendingLogin(state.pendingLoginAccount);
+  setLoginStep(email ? "confirm" : "email");
 }
 
-function identityEntryUrl() {
-  return `${API_ORIGINS[0]}/api/auth/itsaivyn/start`;
+function showAccountPicker() { state.pendingLoginEmail = ""; state.pendingLoginAccount = null; $("#account-picker").hidden = false; $("#login-form").hidden = true; setLoginError(""); renderSavedAccounts(); }
+
+function saveAccount(account) {
+  let accounts = [];
+  try { accounts = JSON.parse(localStorage.getItem("aivyn.savedAccounts") || "[]"); } catch { accounts = []; }
+  accounts = accounts.filter((item) => item.email !== account.email); accounts.unshift({ email: account.email, display_name: account.display_name, profile: account.profile }); localStorage.setItem("aivyn.savedAccounts", JSON.stringify(accounts.slice(0, 6)));
 }
 
-function createPopupState() {
-  const bytes = crypto.getRandomValues(new Uint8Array(32));
-  let binary = "";
-  bytes.forEach((byte) => { binary += String.fromCharCode(byte); });
-  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
-}
-
-function setPopupLoginStatus(message, error = false) {
-  const target = $("#login-status");
-  if (!target) return;
-  target.textContent = message;
-  target.hidden = false;
-  target.classList.toggle("is-error", error);
-}
-
-function beginIdentityLogin(event) {
-  event?.preventDefault();
-  if (desktopFlow) {
-    const target = new URL(identityEntryUrl());
-    if (desktopFlow.invalid) {
-      setLoginError("Não foi possível concluir o login no app.");
-      return;
-    }
-    target.searchParams.set("desktop", "1");
-    target.searchParams.set("return_uri", desktopFlow.returnUri);
-    target.searchParams.set("state", desktopFlow.state);
-    window.location.assign(target.toString());
-    return;
-  }
-  if (state.identityPopup && !state.identityPopup.closed) {
-    state.identityPopup.focus();
-    return;
-  }
-  const flowState = createPopupState();
-  const target = new URL(identityEntryUrl());
-  target.searchParams.set("popup", "1");
-  target.searchParams.set("popup_state", flowState);
-  target.searchParams.set("popup_origin", window.location.origin);
-  const width = 440;
-  const height = 680;
-  const left = Math.max(0, Math.round(window.screenX + (window.outerWidth - width) / 2));
-  const top = Math.max(0, Math.round(window.screenY + (window.outerHeight - height) / 2));
-  const popup = window.open(target.toString(), "itsaivyn-account", `popup=yes,width=${width},height=${height},left=${left},top=${top},resizable=yes,scrollbars=yes`);
-  if (!popup) {
-    setPopupLoginStatus("Seu navegador bloqueou a janela de entrada. Permita a abertura desta janela e tente novamente.", true);
-    return;
-  }
-  state.identityPopup = popup;
-  state.identityPopupState = flowState;
-  $("#login-status").hidden = true;
-  window.clearInterval(state.identityPopupMonitor);
-  state.identityPopupMonitor = window.setInterval(() => {
-    if (state.identityPopup && state.identityPopup.closed) {
-      window.clearInterval(state.identityPopupMonitor);
-      state.identityPopupMonitor = null;
-      state.identityPopup = null;
-      state.identityPopupState = "";
-      setPopupLoginStatus("A janela de entrada foi fechada antes de concluir o acesso.");
-    }
-  }, 350);
-}
-
-window.addEventListener("message", async (event) => {
-  if (event.origin !== window.location.origin || event.source !== state.identityPopup) return;
-  const message = event.data;
-  if (!message || message.type !== "aivyn:itsaivyn:complete" || message.state !== state.identityPopupState) return;
-  window.clearInterval(state.identityPopupMonitor);
-  state.identityPopupMonitor = null;
-  const popup = state.identityPopup;
-  state.identityPopup = null;
-  state.identityPopupState = "";
-  try { popup?.close(); } catch { /* janela já foi encerrada */ }
-  if (message.result === "complete") {
-    setPopupLoginStatus("Finalizando sua entrada…");
-    const restored = await consumeIdentityTicket();
-    if (restored) {
-      if (desktopFlow) await completeDesktopLogin(); else await openWorkspace();
-      return;
-    }
-    setPopupLoginStatus(state.accountRestoreError || "Não foi possível concluir o acesso. Tente novamente.", true);
-    return;
-  }
-  const errors = {
-    account_conflict: "Esta identidade está vinculada a outra conta AIvyn. Entre por essa conta para continuar.",
-    account_unavailable: "Esta conta não está disponível agora. Tente novamente mais tarde.",
-    unavailable: "O acesso pela identidade itsaivyn não está disponível agora.",
-    sign_in_failed: "Não foi possível confirmar sua identidade. Tente novamente.",
-  };
-  setPopupLoginStatus(errors[message.reason] || "A entrada foi cancelada. Você pode tentar novamente.", true);
-});
-
-function openNativeLogin() {
-  const form = $("#login-form");
-  const button = $("#open-native-login");
-  const opening = form.hidden;
-  if (opening) {
-    $("#account-picker").hidden = true;
-    form.hidden = false;
-    button?.setAttribute("aria-expanded", "true");
-    setLoginError("");
-    setLoginStep("email");
-  } else {
-    showAccountPicker();
-  }
-}
-
-function setAccountSession(account) {
-  state.account = account;
+function setAccountSession(token, account) {
+  state.accountToken = token; state.account = account; sessionStorage.setItem("aivyn.accountSession", token); saveAccount(account);
 }
 
 function clearAccountSession() {
-  state.account = null;
+  state.accountToken = ""; state.account = null; sessionStorage.removeItem("aivyn.accountSession");
 }
 
 async function login(event) {
-  event.preventDefault(); const email = state.pendingLoginEmail || $("#login-email").value.trim().toLowerCase(); const password = $("#login-password").value; setLoginError("");
+  event.preventDefault(); const local = localPart(state.pendingLoginEmail || $("#login-email").value.trim().toLowerCase()); const password = $("#login-password").value; setLoginError("");
   if (!state.captchaToken) { setLoginStep("confirm"); $("#confirm-error").textContent = "A verificação expirou. Conclua novamente para entrar."; return; }
-  if (!email || !$("#login-email").checkValidity()) { $("#password-error").textContent = "Informe o e-mail da sua conta AIvyn."; return; }
+  if (!/^[a-z0-9](?:[a-z0-9._-]{1,62}[a-z0-9])?$/.test(local)) { $("#password-error").textContent = "Use um endereço itsaivyn.com válido."; return; }
   const button = $("#login-button"); setButtonBusy(button, true); button.textContent = "Entrando";
-  try {
-    const response = await apiFetch("/api/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email, password, captcha_token: state.captchaToken }) });
-    const payload = await response.json().catch(() => ({}));
-    if (!response.ok) {
-      const message = response.status === 401 ? "E-mail ou senha incorretos. Confira os dados e tente novamente."
-        : response.status === 429 ? "Muitas tentativas. Aguarde alguns minutos e tente novamente."
-          : response.status >= 500 ? "O acesso está temporariamente indisponível. Tente novamente em instantes."
-            : responseMessage(payload, "Não foi possível entrar agora. Revise os dados e tente novamente.");
-      throw new Error(message);
-    }
-    setAccountSession(payload.account);
-    if (desktopFlow) { await completeDesktopLogin(); return; }
-    await openWorkspace();
-  } catch (error) {
-    $("#password-error").textContent = error?.message || "Não foi possível entrar agora. Tente novamente.";
-  } finally { setButtonBusy(button, false, "Entrar"); resetTurnstileAfterAttempt(); }
+  try { const response = await apiFetch("/api/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: `${local}@itsaivyn.com`, password, captcha_token: state.captchaToken }) }); const payload = await response.json().catch(() => ({})); if (!response.ok) throw new Error(responseMessage(payload, "E-mail ou senha incorretos.")); setAccountSession(payload.session_token, payload.account); if (desktopFlow) { await completeDesktopLogin(); return; } await openWorkspace(); } catch (error) { $("#password-error").textContent = error.message; } finally { setButtonBusy(button, false, "Entrar"); resetTurnstileAfterAttempt(); }
 }
 
 async function completeDesktopLogin() {
@@ -450,10 +319,9 @@ async function completeDesktopLogin() {
 }
 
 function continueFromEmail() {
-  const typed = $("#login-email").value.trim().toLowerCase();
-  setLoginError("");
-  if (!typed || !$("#login-email").checkValidity()) { $("#login-error").textContent = "Informe um endereço de e-mail válido."; $("#login-email").focus(); return; }
-  state.pendingLoginEmail = typed; state.pendingLoginAccount = null; renderPendingLogin(null); setLoginStep("confirm");
+  const local = $("#login-email").value.trim().toLowerCase(); setLoginError("");
+  if (!/^[a-z0-9](?:[a-z0-9._-]{1,62}[a-z0-9])?$/.test(local)) { $("#login-error").textContent = "Use um endereço itsaivyn.com válido."; $("#login-email").focus(); return; }
+  state.pendingLoginEmail = `${local}@itsaivyn.com`; state.pendingLoginAccount = savedAccount(state.pendingLoginEmail); renderPendingLogin(state.pendingLoginAccount); setLoginStep("confirm");
 }
 
 function continueFromConfirm() {
@@ -461,141 +329,37 @@ function continueFromConfirm() {
 }
 
 async function restoreAccount() {
-  state.accountRestoreError = "";
-  try {
-    const response = await apiFetch("/api/auth/me", { cache: "no-store" });
-    if (!response.ok) {
-      if ([401, 403].includes(response.status)) { clearAccountSession(); return false; }
-      state.accountRestoreError = "Não foi possível verificar sua sessão agora. Tente entrar novamente.";
-      return false;
-    }
-    const payload = await response.json(); state.account = payload.account; return true;
-  } catch {
-    state.accountRestoreError = "Não foi possível conectar para verificar sua sessão. Tente novamente em instantes.";
-    return false;
-  }
-}
-
-async function restoreSessionBeforeShowingLogin() {
-  document.body.classList.remove("session-check-failed");
-  document.body.classList.add("booting");
-  $("#session-restore").hidden = false;
-  $("#session-restore-message").textContent = "Verificando sua sessão…";
-  $("#session-restore-retry").hidden = true;
-  state.accountRestoreError = "";
-  try {
-    const ticketConsumed = await consumeIdentityTicket();
-    const restored = ticketConsumed || await restoreAccount();
-    if (restored) {
-      $("#session-restore").hidden = true;
-      if (desktopFlow) await completeDesktopLogin(); else await openWorkspace();
-      return;
-    }
-    if (state.accountRestoreError) {
-      document.body.classList.remove("booting");
-      document.body.classList.add("session-check-failed");
-      $("#session-restore-message").textContent = state.accountRestoreError;
-      $("#session-restore-retry").hidden = false;
-      return;
-    }
-    $("#session-restore").hidden = true;
-    setLoginVisible(true);
-    showAccountPicker();
-    setBodyReady();
-    if (desktopFlow?.invalid) setLoginError("Não foi possível concluir o login no app.");
-  } catch {
-    document.body.classList.remove("booting");
-    document.body.classList.add("session-check-failed");
-    $("#session-restore-message").textContent = "Não foi possível confirmar sua sessão agora. Tente novamente.";
-    $("#session-restore-retry").hidden = false;
-  }
-}
-
-async function consumeIdentityTicket() {
-  try {
-    const response = await fetch(apiUrl("/api/auth/itsaivyn/session", API_ORIGINS[0]), {
-      credentials: "include",
-      cache: "no-store",
-    });
-    if ([401, 404].includes(response.status)) return false;
-    const payload = await response.json().catch(() => ({}));
-    if (!response.ok || !payload.account) {
-      throw new Error(responseMessage(payload, "Não foi possível concluir o acesso."));
-    }
-    setAccountSession(payload.account);
-    return true;
-  } catch {
-    state.accountRestoreError = "Não foi possível concluir o acesso. Tente novamente em instantes.";
-    return false;
-  }
-}
-
-function applyIdentityCallbackMessage() {
-  const params = new URLSearchParams(window.location.search);
-  const code = params.get("auth_error");
-  if (!code) return;
-  const messages = {
-    account_conflict: "Esta identidade corresponde a uma conta AIvyn independente. Entre por essa conta para continuar.",
-    account_unavailable: "Esta conta não está disponível. Entre em contato com o suporte.",
-    sign_in_failed: "Não foi possível confirmar sua identidade. Tente novamente.",
-    unavailable: "O acesso pela identidade itsaivyn não está disponível agora.",
-  };
-  const target = $("#login-status");
-  target.textContent = messages[code] || "Não foi possível concluir o acesso. Tente novamente.";
-  target.hidden = false;
-  params.delete("auth_error");
-  const query = params.toString();
-  history.replaceState(null, "", `${window.location.pathname}${query ? `?${query}` : ""}${window.location.hash}`);
+  if (!state.accountToken) return false;
+  try { const response = await apiFetch("/api/auth/me", { headers: authHeaders(), cache: "no-store" }); if (!response.ok) throw new Error("session expired"); const payload = await response.json(); state.account = payload.account; saveAccount(payload.account); return true; } catch { clearAccountSession(); return false; }
 }
 
 function routeName() { return location.hash.replace(/^#/, "") || "home"; }
 function selectRoute(route = routeName()) {
-  const valid = ["home", "conversations", "activity", "accounts", "memory", "devices", "settings"].includes(route) ? route : "home";
+  const valid = ["home", "memory", "devices", "settings"].includes(route) ? route : "home";
   $$("[data-view]").forEach((view) => view.classList.toggle("is-active", view.dataset.view === valid));
   $$(`[data-route]`).forEach((link) => { if (link.dataset.route === valid) link.setAttribute("aria-current", "page"); else link.removeAttribute("aria-current"); });
   if (location.hash !== `#${valid}`) history.replaceState(null, "", `#${valid}`);
-  const routeTitles = { home: "Conversa", conversations: "Histórico", activity: "Atividade", accounts: "Contas", memory: "Memória", devices: "Dispositivos", settings: "Configurações" };
-  if (!$("#workspace-screen")?.hidden) document.title = `AIvyn · ${routeTitles[valid]}`;
-  if (valid === "conversations") loadConversations();
+  $("#app-content")?.focus({ preventScroll: true });
   if (valid === "devices") loadDevices();
   if (valid === "memory") loadMemory();
 }
 
 function accountName() { return state.account?.display_name || localPart(state.account?.email) || "Conta AIvyn"; }
 function renderAccountChrome() {
-  const nameTarget = $("#account-name"); const emailTarget = $("#account-email"); const avatarTarget = $("#account-initial"); const settingsEmail = $("#settings-email"); const settingsProfile = $("#settings-profile");
+  const nameTarget = $("#account-name"); const emailTarget = $("#account-email"); const settingsEmail = $("#settings-email"); const settingsProfile = $("#settings-profile");
   if (nameTarget) nameTarget.textContent = accountName(); if (emailTarget) emailTarget.textContent = state.account?.email || ""; if (settingsEmail) settingsEmail.textContent = state.account?.email || "—";
-  if (avatarTarget) avatarTarget.textContent = accountName().trim().slice(0, 1).toLocaleUpperCase("pt-BR");
-  const loginMethod = state.account?.profile?.login_method === "itsaivyn_oidc" ? "Acesso via itsaivyn" : "Acesso com e-mail AIvyn";
-  const details = [accountName(), loginMethod]; if (settingsProfile) settingsProfile.textContent = details.join(" · ");
+  const details = [accountName(), "Preferências da conta ficam aqui."]; if (settingsProfile) settingsProfile.textContent = details.join(" · ");
 }
 
 function renderChat() {
   const container = $("#chat-messages"); container.replaceChildren();
   if (!state.chat.length) {
     const empty = document.createElement("div"); empty.className = "chat-empty";
-    empty.textContent = "O que você quer resolver?";
+    const detail = document.createElement("span"); detail.textContent = "Peça um plano, uma ideia ou o próximo passo.";
+    empty.append(document.createTextNode("Ainda não há uma conversa aqui."), document.createElement("br"), detail);
     container.append(empty); return;
   }
-  if (state.hasOlderMessages) {
-    const older = document.createElement("button"); older.type = "button"; older.className = "load-older-messages"; older.textContent = "Carregar mensagens anteriores"; older.addEventListener("click", loadOlderMessages); container.append(older);
-  }
-  state.chat.forEach((message) => {
-    const item = document.createElement("article"); item.className = `chat-message ${message.role}`;
-    const content = document.createElement("div"); content.className = "message-content"; content.textContent = message.content; item.append(content);
-    if (message.role === "user" && message.message_id) {
-      const actions = document.createElement("div"); actions.className = "message-actions";
-      const alreadySaved = message.memorySaved || state.memoryMessageIds.has(message.message_id);
-      const save = document.createElement("button"); save.type = "button"; save.textContent = alreadySaved ? "Salvo na memória" : "Salvar na memória"; save.disabled = alreadySaved || state.memoryPreference === "never" || !(message.conversation_id || state.conversationId);
-      save.addEventListener("click", () => saveMessageMemory(message)); actions.append(save);
-      if (["pending", "failed", "unknown"].includes(message.state)) {
-        const check = document.createElement("button"); check.type = "button"; check.textContent = message.state === "unknown" ? "Consultar confirmação" : "Verificar envio"; check.addEventListener("click", () => verifyMessageDelivery(message)); actions.append(check);
-      }
-      if (actions.childElementCount) item.append(actions);
-    }
-    container.append(item);
-  });
-  container.scrollTop = container.scrollHeight;
+  state.chat.forEach((message) => { const item = document.createElement("article"); item.className = `chat-message ${message.role}`; item.textContent = message.content; container.append(item); }); container.scrollTop = container.scrollHeight;
 }
 
 async function loadHome() {
@@ -612,151 +376,14 @@ async function loadHome() {
 }
 
 async function sendChat(event) {
-  event.preventDefault(); if ($("#chat-send")?.disabled) return; const input = $("#chat-input"); const content = input.value.trim(); if (!content) return; input.value = ""; input.style.height = "";
-  const message = { role: "user", content, message_id: crypto.randomUUID(), conversation_id: state.conversationId, state: "pending" };
-  state.chat.push(message); renderChat(); await postChatMessage(message);
+  event.preventDefault(); const input = $("#chat-input"); const content = input.value.trim(); if (!content) return; input.value = ""; input.style.height = ""; state.chat.push({ role: "user", content }); renderChat(); setButtonBusy($("#chat-send"), true);
+  try { const response = await apiFetch("/api/ai/chat", { method: "POST", headers: { ...authHeaders(), "Content-Type": "application/json" }, body: JSON.stringify({ messages: state.chat.slice(-20), max_tokens: 512 }) }); const payload = await response.json().catch(() => ({})); if (!response.ok) throw new Error(responseMessage(payload, "Vyn não conseguiu responder agora.")); state.chat.push({ role: "assistant", content: payload.content || "Vyn não retornou uma resposta." }); } catch (error) { state.chat.push({ role: "assistant", content: error.message }); } finally { setButtonBusy($("#chat-send"), false); renderChat(); }
 }
 
-async function postChatMessage(message) {
-  const status = $("#chat-status"); status.textContent = "Enviando…"; setButtonBusy($("#chat-send"), true);
-  try {
-    const response = await apiFetch("/api/ai/chat", { method: "POST", headers: { ...authHeaders(), "Content-Type": "application/json" }, body: JSON.stringify({ message_id: message.message_id, conversation_id: message.conversation_id || state.conversationId, message: message.content, max_tokens: 512 }) });
-    const payload = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(responseMessage(payload, "Vyn não conseguiu responder agora."));
-    state.conversationId = payload.conversation_id; status.textContent = "";
-    await loadConversation(state.conversationId); await loadConversations({ render: false });
-  } catch (error) {
-    message.state = "pending";
-    status.textContent = `${error.message || "Não foi possível confirmar o envio."} Você pode verificar o mesmo envio sem repetir a ação.`;
-  } finally { setButtonBusy($("#chat-send"), false); renderChat(); }
+async function loadMemory() {
+  const target = $("#memory-count"); target.classList.add("skeleton-line"); target.textContent = "Carregando";
+  try { const response = await apiFetch("/api/memory/status", { headers: authHeaders(), cache: "no-store" }); const payload = await response.json().catch(() => ({})); if (!response.ok) throw new Error(responseMessage(payload, "Indisponível agora")); target.textContent = `${payload.entries || 0} registros da sua conta`; } catch (error) { target.textContent = error.message || "Indisponível agora"; } finally { target.classList.remove("skeleton-line"); }
 }
-
-async function loadConversation(conversationId) {
-  const response = await apiFetch(`/api/conversations/${encodeURIComponent(conversationId)}`, { headers: authHeaders(), cache: "no-store" });
-  const payload = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(responseMessage(payload, "Não foi possível carregar a conversa."));
-  state.conversationId = payload.conversation_id; state.chat = payload.messages || []; state.hasOlderMessages = Boolean(payload.has_more); renderChat(); return payload;
-}
-
-async function loadOlderMessages() {
-  const first = state.chat[0]; if (!first?.message_id || !state.conversationId) return;
-  const container = $("#chat-messages"); const oldHeight = container.scrollHeight; const oldTop = container.scrollTop;
-  try {
-    const response = await apiFetch(`/api/conversations/${encodeURIComponent(state.conversationId)}?before=${encodeURIComponent(first.message_id)}`, { headers: authHeaders(), cache: "no-store" });
-    const payload = await response.json().catch(() => ({})); if (!response.ok) throw new Error(responseMessage(payload, "Não foi possível carregar as mensagens."));
-    state.chat = [...(payload.messages || []), ...state.chat]; state.hasOlderMessages = Boolean(payload.has_more); renderChat(); container.scrollTop = container.scrollHeight - oldHeight + oldTop;
-  } catch (error) { showToast(error.message || "Não foi possível carregar as mensagens."); }
-}
-
-function renderConversations() {
-  const list = $("#conversation-list"); if (!list) return; list.replaceChildren();
-  const more = $("#load-more-conversations"); if (more) more.hidden = !state.hasMoreConversations;
-  if (!state.conversations.length) { list.append(emptyPanel("focus", "Nenhuma conversa salva", "As conversas ficam aqui para você retomar ou apagar.")); return; }
-  state.conversations.forEach((conversation) => {
-    const row = document.createElement("article"); row.className = "conversation-row";
-    const open = document.createElement("button"); open.type = "button"; open.className = "conversation-open"; open.setAttribute("aria-current", String(conversation.conversation_id === state.conversationId));
-    const title = document.createElement("strong"); title.textContent = conversation.title || "Conversa";
-    const details = document.createElement("small"); details.textContent = `${conversation.message_count} mensagens · ${new Date(conversation.updated_at).toLocaleDateString("pt-BR")}`;
-    open.append(title, details); open.addEventListener("click", async () => { try { await loadConversation(conversation.conversation_id); location.hash = "home"; } catch (error) { showToast(error.message); } });
-    const remove = document.createElement("button"); remove.type = "button"; remove.className = "conversation-delete"; remove.textContent = "Apagar"; remove.addEventListener("click", () => deleteConversation(conversation));
-    row.append(open, remove); list.append(row);
-  });
-}
-
-async function loadConversations({ openLatest = false, render = true, reset = true } = {}) {
-  try {
-    const params = new URLSearchParams({ limit: "50" });
-    if (!reset && state.conversations.length) {
-      const last = state.conversations.at(-1);
-      params.set("before_updated_at", last.updated_at);
-      params.set("before_conversation_id", last.conversation_id);
-    }
-    const response = await apiFetch(`/api/conversations?${params}`, { headers: authHeaders(), cache: "no-store" });
-    const payload = await response.json().catch(() => ({})); if (!response.ok) throw new Error(responseMessage(payload, "Histórico indisponível agora."));
-    const page = payload.conversations || [];
-    state.conversations = reset ? page : [...state.conversations, ...page];
-    state.hasMoreConversations = Boolean(payload.has_more); if (render) renderConversations();
-    if (openLatest && !state.conversationId && state.conversations.length) await loadConversation(state.conversations[0].conversation_id);
-  } catch (error) { if (render) { const list = $("#conversation-list"); if (list) list.replaceChildren(emptyPanel("refresh", "Histórico indisponível", error.message)); } }
-}
-
-async function loadMoreConversations() { await loadConversations({ reset: false }); }
-
-async function deleteConversation(conversation) {
-  if (!window.confirm("Apagar esta conversa e as mensagens dela? Essa ação não pode ser desfeita.")) return;
-  try {
-    const response = await apiFetch(`/api/conversations/${encodeURIComponent(conversation.conversation_id)}`, { method: "DELETE", headers: authHeaders() });
-    const payload = await response.json().catch(() => ({})); if (!response.ok) throw new Error(responseMessage(payload, "Não foi possível apagar a conversa."));
-    if (state.conversationId === conversation.conversation_id) { state.conversationId = null; state.chat = []; renderChat(); }
-    await loadConversations(); showToast("Conversa apagada.");
-  } catch (error) { showToast(error.message || "Não foi possível apagar a conversa."); }
-}
-
-async function verifyMessageDelivery(message) {
-  try {
-    const response = await apiFetch(`/api/conversations/by-message/${encodeURIComponent(message.message_id)}`, { headers: authHeaders(), cache: "no-store" });
-    const payload = await response.json().catch(() => ({})); if (!response.ok) throw new Error(responseMessage(payload, "Não encontrei o envio. Se quiser tentar de novo, envie uma nova mensagem."));
-    if (payload.state === "pending") { showToast("A mensagem ainda está sendo processada."); return; }
-    state.conversationId = payload.conversation_id; await loadConversation(payload.conversation_id); await loadConversations({ render: false });
-    if (payload.state === "unknown") showToast("O PC ainda não confirmou a ação. Confira o computador antes de pedir de novo.");
-    else if (payload.state === "failed") showToast("A mensagem não foi concluída e não foi repetida.");
-    else showToast("Resposta salva no histórico.");
-  } catch (error) { showToast(error.message || "Não foi possível verificar o envio."); }
-}
-
-async function saveMessageMemory(message) {
-  try {
-    const response = await apiFetch("/api/memory/from-conversation", { method: "POST", headers: { ...authHeaders(), "Content-Type": "application/json" }, body: JSON.stringify({ conversation_id: message.conversation_id || state.conversationId, message_id: message.message_id }) });
-    const payload = await response.json().catch(() => ({})); if (!response.ok) throw new Error(responseMessage(payload, "Não foi possível salvar essa memória."));
-    message.memorySaved = true; state.memoryMessageIds.add(message.message_id); renderChat(); showToast("Salvo na sua memória pessoal.");
-  } catch (error) { showToast(error.message || "Não foi possível salvar essa memória."); }
-}
-
-async function loadMemory({ reset = true } = {}) {
-  const target = $("#memory-count"); const list = $("#memory-list"); target.classList.add("skeleton-line"); target.textContent = "Carregando";
-  try {
-    const params = new URLSearchParams({ limit: "50" });
-    if (!reset && state.memoryBeforeId) params.set("before_id", String(state.memoryBeforeId));
-    const response = await apiFetch(`/api/memory?${params}`, { headers: authHeaders(), cache: "no-store" }); const payload = await response.json().catch(() => ({})); if (!response.ok) throw new Error(responseMessage(payload, "Indisponível agora"));
-    state.memoryPreference = payload.preference || "ask";
-    if (reset) state.memoryMessageIds = new Set();
-    for (const entry of (payload.entries || []).filter((item) => item.source === "aivyn-chat-confirmed")) if (entry.metadata?.message_id) state.memoryMessageIds.add(entry.metadata.message_id);
-    state.memoryHasMore = Boolean(payload.has_more); state.memoryBeforeId = payload.entries?.at(-1)?.id || (reset ? null : state.memoryBeforeId);
-    target.textContent = `${payload.confirmed_entries || 0} confirmadas · ${payload.pending_entries || 0} aguardando confirmação`;
-    const more = $("#load-more-memory"); if (more) more.hidden = !state.memoryHasMore;
-    if (reset) list.replaceChildren();
-    if (!(payload.entries || []).length && reset) { list.append(emptyPanel("memory", "Sua memória está vazia", "Só guardaremos uma lembrança quando você confirmar.")); renderChat(); return; }
-    payload.entries.forEach((entry) => {
-      const card = document.createElement("article"); card.className = "memory-entry";
-      const body = document.createElement("p"); body.textContent = entry.content;
-      const status = document.createElement("small"); status.textContent = entry.consented_at ? "Confirmada" : "Aguardando sua confirmação";
-      const actions = document.createElement("div"); actions.className = "memory-actions";
-      if (!entry.consented_at && state.memoryPreference !== "never") { const confirm = document.createElement("button"); confirm.type = "button"; confirm.textContent = "Confirmar"; confirm.addEventListener("click", () => confirmMemory(entry.id)); actions.append(confirm); }
-      const remove = document.createElement("button"); remove.type = "button"; remove.textContent = "Apagar"; remove.addEventListener("click", () => deleteMemory(entry.id)); actions.append(remove);
-      card.append(body, status, actions); list.append(card);
-    });
-    renderChat();
-  } catch (error) { target.textContent = error.message || "Indisponível agora"; if (reset) list.replaceChildren(); }
-  finally { target.classList.remove("skeleton-line"); }
-}
-
-async function loadMoreMemory() { await loadMemory({ reset: false }); }
-
-$("#load-more-conversations")?.addEventListener("click", loadMoreConversations);
-$("#load-more-memory")?.addEventListener("click", loadMoreMemory);
-
-async function confirmMemory(memoryId) {
-  try { const response = await apiFetch(`/api/memory/${encodeURIComponent(memoryId)}/confirm`, { method: "POST", headers: authHeaders() }); const payload = await response.json().catch(() => ({})); if (!response.ok) throw new Error(responseMessage(payload, "Não foi possível confirmar.")); await loadMemory(); showToast("Memória confirmada."); }
-  catch (error) { showToast(error.message || "Não foi possível confirmar."); }
-}
-
-async function deleteMemory(memoryId) {
-  if (!window.confirm("Apagar esta memória pessoal?")) return;
-  try { const response = await apiFetch(`/api/memory/${encodeURIComponent(memoryId)}`, { method: "DELETE", headers: authHeaders() }); const payload = await response.json().catch(() => ({})); if (!response.ok) throw new Error(responseMessage(payload, "Não foi possível apagar.")); await loadMemory(); showToast("Memória apagada."); }
-  catch (error) { showToast(error.message || "Não foi possível apagar."); }
-}
-
-function startNewConversation() { state.conversationId = null; state.chat = []; state.hasOlderMessages = false; $("#chat-status").textContent = ""; renderChat(); location.hash = "home"; $("#chat-input")?.focus(); }
 
 async function loadDevices() {
   const list = $("#device-list");
@@ -795,7 +422,7 @@ function pairingPayload(message, identity) { return new TextEncoder().encode(sta
 function formatPairingCode(value) { const compact = value.toUpperCase().replace(/[^0-9A-Z]/g, "").slice(0, 10); return compact.length > 5 ? `${compact.slice(0, 5)}-${compact.slice(5)}` : compact; }
 function setPairStatus(message, error = false) { const element = $("#pair-status"); element.textContent = message; element.style.color = error ? "var(--oxide)" : ""; }
 
-async function discoverPc() { setConnectionState(state.connectionStatus === "unavailable" ? "retrying" : "finding"); setPairStatus(state.connectionStatus === "retrying" ? "Tentando encontrar um PC…" : "Procurando um PC na rede…"); try { const response = await apiFetch("/api/pairing/discover", { headers: authHeaders(), cache: "no-store" }); const payload = await response.json().catch(() => ({})); if (!response.ok || !payload.available || !payload.pairing_code) throw new Error(responseMessage(payload, "Nenhum PC disponível agora.")); $("#pairing-code").value = formatPairingCode(payload.pairing_code); await startPairing(); } catch (error) { setConnectionState("unavailable"); setPairStatus(`${error.message} Você também pode informar o código manualmente.`, true); $("#pairing-code").focus(); } }
+async function discoverPc() { setConnectionState(state.connectionStatus === "unavailable" ? "retrying" : "finding"); setPairStatus(state.connectionStatus === "retrying" ? "Tentando encontrar um PC…" : "Procurando um PC na rede…"); try { const response = await apiFetch("/api/pairing/discover", { cache: "no-store" }); const payload = await response.json().catch(() => ({})); if (!response.ok || !payload.available || !payload.pairing_code) throw new Error(responseMessage(payload, "Nenhum PC disponível agora.")); $("#pairing-code").value = formatPairingCode(payload.pairing_code); await startPairing(); } catch (error) { setConnectionState("unavailable"); setPairStatus(`${error.message} Você também pode informar o código manualmente.`, true); $("#pairing-code").focus(); } }
 
 async function startPairing() {
   if (state.pairingBusy) return;
@@ -832,6 +459,7 @@ async function startPairing() {
         public_key: identity.publicKey,
         client_nonce: identity.clientNonce,
         pairing_code_hash: codeHash,
+        account_session_token: state.accountToken,
       }));
     };
 
@@ -909,11 +537,11 @@ async function startPairing() {
   }
 }
 
-async function resumeDevice() { if (sessionStorage.getItem("aivyn.deviceOwner") && sessionStorage.getItem("aivyn.deviceOwner") !== state.account?.user_id) clearDeviceSession(); if (!state.deviceToken || !state.deviceId) { setConnectionState("unavailable"); return; } setConnectionState("loading"); let authorized = false; try { const identity = await ensureIdentity(); identity.clientNonce = b64url(crypto.getRandomValues(new Uint8Array(24))); await writeIdentity(identity); const socket = new WebSocket(wsUrl()); state.socket = socket; socket.onopen = () => socket.send(JSON.stringify({ type: "hello", protocol: "1", device_name: identity.deviceName, platform: identity.platform, public_key: identity.publicKey, client_nonce: identity.clientNonce, session_token: state.deviceToken })); socket.onmessage = (event) => { const message = JSON.parse(event.data); if (message.type === "session_authorized") { authorized = true; state.deviceId = message.device_id; state.deviceConnected = true; sessionStorage.setItem("aivyn.deviceId", state.deviceId); sessionStorage.setItem("aivyn.deviceOwner", state.account?.user_id || ""); setConnectionState("connected"); loadDevices(); } else if (message.type === "session_revoked" || message.type === "error") { if (message.type === "session_revoked" || ["device_revoked", "session_invalid", "account_session_invalid", "device_owner_conflict"].includes(message.code)) clearDeviceSession(); setConnectionState("unavailable"); socket.close(); } }; socket.onerror = () => { if (!authorized) setConnectionState("unavailable"); }; socket.onclose = () => { state.socket = null; if (!authorized && !state.deviceConnected) setConnectionState("unavailable"); }; } catch { clearDeviceSession(); setConnectionState("unavailable"); } }
+async function resumeDevice() { if (sessionStorage.getItem("aivyn.deviceOwner") && sessionStorage.getItem("aivyn.deviceOwner") !== state.account?.user_id) clearDeviceSession(); if (!state.deviceToken || !state.deviceId) { setConnectionState("unavailable"); return; } setConnectionState("loading"); let authorized = false; try { const identity = await ensureIdentity(); identity.clientNonce = b64url(crypto.getRandomValues(new Uint8Array(24))); await writeIdentity(identity); const socket = new WebSocket(wsUrl()); state.socket = socket; socket.onopen = () => socket.send(JSON.stringify({ type: "hello", protocol: "1", device_name: identity.deviceName, platform: identity.platform, public_key: identity.publicKey, client_nonce: identity.clientNonce, session_token: state.deviceToken, account_session_token: state.accountToken })); socket.onmessage = (event) => { const message = JSON.parse(event.data); if (message.type === "session_authorized") { authorized = true; state.deviceId = message.device_id; state.deviceConnected = true; sessionStorage.setItem("aivyn.deviceId", state.deviceId); sessionStorage.setItem("aivyn.deviceOwner", state.account?.user_id || ""); setConnectionState("connected"); loadDevices(); } else if (message.type === "session_revoked" || message.type === "error") { if (message.type === "session_revoked" || ["device_revoked", "session_invalid", "account_session_invalid", "device_owner_conflict"].includes(message.code)) clearDeviceSession(); setConnectionState("unavailable"); socket.close(); } }; socket.onerror = () => { if (!authorized) setConnectionState("unavailable"); }; socket.onclose = () => { state.socket = null; if (!authorized && !state.deviceConnected) setConnectionState("unavailable"); }; } catch { clearDeviceSession(); setConnectionState("unavailable"); } }
 
-async function logout() { try { await apiFetch("/api/auth/logout", { method: "POST", headers: authHeaders() }); } catch { /* a sessão local ainda pode ser encerrada */ } if (state.socket) state.socket.close(); clearAccountSession(); state.chat = []; state.conversationId = null; state.conversations = []; setLoginVisible(true); showAccountPicker(); showToast("Você saiu da conta AIvyn."); }
+async function logout() { try { if (state.accountToken) await apiFetch("/api/auth/logout", { method: "POST", headers: authHeaders() }); } catch { /* a sessão local ainda pode ser encerrada */ } if (state.socket) state.socket.close(); clearAccountSession(); state.chat = []; setLoginVisible(true); showAccountPicker(); showToast("Você saiu da conta AIvyn."); }
 
-async function openWorkspace() { renderAccountChrome(); setLoginVisible(false); setConnectionState("loading"); selectRoute(); setBodyReady(); await Promise.allSettled([loadHome(), loadDevices(), loadMemory(), loadConversations({ openLatest: true }), resumeDevice()]); }
+async function openWorkspace() { renderAccountChrome(); setLoginVisible(false); setConnectionState("loading"); selectRoute(); setBodyReady(); await Promise.allSettled([loadHome(), loadDevices(), loadMemory(), resumeDevice()]); if (new URLSearchParams(location.search).has("created")) showToast("Conta criada. Vyn está pronta para começar."); }
 
 $("#email-next")?.addEventListener("click", continueFromEmail);
 $("#confirm-back")?.addEventListener("click", () => setLoginStep("email"));
@@ -926,25 +554,6 @@ $("#turnstile-retry")?.addEventListener("click", () => {
   initializeTurnstile();
 });
 
-$("#use-other-account")?.addEventListener("click", beginIdentityLogin);
-$("#session-restore-retry")?.addEventListener("click", restoreSessionBeforeShowingLogin);
-$("#open-native-login")?.addEventListener("click", openNativeLogin);
-$("#login-method-back")?.addEventListener("click", showAccountPicker);
-$("#login-form")?.addEventListener("submit", login);
-$("#chat-form")?.addEventListener("submit", sendChat);
-$("#new-conversation")?.addEventListener("click", startNewConversation);
-$("#new-conversation-history")?.addEventListener("click", startNewConversation);
-$("#logout-button")?.addEventListener("click", logout);
-$("#settings-logout")?.addEventListener("click", logout);
-$("#pair-button")?.addEventListener("click", () => $("#pairing-code").value.replace(/[^0-9A-Z]/gi, "").length === 10 ? startPairing() : discoverPc());
-$("#pair-reset")?.addEventListener("click", () => { $("#pairing-code").value = ""; setPairStatus("Conexão cancelada. Você pode tentar novamente."); });
-$("#pairing-code")?.addEventListener("input", (event) => { event.target.value = formatPairingCode(event.target.value); });
-$$("[data-route]").forEach((link) => link.addEventListener("click", () => selectRoute(link.dataset.route)));
-window.addEventListener("hashchange", () => selectRoute());
-$("#chat-input")?.addEventListener("input", (event) => { event.target.style.height = "auto"; event.target.style.height = `${Math.min(event.target.scrollHeight, 140)}px`; });
+$("#use-other-account")?.addEventListener("click", () => selectLoginAccount()); $("#back-picker")?.addEventListener("click", showAccountPicker); $("#login-form")?.addEventListener("submit", login); $("#chat-form")?.addEventListener("submit", sendChat); $("#logout-button")?.addEventListener("click", logout); $("#settings-logout")?.addEventListener("click", logout); $("#pair-button")?.addEventListener("click", () => $("#pairing-code").value.replace(/[^0-9A-Z]/gi, "").length === 10 ? startPairing() : discoverPc()); $("#pair-reset")?.addEventListener("click", () => { $("#pairing-code").value = ""; setPairStatus("Conexão cancelada. Você pode tentar novamente."); }); $("#pairing-code")?.addEventListener("input", (event) => { event.target.value = formatPairingCode(event.target.value); }); $("#account-menu-button")?.addEventListener("click", () => { const menu = $("#account-menu"); const open = menu.hidden; menu.hidden = !open; $("#account-menu-button").setAttribute("aria-expanded", String(open)); }); $$("[data-route]").forEach((link) => link.addEventListener("click", () => selectRoute(link.dataset.route))); window.addEventListener("hashchange", () => selectRoute()); $("#chat-input")?.addEventListener("input", (event) => { event.target.style.height = "auto"; event.target.style.height = `${Math.min(event.target.scrollHeight, 140)}px`; });
 
-(async () => {
-  applyEnvironmentUi();
-  applyIdentityCallbackMessage();
-  await restoreSessionBeforeShowingLogin();
-})();
+(async () => { renderSavedAccounts(); const restored = await restoreAccount(); if (restored) { if (desktopFlow) await completeDesktopLogin(); else await openWorkspace(); } else { setLoginVisible(true); showAccountPicker(); setBodyReady(); if (desktopFlow?.invalid) setLoginError("Não foi possível concluir o login no app."); } })().catch(() => { setLoginVisible(true); showAccountPicker(); setBodyReady(); setLoginError("Não foi possível abrir a conta agora."); });
