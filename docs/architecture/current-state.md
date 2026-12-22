@@ -8,7 +8,7 @@ Este resumo descreve o código desta linha pública. Não é uma auditoria indep
 - `backend/` contém a API e o gateway.
 - `app/` contém clientes e ferramentas locais.
 - `shared/` contém contratos compartilhados.
-- O Brain é mantido no repositório separado [AIvyn-Brain](https://github.com/marcosbuilds/AIvyn-Brain). Ele não faz parte deste código público nem da linha de produção descrita aqui.
+- O Brain é mantido no repositório separado [brain](https://github.com/marcosbuilds/brain). Ele não faz parte deste código público nem da linha de produção descrita aqui.
 
 ## Limites de leitura
 

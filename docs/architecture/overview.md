@@ -8,6 +8,6 @@ O AIvyn é composto por três superfícies: web, backend e clientes locais. Cada
 - A interface apresenta o estado recebido do backend; não é fonte de autorização.
 - O PC decide se aprova a conexão de um novo dispositivo.
 - Conversas e memória pessoal são áreas distintas, com controles próprios.
-- O Brain é mantido no repositório separado [AIvyn-Brain](https://github.com/marcosbuilds/AIvyn-Brain) e não é parte desta linha pública de produção.
+- O Brain é mantido no repositório separado [brain](https://github.com/marcosbuilds/brain) e não é parte desta linha pública de produção.
 
 A presença de uma pasta ou módulo não confirma disponibilidade em produção.

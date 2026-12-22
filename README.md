@@ -9,7 +9,7 @@ aivyn conecta experiências autorizadas entre dispositivos. A aprovação de um 
 ## Projetos
 
 - **AIvyn**: este repositório reúne a aplicação e o código do produto. O código está sob [Apache-2.0](LICENSE); veja [LICENSING.md](LICENSING.md) para o escopo.
-- **Vyn Brain**: [AIvyn-Brain](https://github.com/marcosbuilds/AIvyn-Brain) é um projeto separado, mantido por [@itsmarcos](https://github.com/itsmarcos). O repositório está privado durante treinamento e avaliação. Esta linha pública do AIvyn não inclui nem integra o Brain em produção.
+- **Brain**: [brain](https://github.com/marcosbuilds/brain) é um projeto separado, mantido por [@itsmarcos](https://github.com/itsmarcos). O repositório está privado durante treinamento e avaliação. Esta linha pública do AIvyn não inclui nem integra o Brain em produção.
 
 ## Organização
 
