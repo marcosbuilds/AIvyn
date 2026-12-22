@@ -1,0 +1,898 @@
+using System.IO;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+using System.Windows;
+using System.Windows.Automation;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media;
+using Aivyn.Windows.Services;
+using Microsoft.Web.WebView2.Core;
+using Microsoft.Web.WebView2.Wpf;
+
+namespace Aivyn.Windows;
+
+public partial class BrowserWorkspace : UserControl, IBrowserWorkspaceController
+{
+    private readonly List<BrowserTab> _tabs = [];
+    private Task<CoreWebView2Environment>? _environmentTask;
+    private BrowserTab? _activeTab;
+    private bool _initialized;
+    private bool _updatingAddress;
+
+    public BrowserWorkspace()
+    {
+        InitializeComponent();
+    }
+
+    public event RoutedEventHandler? CloseRequested;
+    public event EventHandler? RevealRequested;
+    public event Action<BrowserWorkspaceSnapshot>? SnapshotChanged;
+
+    public BrowserWorkspaceSnapshot Snapshot => new(
+        _tabs.Select(tab => new BrowserTabSnapshot(
+            tab.Id,
+            tab.Title,
+            tab.Address,
+            ReferenceEquals(tab, _activeTab),
+            tab.IsLoading)).ToArray(),
+        _activeTab?.Id,
+        _activeTab?.View.CoreWebView2?.CanGoBack == true,
+        _activeTab?.View.CoreWebView2?.CanGoForward == true);
+
+    public void FocusAddress()
+    {
+        AddressBox.Focus();
+        AddressBox.SelectAll();
+    }
+
+    public async Task InitializeAsync(CancellationToken cancellationToken = default)
+    {
+        if (!Dispatcher.CheckAccess())
+        {
+            await Dispatcher.InvokeAsync(() => InitializeAsync(cancellationToken)).Task.Unwrap();
+            return;
+        }
+
+        if (_initialized) return;
+        _initialized = true;
+        try
+        {
+            await OpenTabCoreAsync(null, cancellationToken);
+        }
+        catch
+        {
+            _initialized = false;
+            throw;
+        }
+    }
+
+    public async Task<string> OpenTabAsync(string? address = null, CancellationToken cancellationToken = default)
+    {
+        if (!Dispatcher.CheckAccess())
+        {
+            return await Dispatcher.InvokeAsync(() => OpenTabAsync(address, cancellationToken)).Task.Unwrap();
+        }
+
+        await InitializeAsync(cancellationToken);
+        var id = await OpenTabCoreAsync(address, cancellationToken);
+        RevealRequested?.Invoke(this, EventArgs.Empty);
+        return id;
+    }
+
+    public async Task NavigateActiveAsync(string address, CancellationToken cancellationToken = default)
+    {
+        if (!Dispatcher.CheckAccess())
+        {
+            await Dispatcher.InvokeAsync(() => NavigateActiveAsync(address, cancellationToken)).Task.Unwrap();
+            return;
+        }
+
+        cancellationToken.ThrowIfCancellationRequested();
+        await InitializeAsync(cancellationToken);
+        var tab = _activeTab ?? throw new InvalidOperationException("The browser has no active tab.");
+        var target = ResolveAddress(address);
+        RevealRequested?.Invoke(this, EventArgs.Empty);
+        tab.Address = target;
+        tab.Title = target == "about:blank" ? "Nova aba" : tab.Title;
+        tab.IsLoading = true;
+        SetActiveTab(tab);
+        tab.View.CoreWebView2!.Navigate(target);
+        PublishSnapshot();
+    }
+
+    public async Task SelectTabAsync(string tabId, CancellationToken cancellationToken = default)
+    {
+        if (!Dispatcher.CheckAccess())
+        {
+            await Dispatcher.InvokeAsync(() => SelectTabAsync(tabId, cancellationToken)).Task.Unwrap();
+            return;
+        }
+
+        cancellationToken.ThrowIfCancellationRequested();
+        var tab = _tabs.FirstOrDefault(item => item.Id == tabId);
+        if (tab is null) return;
+        SetActiveTab(tab);
+        RevealRequested?.Invoke(this, EventArgs.Empty);
+    }
+
+    public async Task CloseTabAsync(string tabId, CancellationToken cancellationToken = default)
+    {
+        if (!Dispatcher.CheckAccess())
+        {
+            await Dispatcher.InvokeAsync(() => CloseTabAsync(tabId, cancellationToken)).Task.Unwrap();
+            return;
+        }
+
+        cancellationToken.ThrowIfCancellationRequested();
+        var tab = _tabs.FirstOrDefault(item => item.Id == tabId);
+        if (tab is null) return;
+        if (_tabs.Count == 1)
+        {
+            await NavigateTabAsync(tab, "about:blank", cancellationToken);
+            return;
+        }
+
+        var index = _tabs.IndexOf(tab);
+        var wasActive = ReferenceEquals(tab, _activeTab);
+        tab.View.CoreWebView2?.Stop();
+        BrowserSurface.Children.Remove(tab.View);
+        _tabs.Remove(tab);
+        if (wasActive)
+        {
+            SetActiveTab(_tabs[Math.Min(index, _tabs.Count - 1)]);
+        }
+        else
+        {
+            RefreshTabStrip();
+            PublishSnapshot();
+        }
+    }
+
+    public async Task<BrowserPageSnapshot> ObserveActivePageAsync(CancellationToken cancellationToken = default)
+    {
+        if (!Dispatcher.CheckAccess())
+        {
+            return await Dispatcher.InvokeAsync(() => ObserveActivePageAsync(cancellationToken)).Task.Unwrap();
+        }
+
+        cancellationToken.ThrowIfCancellationRequested();
+        await InitializeAsync(cancellationToken);
+        var tab = _activeTab ?? throw new InvalidOperationException("The browser has no active tab.");
+        var core = tab.View.CoreWebView2 ?? throw new InvalidOperationException("The active browser tab is not ready.");
+        var observationId = Guid.NewGuid().ToString("N");
+        var observationLiteral = JsonSerializer.Serialize(observationId);
+        var script = $$"""
+            (() => {
+              const observationId = {{observationLiteral}};
+              const isVisible = element => {
+                const rect = element.getBoundingClientRect();
+                const style = window.getComputedStyle(element);
+                return rect.width > 0 && rect.height > 0
+                  && style.display !== "none"
+                  && style.visibility !== "hidden"
+                  && Number(style.opacity) !== 0;
+              };
+              const elements = [...document.querySelectorAll(
+                'a[href],button,input:not([type="hidden"]),textarea,select,[role="button"],[role="link"],[contenteditable="true"]'
+              )].filter(isVisible).slice(0, 100).map((element, index) => {
+                const rect = element.getBoundingClientRect();
+                const id = observationId + "-" + (index + 1);
+                element.setAttribute("data-aivyn-browser-target", id);
+                const name = element.getAttribute("aria-label")
+                  || element.getAttribute("title")
+                  || element.innerText
+                  || element.value
+                  || element.getAttribute("placeholder")
+                  || "";
+                return {
+                  id,
+                  role: element.getAttribute("role") || element.tagName.toLowerCase(),
+                  name: String(name).trim().slice(0, 240),
+                  text: String(element.innerText || element.value || "").trim().slice(0, 400),
+                  address: element instanceof HTMLAnchorElement ? element.href : null,
+                  isEnabled: !element.disabled && element.getAttribute("aria-disabled") !== "true",
+                  bounds: {
+                    x: Math.round(rect.x),
+                    y: Math.round(rect.y),
+                    width: Math.round(rect.width),
+                    height: Math.round(rect.height)
+                  }
+                };
+              });
+              return JSON.stringify({
+                title: document.title || "",
+                address: window.location.href,
+                visibleText: String(document.body?.innerText || "").slice(0, 16000),
+                elements
+              });
+            })()
+            """;
+
+        var rawResult = await core.ExecuteScriptAsync(script);
+        using var wrapper = JsonDocument.Parse(rawResult);
+        var payload = wrapper.RootElement.ValueKind == JsonValueKind.String
+            ? wrapper.RootElement.GetString()
+            : wrapper.RootElement.GetRawText();
+        if (string.IsNullOrWhiteSpace(payload))
+        {
+            throw new InvalidOperationException("The active page could not be observed.");
+        }
+
+        using var page = JsonDocument.Parse(payload);
+        var root = page.RootElement;
+        var elementsResult = new List<BrowserPageElementSnapshot>();
+        foreach (var element in root.GetProperty("elements").EnumerateArray())
+        {
+            var bounds = element.GetProperty("bounds");
+            elementsResult.Add(new BrowserPageElementSnapshot(
+                ReadString(element, "id"),
+                ReadString(element, "role"),
+                ReadString(element, "name"),
+                ReadString(element, "text"),
+                ReadNullableString(element, "address"),
+                element.TryGetProperty("isEnabled", out var enabled) && enabled.GetBoolean(),
+                new BrowserElementBounds(
+                    ReadDouble(bounds, "x"),
+                    ReadDouble(bounds, "y"),
+                    ReadDouble(bounds, "width"),
+                    ReadDouble(bounds, "height"))));
+        }
+
+        tab.LastObservationId = observationId;
+        return new BrowserPageSnapshot(
+            observationId,
+            tab.Id,
+            ReadString(root, "title"),
+            ReadString(root, "address"),
+            ReadString(root, "visibleText"),
+            elementsResult);
+    }
+
+    public async Task<bool> ClickElementAsync(
+        string observationId,
+        string elementId,
+        CancellationToken cancellationToken = default)
+    {
+        if (!Dispatcher.CheckAccess())
+        {
+            return await Dispatcher.InvokeAsync(
+                () => ClickElementAsync(observationId, elementId, cancellationToken)).Task.Unwrap();
+        }
+
+        cancellationToken.ThrowIfCancellationRequested();
+        var core = GetObservedActiveCore(observationId);
+        if (core is null || string.IsNullOrWhiteSpace(elementId)) return false;
+        RevealRequested?.Invoke(this, EventArgs.Empty);
+        var elementLiteral = JsonSerializer.Serialize(elementId);
+        var script = $$"""
+            (() => {
+              const id = {{elementLiteral}};
+              const element = [...document.querySelectorAll("[data-aivyn-browser-target]")]
+                .find(item => item.getAttribute("data-aivyn-browser-target") === id);
+              if (!element || !element.isConnected || !element.getClientRects().length
+                  || element.disabled || element.getAttribute("aria-disabled") === "true") return false;
+              element.click();
+              return true;
+            })()
+            """;
+        return await ExecuteBooleanScriptAsync(core, script);
+    }
+
+    public async Task<bool> FillElementAsync(
+        string observationId,
+        string elementId,
+        string value,
+        CancellationToken cancellationToken = default)
+    {
+        if (!Dispatcher.CheckAccess())
+        {
+            return await Dispatcher.InvokeAsync(
+                () => FillElementAsync(observationId, elementId, value, cancellationToken)).Task.Unwrap();
+        }
+
+        cancellationToken.ThrowIfCancellationRequested();
+        var core = GetObservedActiveCore(observationId);
+        if (core is null || string.IsNullOrWhiteSpace(elementId)) return false;
+        RevealRequested?.Invoke(this, EventArgs.Empty);
+        var elementLiteral = JsonSerializer.Serialize(elementId);
+        var valueLiteral = JsonSerializer.Serialize(value ?? string.Empty);
+        var script = $$"""
+            (() => {
+              const id = {{elementLiteral}};
+              const value = {{valueLiteral}};
+              const element = [...document.querySelectorAll("[data-aivyn-browser-target]")]
+                .find(item => item.getAttribute("data-aivyn-browser-target") === id);
+              if (!element || !element.isConnected || !element.getClientRects().length
+                  || element.disabled || element.readOnly
+                  || element.getAttribute("aria-disabled") === "true"
+                  || element instanceof HTMLInputElement && ["password", "hidden", "file"].includes(element.type)) return false;
+              if (!element.isContentEditable
+                  && !(element instanceof HTMLInputElement)
+                  && !(element instanceof HTMLTextAreaElement)
+                  && !(element instanceof HTMLSelectElement)) return false;
+              element.focus();
+              if (element.isContentEditable) {
+                document.execCommand("selectAll", false);
+                document.execCommand("insertText", false, value);
+              } else {
+                const prototype = element instanceof HTMLTextAreaElement
+                  ? HTMLTextAreaElement.prototype
+                  : element instanceof HTMLSelectElement
+                    ? HTMLSelectElement.prototype
+                    : HTMLInputElement.prototype;
+                const setter = Object.getOwnPropertyDescriptor(prototype, "value")?.set;
+                if (!setter) return false;
+                setter.call(element, value);
+                element.dispatchEvent(new InputEvent("input", {
+                  bubbles: true,
+                  inputType: "insertText",
+                  data: value
+                }));
+                element.dispatchEvent(new Event("change", { bubbles: true }));
+              }
+              return true;
+            })()
+            """;
+        return await ExecuteBooleanScriptAsync(core, script);
+    }
+
+    public async Task<bool> ScrollPageAsync(
+        string observationId,
+        double x,
+        double y,
+        double deltaX,
+        double deltaY,
+        CancellationToken cancellationToken = default)
+    {
+        if (!Dispatcher.CheckAccess())
+        {
+            return await Dispatcher.InvokeAsync(
+                () => ScrollPageAsync(observationId, x, y, deltaX, deltaY, cancellationToken)).Task.Unwrap();
+        }
+
+        cancellationToken.ThrowIfCancellationRequested();
+        var core = GetObservedActiveCore(observationId);
+        if (core is null || !AreFinite(x, y, deltaX, deltaY)) return false;
+        RevealRequested?.Invoke(this, EventArgs.Empty);
+        var xLiteral = JsonSerializer.Serialize(x);
+        var yLiteral = JsonSerializer.Serialize(y);
+        var deltaXLiteral = JsonSerializer.Serialize(deltaX);
+        var deltaYLiteral = JsonSerializer.Serialize(deltaY);
+        var script = $$"""
+            (() => {
+              const x = {{xLiteral}};
+              const y = {{yLiteral}};
+              const deltaX = {{deltaXLiteral}};
+              const deltaY = {{deltaYLiteral}};
+              const element = document.elementFromPoint(x, y);
+              let scroller = element;
+              while (scroller && scroller !== document.body && scroller !== document.documentElement) {
+                const style = window.getComputedStyle(scroller);
+                const canScrollY = /(auto|scroll)/.test(style.overflowY) && scroller.scrollHeight > scroller.clientHeight;
+                const canScrollX = /(auto|scroll)/.test(style.overflowX) && scroller.scrollWidth > scroller.clientWidth;
+                if (canScrollY || canScrollX) break;
+                scroller = scroller.parentElement;
+              }
+              if (!scroller || scroller === document.body || scroller === document.documentElement) {
+                window.scrollBy({ left: deltaX, top: deltaY, behavior: "instant" });
+              } else {
+                scroller.scrollBy({ left: deltaX, top: deltaY, behavior: "instant" });
+              }
+              return true;
+            })()
+            """;
+        return await ExecuteBooleanScriptAsync(core, script);
+    }
+
+    public async Task<bool> MovePointerAsync(
+        string observationId,
+        double x,
+        double y,
+        CancellationToken cancellationToken = default)
+    {
+        if (!Dispatcher.CheckAccess())
+        {
+            return await Dispatcher.InvokeAsync(
+                () => MovePointerAsync(observationId, x, y, cancellationToken)).Task.Unwrap();
+        }
+
+        cancellationToken.ThrowIfCancellationRequested();
+        var core = GetObservedActiveCore(observationId);
+        if (core is null || !AreFinite(x, y)) return false;
+        RevealRequested?.Invoke(this, EventArgs.Empty);
+        var xLiteral = JsonSerializer.Serialize(x);
+        var yLiteral = JsonSerializer.Serialize(y);
+        var script = $$"""
+            (() => {
+              const x = {{xLiteral}};
+              const y = {{yLiteral}};
+              const element = document.elementFromPoint(x, y);
+              if (!element) return false;
+              const pointer = {
+                bubbles: true,
+                cancelable: true,
+                clientX: x,
+                clientY: y,
+                pointerId: 1,
+                pointerType: "mouse",
+                isPrimary: true
+              };
+              element.dispatchEvent(new PointerEvent("pointerover", pointer));
+              element.dispatchEvent(new PointerEvent("pointermove", pointer));
+              element.dispatchEvent(new MouseEvent("mouseover", pointer));
+              element.dispatchEvent(new MouseEvent("mousemove", pointer));
+              return true;
+            })()
+            """;
+        return await ExecuteBooleanScriptAsync(core, script);
+    }
+
+    public void GoBack()
+    {
+        if (_activeTab?.View.CoreWebView2?.CanGoBack == true) _activeTab.View.CoreWebView2.GoBack();
+        UpdateNavigationControls();
+    }
+
+    public void GoForward()
+    {
+        if (_activeTab?.View.CoreWebView2?.CanGoForward == true) _activeTab.View.CoreWebView2.GoForward();
+        UpdateNavigationControls();
+    }
+
+    public void Reload()
+    {
+        if (_activeTab?.View.CoreWebView2 is { } core) core.Reload();
+    }
+
+    private async Task<string> OpenTabCoreAsync(string? address, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        var environment = await EnsureEnvironmentAsync();
+        var view = new WebView2
+        {
+            Visibility = Visibility.Collapsed,
+            DefaultBackgroundColor = System.Drawing.Color.FromArgb(17, 16, 15),
+            ZoomFactor = 1.0
+        };
+        var tab = new BrowserTab(Guid.NewGuid().ToString("N"), view);
+        _tabs.Add(tab);
+        WebViewHost.Children.Add(view);
+        await view.EnsureCoreWebView2Async(environment);
+        var core = view.CoreWebView2
+            ?? throw new InvalidOperationException("The embedded browser did not initialize.");
+        ConfigureCore(tab, core);
+        SetActiveTab(tab);
+
+        if (!string.IsNullOrWhiteSpace(address))
+        {
+            await NavigateTabAsync(tab, ResolveAddress(address), cancellationToken);
+        }
+        else
+        {
+            core.Navigate("about:blank");
+        }
+
+        PublishSnapshot();
+        return tab.Id;
+    }
+
+    private Task<CoreWebView2Environment> EnsureEnvironmentAsync()
+    {
+        if (_environmentTask is not null) return _environmentTask;
+
+        var dataDirectory = System.IO.Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "Aivyn",
+            "Browser");
+        Directory.CreateDirectory(dataDirectory);
+        _environmentTask = CoreWebView2Environment.CreateAsync(userDataFolder: dataDirectory);
+        return _environmentTask;
+    }
+
+    private void ConfigureCore(BrowserTab tab, CoreWebView2 core)
+    {
+        core.Settings.AreDevToolsEnabled = false;
+        core.Settings.IsStatusBarEnabled = false;
+        core.Settings.IsZoomControlEnabled = true;
+        core.Settings.AreDefaultContextMenusEnabled = true;
+        core.NavigationStarting += (_, e) => NavigationStarting(tab, e);
+        core.NavigationCompleted += (_, e) => NavigationCompleted(tab, e);
+        core.HistoryChanged += (_, _) =>
+        {
+            if (ReferenceEquals(tab, _activeTab)) UpdateNavigationControls();
+            PublishSnapshot();
+        };
+        core.DocumentTitleChanged += (_, _) =>
+        {
+            tab.Title = string.IsNullOrWhiteSpace(core.DocumentTitle) ? "Nova aba" : core.DocumentTitle.Trim();
+            RefreshTabStrip();
+            PublishSnapshot();
+        };
+        core.NewWindowRequested += async (_, e) =>
+        {
+            var deferral = e.GetDeferral();
+            e.Handled = true;
+            try
+            {
+                if (!IsAllowedUri(e.Uri))
+                {
+                    ShowError("Este navegador abre endereços da web.");
+                    return;
+                }
+
+                var id = await OpenTabAsync(e.Uri);
+                e.NewWindow = _tabs.FirstOrDefault(item => item.Id == id)?.View.CoreWebView2;
+            }
+            catch (Exception exception) when (exception is InvalidOperationException or System.Runtime.InteropServices.COMException)
+            {
+                ShowError("Não foi possível abrir uma nova aba.");
+            }
+            finally
+            {
+                deferral.Complete();
+            }
+        };
+    }
+
+    private void NavigationStarting(BrowserTab tab, CoreWebView2NavigationStartingEventArgs e)
+    {
+        if (!IsAllowedUri(e.Uri))
+        {
+            e.Cancel = true;
+            ShowError("Este navegador abre endereços da web.");
+            return;
+        }
+
+        tab.LastObservationId = null;
+        tab.Address = e.Uri;
+        tab.IsLoading = true;
+        tab.Title = string.Equals(e.Uri, "about:blank", StringComparison.OrdinalIgnoreCase)
+            ? "Nova aba"
+            : tab.Title;
+        if (ReferenceEquals(tab, _activeTab))
+        {
+            SetAddress(e.Uri);
+            NewTabView.Visibility = IsBlank(e.Uri) ? Visibility.Visible : Visibility.Collapsed;
+            BrowserErrorPanel.Visibility = Visibility.Collapsed;
+            UpdateNavigationControls();
+        }
+        RefreshTabStrip();
+        PublishSnapshot();
+    }
+
+    private void NavigationCompleted(BrowserTab tab, CoreWebView2NavigationCompletedEventArgs e)
+    {
+        tab.IsLoading = false;
+        var core = tab.View.CoreWebView2;
+        if (core is not null)
+        {
+            tab.Address = core.Source;
+            tab.Title = string.IsNullOrWhiteSpace(core.DocumentTitle)
+                ? IsBlank(core.Source) ? "Nova aba" : GetHostLabel(core.Source)
+                : core.DocumentTitle.Trim();
+        }
+
+        if (ReferenceEquals(tab, _activeTab))
+        {
+            SetAddress(tab.Address);
+            NewTabView.Visibility = IsBlank(tab.Address) ? Visibility.Visible : Visibility.Collapsed;
+            if (e.IsSuccess) BrowserErrorPanel.Visibility = Visibility.Collapsed;
+            else ShowError("Não foi possível carregar esta página. Confira o endereço e tente novamente.");
+            UpdateNavigationControls();
+        }
+        RefreshTabStrip();
+        PublishSnapshot();
+    }
+
+    private async Task NavigateTabAsync(BrowserTab tab, string address, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        if (tab.View.CoreWebView2 is null)
+        {
+            var environment = await EnsureEnvironmentAsync();
+            await tab.View.EnsureCoreWebView2Async(environment);
+        }
+        tab.Address = address;
+        tab.IsLoading = true;
+        if (ReferenceEquals(tab, _activeTab)) SetActiveTab(tab);
+        tab.View.CoreWebView2!.Navigate(address);
+        PublishSnapshot();
+    }
+
+    private void SetActiveTab(BrowserTab tab)
+    {
+        _activeTab = tab;
+        foreach (var item in _tabs)
+        {
+            item.IsActive = ReferenceEquals(item, tab);
+            item.View.Visibility = item.IsActive ? Visibility.Visible : Visibility.Collapsed;
+        }
+        SetAddress(tab.Address);
+        NewTabView.Visibility = IsBlank(tab.Address) ? Visibility.Visible : Visibility.Collapsed;
+        UpdateNavigationControls();
+        RefreshTabStrip();
+        PublishSnapshot();
+    }
+
+    private void RefreshTabStrip()
+    {
+        TabsItems.Items.Clear();
+        foreach (var tab in _tabs)
+        {
+            var surface = new Border
+            {
+                MinWidth = 112,
+                MaxWidth = 190,
+                Height = 32,
+                Margin = new Thickness(0, 0, 4, 0),
+                Padding = new Thickness(3, 0, 3, 0),
+                Background = tab.IsActive ? new SolidColorBrush(Color.FromRgb(37, 33, 30)) : Brushes.Transparent,
+                BorderBrush = tab.IsActive ? new SolidColorBrush(Color.FromRgb(67, 58, 51)) : Brushes.Transparent,
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(8)
+            };
+            var grid = new Grid();
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(28) });
+            var select = new Button
+            {
+                Tag = tab.Id,
+                Padding = new Thickness(7, 0, 4, 0),
+                HorizontalContentAlignment = HorizontalAlignment.Left,
+                Background = Brushes.Transparent,
+                BorderThickness = new Thickness(0),
+                Cursor = Cursors.Hand,
+                ToolTip = tab.Title,
+                Content = new TextBlock
+                {
+                    Text = tab.IsLoading ? $"{tab.Title} ·" : tab.Title,
+                    Foreground = new SolidColorBrush(tab.IsActive ? Color.FromRgb(244, 235, 221) : Color.FromRgb(174, 166, 154)),
+                    FontSize = 11,
+                    TextTrimming = TextTrimming.CharacterEllipsis,
+                    VerticalAlignment = VerticalAlignment.Center
+                }
+            };
+            AutomationProperties.SetName(select, $"Selecionar aba {tab.Title}");
+            select.Click += TabButton_Click;
+            Grid.SetColumn(select, 0);
+            var close = new Button
+            {
+                Tag = tab.Id,
+                Content = new System.Windows.Shapes.Path
+                {
+                    Width = 9,
+                    Height = 9,
+                    Stroke = new SolidColorBrush(Color.FromRgb(177, 168, 156)),
+                    StrokeThickness = 1.45,
+                    StrokeStartLineCap = PenLineCap.Round,
+                    StrokeEndLineCap = PenLineCap.Round,
+                    Data = Geometry.Parse("M2,2 10,10 M10,2 2,10")
+                },
+                Background = Brushes.Transparent,
+                BorderThickness = new Thickness(0),
+                Cursor = Cursors.Hand
+            };
+            AutomationProperties.SetName(close, $"Fechar aba {tab.Title}");
+            close.Click += CloseTabButton_Click;
+            Grid.SetColumn(close, 1);
+            grid.Children.Add(select);
+            grid.Children.Add(close);
+            surface.Child = grid;
+            TabsItems.Items.Add(surface);
+        }
+    }
+
+    private void SetAddress(string? address)
+    {
+        _updatingAddress = true;
+        AddressBox.Text = IsBlank(address) ? string.Empty : address;
+        AddressPlaceholder.Visibility = string.IsNullOrEmpty(AddressBox.Text) ? Visibility.Visible : Visibility.Collapsed;
+        _updatingAddress = false;
+    }
+
+    private void UpdateNavigationControls()
+    {
+        var core = _activeTab?.View.CoreWebView2;
+        BackButton.IsEnabled = core?.CanGoBack == true;
+        ForwardButton.IsEnabled = core?.CanGoForward == true;
+        ReloadButton.IsEnabled = core is not null;
+        GoButton.IsEnabled = core is not null;
+    }
+
+    private CoreWebView2? GetObservedActiveCore(string observationId)
+    {
+        var tab = _activeTab;
+        return tab is not null
+            && string.Equals(tab.LastObservationId, observationId, StringComparison.Ordinal)
+            ? tab.View.CoreWebView2
+            : null;
+    }
+
+    private static async Task<bool> ExecuteBooleanScriptAsync(CoreWebView2 core, string script)
+    {
+        var result = await core.ExecuteScriptAsync(script);
+        using var document = JsonDocument.Parse(result);
+        return document.RootElement.ValueKind == JsonValueKind.True;
+    }
+
+    private static string ReadString(JsonElement element, string propertyName) =>
+        element.TryGetProperty(propertyName, out var property) && property.ValueKind == JsonValueKind.String
+            ? property.GetString() ?? string.Empty
+            : string.Empty;
+
+    private static string? ReadNullableString(JsonElement element, string propertyName) =>
+        !element.TryGetProperty(propertyName, out var property) || property.ValueKind is JsonValueKind.Null or JsonValueKind.Undefined
+            ? null
+            : property.ValueKind == JsonValueKind.String ? property.GetString() : null;
+
+    private static double ReadDouble(JsonElement element, string propertyName) =>
+        element.TryGetProperty(propertyName, out var property) && property.TryGetDouble(out var value)
+            ? value
+            : 0;
+
+    private static bool AreFinite(params double[] values) => values.All(double.IsFinite);
+
+    private void PublishSnapshot() => SnapshotChanged?.Invoke(Snapshot);
+
+    private static bool IsBlank(string? address) =>
+        string.IsNullOrWhiteSpace(address) || string.Equals(address, "about:blank", StringComparison.OrdinalIgnoreCase);
+
+    private static bool IsAllowedUri(string address) =>
+        Uri.TryCreate(address, UriKind.Absolute, out var uri)
+        && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps
+            || uri.Scheme == "about" && uri.AbsoluteUri.Equals("about:blank", StringComparison.OrdinalIgnoreCase));
+
+    private static string ResolveAddress(string input)
+    {
+        var value = input.Trim();
+        if (value.Length == 0) return "about:blank";
+        if (Uri.TryCreate(value, UriKind.Absolute, out var absolute))
+        {
+            if (absolute.Scheme is "http" or "https") return absolute.AbsoluteUri;
+            if (absolute.Scheme == "about" && absolute.AbsoluteUri.Equals("about:blank", StringComparison.OrdinalIgnoreCase))
+            {
+                return "about:blank";
+            }
+            if (Regex.IsMatch(value, "^(localhost|127(?:\\.\\d{1,3}){3})(:\\d+)?(/|$)", RegexOptions.IgnoreCase))
+            {
+                return "http://" + value;
+            }
+            return SearchAddress(value);
+        }
+
+        if (value.Any(char.IsWhiteSpace)) return SearchAddress(value);
+        if (Regex.IsMatch(value, "^(localhost|127(?:\\.\\d{1,3}){3})(:\\d+)?(/|$)", RegexOptions.IgnoreCase))
+        {
+            return "http://" + value;
+        }
+        if (!value.Contains('.')) return SearchAddress(value);
+        return "https://" + value;
+    }
+
+    private static string SearchAddress(string query) =>
+        "https://www.google.com/search?q=" + Uri.EscapeDataString(query);
+
+    private static string GetHostLabel(string address)
+    {
+        return Uri.TryCreate(address, UriKind.Absolute, out var uri)
+            ? uri.Host
+            : "Nova aba";
+    }
+
+    private void ShowError(string message)
+    {
+        BrowserErrorText.Text = message;
+        BrowserErrorPanel.Visibility = Visibility.Visible;
+    }
+
+    private async void NewTabButton_Click(object sender, RoutedEventArgs e)
+    {
+        try { await OpenTabAsync(); }
+        catch (Exception exception) when (exception is InvalidOperationException or System.Runtime.InteropServices.COMException or IOException)
+        {
+            ShowError("Não foi possível abrir uma nova aba.");
+        }
+    }
+
+    private void ClosePanelButton_Click(object sender, RoutedEventArgs e) => CloseRequested?.Invoke(this, new RoutedEventArgs());
+
+    private void BackButton_Click(object sender, RoutedEventArgs e) => GoBack();
+
+    private void ForwardButton_Click(object sender, RoutedEventArgs e) => GoForward();
+
+    private void ReloadButton_Click(object sender, RoutedEventArgs e) => Reload();
+
+    private async void GoButton_Click(object sender, RoutedEventArgs e) => await NavigateFromTextBoxAsync(AddressBox);
+
+    private async void AddressBox_KeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Enter) return;
+        e.Handled = true;
+        await NavigateFromTextBoxAsync(AddressBox);
+    }
+
+    private async void NewTabSearchBox_KeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Enter) return;
+        e.Handled = true;
+        await NavigateFromTextBoxAsync(NewTabSearchBox);
+    }
+
+    private void NewTabSearchBox_TextChanged(object sender, TextChangedEventArgs e)
+    {
+        if (NewTabSearchPlaceholder is not null)
+        {
+            NewTabSearchPlaceholder.Visibility = string.IsNullOrEmpty(NewTabSearchBox.Text)
+                ? Visibility.Visible
+                : Visibility.Collapsed;
+        }
+    }
+
+    private async Task NavigateFromTextBoxAsync(TextBox source)
+    {
+        var address = source.Text.Trim();
+        if (address.Length == 0) return;
+        source.Clear();
+        try
+        {
+            await NavigateActiveAsync(address);
+            AddressBox.Focus();
+        }
+        catch (Exception exception) when (exception is InvalidOperationException or System.Runtime.InteropServices.COMException or IOException)
+        {
+            ShowError("Não foi possível abrir este endereço.");
+        }
+    }
+
+    private void AddressBox_TextChanged(object sender, TextChangedEventArgs e)
+    {
+        if (!_updatingAddress && AddressPlaceholder is not null)
+        {
+            AddressPlaceholder.Visibility = string.IsNullOrEmpty(AddressBox.Text) ? Visibility.Visible : Visibility.Collapsed;
+        }
+    }
+
+    private async void TabButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button { Tag: string tabId }) await SelectTabAsync(tabId);
+    }
+
+    private async void CloseTabButton_Click(object sender, RoutedEventArgs e)
+    {
+        e.Handled = true;
+        if (sender is Button { Tag: string tabId }) await CloseTabAsync(tabId);
+    }
+
+    private async void BrowserWorkspace_PreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if ((Keyboard.Modifiers & ModifierKeys.Control) == 0) return;
+        switch (e.Key)
+        {
+            case Key.L:
+                AddressBox.Focus();
+                AddressBox.SelectAll();
+                e.Handled = true;
+                break;
+            case Key.T:
+                e.Handled = true;
+                await OpenTabAsync();
+                break;
+            case Key.W when _activeTab is not null:
+                e.Handled = true;
+                await CloseTabAsync(_activeTab.Id);
+                break;
+        }
+    }
+
+    private sealed class BrowserTab(string id, WebView2 view)
+    {
+        public string Id { get; } = id;
+        public WebView2 View { get; } = view;
+        public string Title { get; set; } = "Nova aba";
+        public string Address { get; set; } = "about:blank";
+        public bool IsActive { get; set; }
+        public bool IsLoading { get; set; }
+        public string? LastObservationId { get; set; }
+    }
+}

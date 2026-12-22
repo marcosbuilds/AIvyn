@@ -1,5 +1,9 @@
 # Navegador dedicado
 
+## Estado observado
+
+O cliente Windows possui um workspace de navegador manual em app/windows/, com abas, navegação e perfil WebView2 separado do perfil autenticado do AIvyn. O Brain Lab também tem um agente experimental de navegação com ferramentas observadas e pausas para ação humana. Esses dois caminhos não estão integrados; a automação do Brain não faz parte do produto de produção. O contrato atual do painel Windows está em [windows-browser-workspace.md](windows-browser-workspace.md).
+
 ## Objetivo
 
 Oferecer um ambiente web que Vyn possa utilizar com autorização, perfis persistentes e fronteiras de segurança claras.

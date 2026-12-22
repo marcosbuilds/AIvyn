@@ -152,7 +152,7 @@ public sealed class TurnstileBridge : IDisposable
         return $@"<!doctype html>
 <html lang=""pt-BR""><head><meta charset=""utf-8""><meta name=""viewport"" content=""width=device-width,initial-scale=1""><title>AIvyn · Verificação</title>
 <script src=""https://challenges.cloudflare.com/turnstile/v0/api.js"" async defer></script>
-<style>body{{margin:0;min-height:100vh;display:grid;place-items:center;background:#090909;color:#e6e2d9;font:16px Segoe UI, sans-serif}}main{{width:min(440px,calc(100% - 40px));padding:32px;border:1px solid #2ee6e2d9;border-radius:0 24px 0 24px;background:#141210;text-align:center}}h1{{font-size:24px;font-weight:500}}p{{color:#b9b2a6;line-height:1.5}}.cf-turnstile{{display:flex;justify-content:center;margin:24px 0}}</style></head>
+<style>body{{margin:0;min-height:100vh;display:grid;place-items:center;background:#141210;color:#e6e2d9;font:16px Segoe UI, sans-serif}}main{{width:min(440px,calc(100% - 40px));padding:32px;border:1px solid #2ee6e2d9;border-radius:0 24px 0 24px;background:#141210;text-align:center}}h1{{font-size:24px;font-weight:500}}p{{color:#b9b2a6;line-height:1.5}}.cf-turnstile{{display:flex;justify-content:center;margin:24px 0}}</style></head>
 <body><main><h1>Verificação final</h1><p>Confirme que você é uma pessoa para terminar o login no AIvyn.</p>
 <div class=""cf-turnstile"" data-sitekey=""{safeSiteKey}"" data-action=""desktop_login"" data-theme=""dark"" data-callback=""captchaDone"" data-error-callback=""captchaError"" data-expired-callback=""captchaExpired""></div>
 <p id=""status"">Aguardando verificação…</p></main>

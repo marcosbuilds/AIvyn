@@ -8,15 +8,47 @@ namespace Aivyn.Windows.Services;
 
 public sealed class AivynAuthClient : IDisposable
 {
-    private static readonly string[] ApiOrigins =
-    [
-        Environment.GetEnvironmentVariable("AIVYN_API_ORIGIN")?.TrimEnd('/') ?? "https://api.itsaivyn.com",
-        "https://orbit-8781dee9.aclclouds.online",
-    ];
+    private const string LocalDevelopmentApiOrigin = "http://127.0.0.1:4179";
+    private const string ProductionApiOrigin = "https://api.itsaivyn.com";
+    public const string AccountSessionCookieName = "aivyn_account_session";
+    private static readonly string[] ApiOrigins = ResolveApiOrigins();
 
     private readonly HttpClient _httpClient = new() { Timeout = TimeSpan.FromSeconds(20) };
 
     public static string TurnstileSiteKey => Environment.GetEnvironmentVariable("AIVYN_TURNSTILE_SITE_KEY")?.Trim() ?? string.Empty;
+    public static Uri ApiBaseUri => new(ApiOrigins[0], UriKind.Absolute);
+
+    public static bool LocalDevelopmentTurnstileBypassEnabled => IsLoopbackOrigin(ApiOrigins[0]) &&
+#if DEBUG
+        true;
+#else
+        string.Equals(Environment.GetEnvironmentVariable("AIVYN_ENV"), "development", StringComparison.OrdinalIgnoreCase) &&
+        string.Equals(Environment.GetEnvironmentVariable("AIVYN_ALLOW_INSECURE_TURNSTILE"), "true", StringComparison.OrdinalIgnoreCase);
+#endif
+
+    private static string[] ResolveApiOrigins()
+    {
+        var configured = Environment.GetEnvironmentVariable("AIVYN_API_ORIGIN")?.Trim().TrimEnd('/');
+        if (Uri.TryCreate(configured, UriKind.Absolute, out var configuredUri)
+            && configuredUri.Scheme is "http" or "https"
+            && string.IsNullOrEmpty(configuredUri.UserInfo))
+        {
+            return [configuredUri.GetLeftPart(UriPartial.Authority).TrimEnd('/')];
+        }
+
+#if DEBUG
+        return [LocalDevelopmentApiOrigin];
+#else
+        return [ProductionApiOrigin, "https://orbit-8781dee9.aclclouds.online"];
+#endif
+    }
+
+    private static bool IsLoopbackOrigin(string origin)
+    {
+        return Uri.TryCreate(origin, UriKind.Absolute, out var uri)
+            && uri.Scheme == Uri.UriSchemeHttp
+            && uri.IsLoopback;
+    }
 
     public static bool TryNormalizeEmail(string input, out string email)
     {
@@ -46,7 +78,7 @@ public sealed class AivynAuthClient : IDisposable
                 if (response.IsSuccessStatusCode)
                 {
                     var session = JsonSerializer.Deserialize<AuthSession>(body, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
-                    return session is null
+                    return session is null || string.IsNullOrWhiteSpace(session.SessionToken) || session.Account is null
                         ? (null, "A resposta de login não trouxe uma sessão válida.")
                         : (session, null);
                 }
@@ -62,6 +94,10 @@ public sealed class AivynAuthClient : IDisposable
             catch (HttpRequestException)
             {
                 return (null, "Não foi possível conectar ao serviço agora.");
+            }
+            catch (JsonException)
+            {
+                return (null, "O serviço respondeu de um jeito inesperado. Tente novamente.");
             }
         }
 
@@ -86,7 +122,7 @@ public sealed class AivynAuthClient : IDisposable
                 if (response.IsSuccessStatusCode)
                 {
                     var session = JsonSerializer.Deserialize<AuthSession>(body, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
-                    return session is null
+                    return session is null || string.IsNullOrWhiteSpace(session.SessionToken) || session.Account is null
                         ? (null, "A resposta de login não trouxe uma sessão válida.")
                         : (session, null);
                 }
@@ -102,6 +138,10 @@ public sealed class AivynAuthClient : IDisposable
             catch (HttpRequestException)
             {
                 return (null, "Não foi possível conectar ao serviço agora.");
+            }
+            catch (JsonException)
+            {
+                return (null, "O serviço respondeu de um jeito inesperado. Tente novamente.");
             }
         }
 
@@ -123,7 +163,7 @@ public sealed class AivynAuthClient : IDisposable
                 if (response.IsSuccessStatusCode)
                 {
                     var result = JsonSerializer.Deserialize<AccountMeResponse>(body, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
-                    return result is null ? (null, "A sessão salva não é válida.") : (result.Account, null);
+                    return result?.Account is null ? (null, "A sessão salva não é válida.") : (result.Account, null);
                 }
 
                 if ((int)response.StatusCode is >= 400 and < 500)
@@ -137,6 +177,10 @@ public sealed class AivynAuthClient : IDisposable
             catch (HttpRequestException)
             {
                 return (null, "Não foi possível verificar a sessão agora.");
+            }
+            catch (JsonException)
+            {
+                return (null, "O serviço respondeu de um jeito inesperado. Tente novamente.");
             }
         }
 

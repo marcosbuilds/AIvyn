@@ -1,14 +1,15 @@
 # AIvyn for Windows
 
 Esta pasta contém a primeira superfície desktop do AIvyn. Ela é independente do
-site em `frontend/` e do agente local em `app/agent/`.
+agente local em `app/agent/`. Depois de autenticar, a janela hospeda a área do
+site `frontend/app/` com WebView2 para reaproveitar navegação e fluxos existentes.
 
 ## Responsabilidades
 
-- `MainWindow.xaml` e `MainWindow.xaml.cs`: janela sem título, estados inicial e de login.
+- `MainWindow.xaml` e `MainWindow.xaml.cs`: janela, início, login, navegação e área autenticada do site.
 - `services/`: clientes e pontes locais do fluxo de autenticação.
 - `models/`: contratos mínimos da sessão.
-- `assets/`: backgrounds fornecidos e assets de marca copiados do pacote aprovado.
+- `assets/`: backgrounds e marca, além do estilo e da camada de interação próprios do app Windows.
 
 O app não cria contas. O cadastro continua no site. A caixa postal `@itsaivyn.com`
 e a conta da plataforma AIvyn continuam conceitos diferentes, embora o login
@@ -23,9 +24,54 @@ Use o SDK presente no disco D:
 & D:\dotnet\dotnet.exe run --project app\windows\Aivyn.Windows.csproj
 ```
 
+O projeto usa o SDK WPF do WebView2 e precisa do Microsoft Edge WebView2 Runtime
+instalado no Windows. O perfil dedicado fica em `%LOCALAPPDATA%\Aivyn\WebView2`.
+
+## Endpoints locais e conta de teste
+
+Os builds `Debug` usam por padrão o preview `http://127.0.0.1:4178/app/` e a
+API local `http://127.0.0.1:4179`. Esses são os endpoints do sandbox descrito
+em `docs/operations/deployment.md`. O app abre o preview no navegador padrão
+para autenticar; se já houver uma sessão ativa ali, ela é reaproveitada pelo
+código de uso único do fluxo desktop. Depois da autorização, `Conversa` abre
+dentro da janela Windows. O app não cria uma segunda conta.
+
+Na área autenticada, o Windows aplica uma camada visual local sobre a mesma
+interface e os mesmos fluxos do site. Essa camada unifica o canvas, organiza a
+janela e a conversa e mantém as mudanças fora do deploy web. As escolhas de
+aprovação, modelo e raciocínio ficam salvas no perfil local do app; a API atual
+não recebe essas preferências. Anexos e resumo permanecem indisponíveis. O
+VynCore é um artefato experimental do Brain que não gera respostas de conversa;
+se selecionado, o app bloqueia o envio e informa que o modelo ainda não está
+disponível para chat.
+
+`AIVYN_APP_URL` e `AIVYN_API_ORIGIN` permitem apontar o build local para outros
+endereços de desenvolvimento. O seletor lista `Padrão` e `VynCore`; o chat
+atual não disponibiliza uma lista de modelos integrada. As preferências de modelo,
+velocidade e raciocínio ficam locais e ainda não são enviadas à API.
+
+Builds `Release` usam a superfície e a API publicadas por padrão. O login direto
+por e-mail acompanha o bypass local de verificação somente no `Debug`, com a API
+em loopback; builds `Release` mantêm a verificação humana obrigatória.
+
+## Navegador integrado
+
+O botão de navegador da conversa abre o painel lateral do app. Ele tem abas,
+barra de endereço e pesquisa, navegação manual, voltar, avançar e recarregar.
+O perfil WebView2 fica separado da sessão autenticada do AIvyn em
+`%LOCALAPPDATA%\Aivyn\Browser`.
+
+`IBrowserWorkspaceController` é a interface própria do app para as abas,
+navegação, observação da página e interação com controles. `MainWindow.BrowserController`
+expõe essa superfície para o runtime final consumir o mesmo navegador quando o
+modelo for compilado e instalado. A interface permanece dentro do app: não
+importa o pacote de laboratório, abre portas ou aponta para outro checkout.
+Campos de senha continuam sob controle manual da pessoa.
+
 ## Retorno do navegador
 
-O botão `Continuar com itsaivyn` abre `app.itsaivyn.com` com `desktop=1` e uma
+O botão `Continuar com itsaivyn` abre o endereço definido por
+`AIVYN_APP_URL` (ou o endereço padrão do tipo de build) com `desktop=1` e uma
 `return_uri` loopback contendo um `state`. Para completar o fluxo, a superfície
 web deve redirecionar essa URI somente depois de autenticar a conta, usando um
 código de uso único:
@@ -41,8 +87,11 @@ backend emite um código aleatório curto, vinculado ao hash da sessão web, ao
 `POST /api/auth/desktop/exchange` com `{ code, return_uri, state }`. O código é
 consumido atomicamente e só pode ser trocado uma vez. A resposta contém uma
 nova sessão de conta, que o app grava apenas protegida pela DPAPI do usuário em
-`%LOCALAPPDATA%\Aivyn\account.session`; o token não é colocado na URL, na UI,
-em logs ou em arquivo plaintext.
+`%LOCALAPPDATA%\Aivyn\account.session`. Ao abrir o site dentro do app, a sessão
+também é aplicada como cookie `HttpOnly` no domínio da API do WebView2; ela não
+fica disponível ao JavaScript da página nem é colocada na URL. O logout remove
+o cookie do WebView2 e a sessão local protegida por DPAPI. Navegações para outra
+origem são bloqueadas; links externos `https` são abertos no navegador padrão.
 
 O contrato local está implementado e testado. A integração externa real do
 seletor itsaivyn ainda depende de a superfície publicada executar o contrato de

@@ -10,13 +10,18 @@ namespace Aivyn.Windows.Services;
 
 public sealed class BrowserAuthBridge : IDisposable
 {
+    private const string LocalDevelopmentAppUrl = "http://127.0.0.1:4178/app/";
+    private const string ProductionAppUrl = "https://app.itsaivyn.com/app/";
     private TcpListener? _listener;
     private string? _state;
     private Uri? _callbackUri;
 
-    public Uri Start(string browserUrl = "https://app.itsaivyn.com/app/")
+    public static Uri ApplicationUri => new(ResolveBrowserUrl(null), UriKind.Absolute);
+
+    public Uri Start(string? browserUrl = null)
     {
         Stop();
+        browserUrl = ResolveBrowserUrl(browserUrl);
         _listener = new TcpListener(IPAddress.Loopback, 0);
         _listener.Start();
         var port = ((IPEndPoint)_listener.LocalEndpoint).Port;
@@ -26,6 +31,38 @@ public sealed class BrowserAuthBridge : IDisposable
         var target = $"{browserUrl}{separator}desktop=1&return_uri={Uri.EscapeDataString(_callbackUri.ToString())}";
         Process.Start(new ProcessStartInfo(target) { UseShellExecute = true });
         return _callbackUri;
+    }
+
+    private static string ResolveBrowserUrl(string? browserUrl)
+    {
+        var configured = Environment.GetEnvironmentVariable("AIVYN_APP_URL")?.Trim();
+        var selected = !string.IsNullOrWhiteSpace(browserUrl)
+            ? browserUrl.Trim()
+            : !string.IsNullOrWhiteSpace(configured)
+                ? configured
+                : DefaultBrowserUrl;
+
+        if (!Uri.TryCreate(selected, UriKind.Absolute, out var uri)
+            || uri.Scheme is not "http" and not "https"
+            || !string.IsNullOrEmpty(uri.UserInfo)
+            || !string.IsNullOrEmpty(uri.Fragment))
+        {
+            throw new InvalidOperationException("A URL de entrada do AIvyn não é válida.");
+        }
+
+        return uri.ToString();
+    }
+
+    private static string DefaultBrowserUrl
+    {
+        get
+        {
+#if DEBUG
+            return LocalDevelopmentAppUrl;
+#else
+            return ProductionAppUrl;
+#endif
+        }
     }
 
     public async Task<BrowserAuthResult?> WaitForCodeAsync(TimeSpan timeout, CancellationToken cancellationToken = default)

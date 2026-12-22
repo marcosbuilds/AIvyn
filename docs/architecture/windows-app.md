@@ -58,6 +58,10 @@ por `state`. O backend AIvyn valida o resultado e emite sua sessão própria. O
 callback de uso único já existente protege uma troca interna de sessão AIvyn;
 ele não substitui o OAuth do provedor.
 
+## Workspace de navegador
+
+A janela Windows oferece navegação manual em um painel WebView2 com abas e perfil próprio, separado da sessão autenticada. IBrowserWorkspaceController expõe a superfície local para navegação e observação de controles. O Brain Lab ainda não consome esse contrato; a implementação do painel e seus limites estão em [windows-browser-workspace.md](windows-browser-workspace.md).
+
 ## Assets e publicação
 
 Os backgrounds anexados foram copiados para `app/windows/assets/backgrounds/`.
