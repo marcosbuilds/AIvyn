@@ -10,6 +10,7 @@ pub struct RuntimeConfig {
     pub database_path: PathBuf,
     pub embedding_model_dir: PathBuf,
     pub privacy_mode: PrivacyMode,
+    pub chat_memory_mode: ChatMemoryMode,
     pub model: Option<ModelBinding>,
 }
 
@@ -18,6 +19,30 @@ pub struct RuntimeConfig {
 pub enum PrivacyMode {
     LocalOnly,
     RemoteAllowed,
+}
+
+#[derive(Clone, Copy, Debug, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum ChatMemoryMode {
+    Off,
+    UserEpisodes,
+}
+
+impl ChatMemoryMode {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Off => "off",
+            Self::UserEpisodes => "user_episodes",
+        }
+    }
+
+    fn parse(value: &str) -> Result<Self> {
+        match value {
+            "off" => Ok(Self::Off),
+            "user_episodes" => Ok(Self::UserEpisodes),
+            _ => bail!("BRAIN_CHAT_MEMORY_MODE must be off or user_episodes, got {value}"),
+        }
+    }
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -48,6 +73,9 @@ impl RuntimeConfig {
             "remote_allowed" => PrivacyMode::RemoteAllowed,
             value => bail!("BRAIN_PRIVACY_MODE must be local_only or remote_allowed, got {value}"),
         };
+        let chat_memory_mode = ChatMemoryMode::parse(
+            &env::var("BRAIN_CHAT_MEMORY_MODE").unwrap_or_else(|_| "off".into()),
+        )?;
         let provider = env::var("BRAIN_MODEL_PROVIDER")
             .ok()
             .filter(|value| !value.trim().is_empty());
@@ -111,6 +139,7 @@ impl RuntimeConfig {
             database_path,
             embedding_model_dir,
             privacy_mode,
+            chat_memory_mode,
             model,
         })
     }
@@ -134,4 +163,19 @@ pub fn ensure_parent(path: &std::path::Path) -> Result<()> {
             .with_context(|| format!("could not create database directory {}", parent.display()))?;
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::ChatMemoryMode;
+
+    #[test]
+    fn chat_memory_mode_is_explicit_and_off_is_the_default_value() {
+        assert_eq!(ChatMemoryMode::parse("off").unwrap(), ChatMemoryMode::Off);
+        assert_eq!(
+            ChatMemoryMode::parse("user_episodes").unwrap(),
+            ChatMemoryMode::UserEpisodes
+        );
+        assert!(ChatMemoryMode::parse("always_think").is_err());
+    }
 }

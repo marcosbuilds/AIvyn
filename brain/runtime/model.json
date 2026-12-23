@@ -17,6 +17,14 @@
     "general: isolated by environment",
     "personal: isolated by environment and owner"
   ],
+  "chat_memory": {
+    "configuration": "BRAIN_CHAT_MEMORY_MODE",
+    "default": "off",
+    "modes": {
+      "off": "Chat does not automatically persist user turns.",
+      "user_episodes": "Persists completed user turns as personal episodes; BRAIN_PRIVACY_MODE determines whether remote recall may use them."
+    }
+  },
   "training": {
     "encoder_weights": "pretrained upstream weights, frozen",
     "loran_specific_learned_weights": false,

@@ -157,6 +157,24 @@ pub struct RecallHit {
     pub activation_score: f32,
 }
 
+#[derive(Clone, Debug, Serialize)]
+pub struct HybridRecallCandidateDiagnostic {
+    pub memory_id: i64,
+    pub source_ref: Option<String>,
+    pub semantic_rank: Option<usize>,
+    pub lexical_rank: Option<usize>,
+    pub fused_rank: usize,
+    pub fused_score: f32,
+}
+
+#[derive(Clone, Debug, Serialize)]
+pub struct HybridRecallDiagnostics {
+    pub semantic_candidate_count: usize,
+    pub lexical_candidate_count: usize,
+    pub candidate_count: usize,
+    pub candidates: Vec<HybridRecallCandidateDiagnostic>,
+}
+
 struct MemoryIndex {
     hnsw: Hnsw<'static, f32, DistCosine>,
     indexed_count: usize,
@@ -484,10 +502,63 @@ impl MemoryStore {
         limit: usize,
         boundary: RecallBoundary,
     ) -> Result<Vec<RecallHit>> {
+        let (hits, _) = self.recall_hybrid_inner(
+            environment_id,
+            owner_id,
+            query_embedding,
+            query_text,
+            limit,
+            boundary,
+            false,
+        )?;
+        Ok(hits)
+    }
+
+    #[doc(hidden)]
+    pub fn recall_hybrid_with_diagnostics(
+        &mut self,
+        environment_id: &str,
+        owner_id: &str,
+        query_embedding: &[f32],
+        query_text: &str,
+        limit: usize,
+        boundary: RecallBoundary,
+    ) -> Result<(Vec<RecallHit>, HybridRecallDiagnostics)> {
+        let (hits, diagnostics) = self.recall_hybrid_inner(
+            environment_id,
+            owner_id,
+            query_embedding,
+            query_text,
+            limit,
+            boundary,
+            true,
+        )?;
+        let Some(diagnostics) = diagnostics else {
+            bail!("hybrid recall diagnostics were not captured");
+        };
+        Ok((hits, diagnostics))
+    }
+
+    fn recall_hybrid_inner(
+        &mut self,
+        environment_id: &str,
+        owner_id: &str,
+        query_embedding: &[f32],
+        query_text: &str,
+        limit: usize,
+        boundary: RecallBoundary,
+        capture_diagnostics: bool,
+    ) -> Result<(Vec<RecallHit>, Option<HybridRecallDiagnostics>)> {
         ensure!(query_text.len() <= 16_000, "query exceeds 16 KB");
         ensure!(limit <= 100, "recall limit cannot exceed 100");
         if limit == 0 {
-            return Ok(Vec::new());
+            let diagnostics = capture_diagnostics.then_some(HybridRecallDiagnostics {
+                semantic_candidate_count: 0,
+                lexical_candidate_count: 0,
+                candidate_count: 0,
+                candidates: Vec::new(),
+            });
+            return Ok((Vec::new(), diagnostics));
         }
         let candidate_limit = limit.saturating_mul(8).max(INDEX_NEIGHBORHOOD).min(100);
         let semantic_hits = self.recall_ranked(
@@ -498,6 +569,7 @@ impl MemoryStore {
             boundary,
             false,
         )?;
+        let semantic_candidate_count = semantic_hits.len();
         let lexical_hits = self.lexical_recall_hits(
             environment_id,
             owner_id,
@@ -505,14 +577,23 @@ impl MemoryStore {
             candidate_limit,
             boundary,
         )?;
+        let lexical_candidate_count = lexical_hits.len();
 
         let mut fused_scores = HashMap::<i64, f32>::new();
         let mut fused_hits = HashMap::<i64, RecallHit>::new();
+        let mut semantic_ranks = HashMap::<i64, usize>::new();
+        let mut lexical_ranks = HashMap::<i64, usize>::new();
         for (rank, hit) in semantic_hits.into_iter().enumerate() {
+            if capture_diagnostics {
+                semantic_ranks.insert(hit.memory.id, rank + 1);
+            }
             *fused_scores.entry(hit.memory.id).or_default() += reciprocal_rank_fusion_weight(rank);
             fused_hits.insert(hit.memory.id, hit);
         }
         for (rank, hit) in lexical_hits.into_iter().enumerate() {
+            if capture_diagnostics {
+                lexical_ranks.insert(hit.memory.id, rank + 1);
+            }
             *fused_scores.entry(hit.memory.id).or_default() += reciprocal_rank_fusion_weight(rank);
             fused_hits.entry(hit.memory.id).or_insert(hit);
         }
@@ -528,9 +609,26 @@ impl MemoryStore {
                 .then_with(|| right.memory.created_at.cmp(&left.memory.created_at))
                 .then_with(|| left.memory.id.cmp(&right.memory.id))
         });
+        let diagnostics = capture_diagnostics.then(|| HybridRecallDiagnostics {
+            semantic_candidate_count,
+            lexical_candidate_count,
+            candidate_count: candidates.len(),
+            candidates: candidates
+                .iter()
+                .enumerate()
+                .map(|(rank, hit)| HybridRecallCandidateDiagnostic {
+                    memory_id: hit.memory.id,
+                    source_ref: hit.memory.source_ref.clone(),
+                    semantic_rank: semantic_ranks.get(&hit.memory.id).copied(),
+                    lexical_rank: lexical_ranks.get(&hit.memory.id).copied(),
+                    fused_rank: rank + 1,
+                    fused_score: fused_scores[&hit.memory.id],
+                })
+                .collect(),
+        });
         candidates.truncate(limit);
         self.mark_accessed(&mut candidates)?;
-        Ok(candidates)
+        Ok((candidates, diagnostics))
     }
 
     fn lexical_recall_hits(
@@ -1043,7 +1141,7 @@ mod tests {
             &[1.0, 0.0],
         )?;
 
-        let hits = store.recall_hybrid(
+        let (hits, diagnostics) = store.recall_hybrid_with_diagnostics(
             "lab",
             "marcos",
             &[1.0, 0.0],
@@ -1056,9 +1154,23 @@ mod tests {
             .iter()
             .find(|hit| hit.memory.id == expected_id)
             .expect("lexical match should survive semantic candidate filtering");
+        let target_diagnostic = diagnostics
+            .candidates
+            .iter()
+            .find(|candidate| candidate.memory_id == expected_id)
+            .expect("lexical candidate should be available for diagnosis");
         assert_eq!(target.memory.privacy, MemoryPrivacy::RemoteAllowed);
         assert!(matches!(target.memory.scope, MemoryScope::General { .. }));
         assert_eq!(target.memory.access_count, 1);
+        assert_eq!(target_diagnostic.lexical_rank, Some(1));
+        assert_eq!(target_diagnostic.semantic_rank, None);
+        assert_eq!(
+            target_diagnostic.fused_rank,
+            hits.iter()
+                .position(|hit| hit.memory.id == expected_id)
+                .expect("diagnostic candidate should be in the returned ranking")
+                + 1
+        );
         assert!(
             hits.iter()
                 .all(|hit| hit.memory.content != "mangosteen calibration phrase private copy")

@@ -2,7 +2,7 @@ use std::env;
 use std::io::{self, BufRead, Write};
 
 use anyhow::{Context, Result, bail};
-use brain_runtime::config::RuntimeConfig;
+use brain_runtime::config::{ChatMemoryMode, PrivacyMode, RuntimeConfig};
 use brain_runtime::memory::{
     MemoryInput, MemoryKind, MemoryPrivacy, MemoryScope, MemoryStore, RecallBoundary,
 };
@@ -76,6 +76,7 @@ fn doctor() -> Result<()> {
         "database_path": config.database_path,
         "database_parent_ready": db_parent_writable,
         "privacy_mode": config.privacy_mode,
+        "chat_memory_mode": config.chat_memory_mode,
         "language_model": config.model,
         "embedding_model": {
             "id": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
@@ -240,8 +241,9 @@ fn chat(args: &[String]) -> Result<()> {
     let mut store = MemoryStore::open(&config.database_path)?;
     let mut history = Vec::<ChatMessage>::new();
     println!(
-        "{FIRST_MODEL_NAME} {RUNTIME_VERSION} · {} · /sair encerra",
-        client.model_id()
+        "{FIRST_MODEL_NAME} {RUNTIME_VERSION} · {} · memória: {} · /sair encerra",
+        client.model_id(),
+        config.chat_memory_mode.as_str()
     );
     let stdin = io::stdin();
     let mut stdout = io::stdout().lock();
@@ -274,6 +276,24 @@ fn chat(args: &[String]) -> Result<()> {
         let reply = client.complete(&messages, 512)?;
         writeln!(stdout, "{}", reply.content)?;
         stdout.flush()?;
+        if config.chat_memory_mode == ChatMemoryMode::UserEpisodes {
+            let privacy = match config.privacy_mode {
+                PrivacyMode::LocalOnly => MemoryPrivacy::LocalOnly,
+                PrivacyMode::RemoteAllowed => MemoryPrivacy::RemoteAllowed,
+            };
+            if let Err(error) = store_user_episode(
+                &mut store,
+                &args[0],
+                &args[1],
+                question,
+                &query_embedding,
+                privacy,
+            ) {
+                eprintln!(
+                    "brain: resposta enviada, mas a memória da fala não foi salva: {error:#}"
+                );
+            }
+        }
         history.push(ChatMessage {
             role: "user".into(),
             content: question.to_string(),
@@ -287,6 +307,28 @@ fn chat(args: &[String]) -> Result<()> {
         }
     }
     Ok(())
+}
+
+fn store_user_episode(
+    store: &mut MemoryStore,
+    environment_id: &str,
+    owner_id: &str,
+    user_turn: &str,
+    embedding: &[f32],
+    privacy: MemoryPrivacy,
+) -> Result<i64> {
+    store.remember(
+        MemoryScope::personal(environment_id, owner_id),
+        MemoryInput {
+            kind: MemoryKind::Episode,
+            content: user_turn.to_string(),
+            source_ref: None,
+            confidence: 1.0,
+            importance: 0.5,
+            privacy,
+        },
+        embedding,
+    )
 }
 
 fn messages_for_turn(
@@ -378,7 +420,8 @@ fn print_help() {
          brain ask <environment> <owner> <question>\n\
          brain chat <environment> <owner>\n\
          brain forget <general|personal> <environment> <owner|-> <id>\n\
-         brain stats <environment> <owner>"
+         brain stats <environment> <owner>\n\
+         Chat memory: BRAIN_CHAT_MEMORY_MODE=off|user_episodes (default off)"
     );
 }
 
@@ -420,5 +463,45 @@ mod tests {
         let system = &messages[0].content;
         assert!(system.contains("\"host_declared_model_developer\":null"));
         assert!(system.contains("does not specify it"));
+    }
+
+    #[test]
+    fn user_episode_memory_is_personal_and_inherits_privacy_boundary() -> Result<()> {
+        let mut store = MemoryStore::in_memory()?;
+        store_user_episode(
+            &mut store,
+            "lab",
+            "marcos",
+            "O projeto deve manter memória após reiniciar.",
+            &[1.0, 0.0],
+            MemoryPrivacy::LocalOnly,
+        )?;
+
+        let hits = store.recall_hybrid(
+            "lab",
+            "marcos",
+            &[1.0, 0.0],
+            "memória após reiniciar",
+            3,
+            RecallBoundary::Local,
+        )?;
+        assert_eq!(hits.len(), 1);
+        assert_eq!(hits[0].memory.kind, MemoryKind::Episode);
+        assert_eq!(hits[0].memory.privacy, MemoryPrivacy::LocalOnly);
+        assert!(matches!(
+            hits[0].memory.scope,
+            MemoryScope::Personal { ref owner_id, .. } if owner_id == "marcos"
+        ));
+
+        let other_owner_hits = store.recall_hybrid(
+            "lab",
+            "another-user",
+            &[1.0, 0.0],
+            "memória após reiniciar",
+            3,
+            RecallBoundary::Local,
+        )?;
+        assert!(other_owner_hits.is_empty());
+        Ok(())
     }
 }

@@ -1,16 +1,17 @@
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fs::File;
 use std::io::{BufReader, BufWriter, Read, Write};
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result, ensure};
-use serde::Deserialize;
 use serde::Deserializer;
 use serde::de::{Error as DeError, SeqAccess, Visitor};
+use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
 use brain_runtime::memory::{
-    MemoryInput, MemoryKind, MemoryPrivacy, MemoryScope, MemoryStore, RecallBoundary,
+    HybridRecallCandidateDiagnostic, MemoryInput, MemoryKind, MemoryPrivacy, MemoryScope,
+    MemoryStore, RecallBoundary,
 };
 use brain_runtime::model::LocalEmbedder;
 
@@ -22,6 +23,8 @@ struct DatasetEntry {
     #[serde(default)]
     question_id: String,
     question: String,
+    #[serde(default)]
+    question_type: String,
     #[serde(default)]
     answer_session_ids: Vec<String>,
     #[serde(default)]
@@ -38,8 +41,37 @@ struct Turn {
     content: String,
 }
 
+#[derive(Clone, Serialize)]
+struct TopTenRankings {
+    semantic_exact: Vec<String>,
+    semantic_hnsw: Vec<String>,
+    bm25: Vec<String>,
+    exact_semantic_plus_bm25_rrf: Vec<String>,
+    hybrid_runtime: Vec<String>,
+}
+
+#[derive(Clone, Serialize)]
+struct CandidateDiagnostic {
+    memory_id: i64,
+    source_ref: Option<String>,
+    semantic_rank: Option<usize>,
+    lexical_rank: Option<usize>,
+    fused_rank: usize,
+    fused_score: f32,
+    is_gold: bool,
+}
+
 #[derive(Clone)]
 struct QueryMetrics {
+    question_id: String,
+    question_type: String,
+    question: String,
+    gold_session_ids: Vec<String>,
+    rankings: TopTenRankings,
+    diagnosis: &'static str,
+    candidate_pool_size: usize,
+    gold_in_candidate_pool: usize,
+    candidate_diagnostics: Vec<CandidateDiagnostic>,
     loran_any: [f64; 4],
     exact_any: [f64; 4],
     loran_all: [f64; 4],
@@ -300,7 +332,7 @@ fn evaluate_entry(
         .filter_map(|hit| hit.memory.source_ref.as_deref())
         .collect::<Vec<_>>();
     let (_, fallbacks_before_hybrid) = store.remote_recall_stats();
-    let hybrid_hits = store.recall_hybrid(
+    let (hybrid_hits, hybrid_trace) = store.recall_hybrid_with_diagnostics(
         &environment_id,
         "benchmark",
         question_embedding,
@@ -319,7 +351,60 @@ fn evaluate_entry(
     let (bm25_any, bm25_all, bm25_mrr) = metrics(&bm25_ids, &gold);
     let (rrf_any, rrf_all, rrf_mrr) = metrics(&rrf_ids, &gold);
     let (hybrid_any, hybrid_all, hybrid_mrr) = metrics(&hybrid_ids, &gold);
+    let diagnosis = classify_hybrid_recall(&gold, &hybrid_trace.candidates, &hybrid_ids);
+    let all_gold_recalled = diagnosis == "complete_top10_recall";
+    let mut gold_session_ids = entry.answer_session_ids.clone();
+    gold_session_ids.sort();
+    gold_session_ids.dedup();
+    let candidate_diagnostics = hybrid_trace
+        .candidates
+        .iter()
+        .filter_map(|candidate| {
+            let is_gold = candidate
+                .source_ref
+                .as_deref()
+                .is_some_and(|source_ref| gold.contains(source_ref));
+            (is_gold || !all_gold_recalled).then(|| CandidateDiagnostic {
+                memory_id: candidate.memory_id,
+                source_ref: candidate.source_ref.clone(),
+                semantic_rank: candidate.semantic_rank,
+                lexical_rank: candidate.lexical_rank,
+                fused_rank: candidate.fused_rank,
+                fused_score: candidate.fused_score,
+                is_gold,
+            })
+        })
+        .collect();
+    let question_type = if entry.question_type.trim().is_empty() {
+        "unknown".to_string()
+    } else {
+        entry.question_type.clone()
+    };
     accumulator.queries.push(QueryMetrics {
+        question_id: entry.question_id,
+        question_type,
+        question: entry.question,
+        gold_session_ids,
+        rankings: TopTenRankings {
+            semantic_exact: top_ten(&exact_ids),
+            semantic_hnsw: top_ten(&loran_ids),
+            bm25: top_ten(&bm25_ids),
+            exact_semantic_plus_bm25_rrf: top_ten(&rrf_ids),
+            hybrid_runtime: top_ten(&hybrid_ids),
+        },
+        diagnosis,
+        candidate_pool_size: hybrid_trace.candidate_count,
+        gold_in_candidate_pool: hybrid_trace
+            .candidates
+            .iter()
+            .filter(|candidate| {
+                candidate
+                    .source_ref
+                    .as_deref()
+                    .is_some_and(|source_ref| gold.contains(source_ref))
+            })
+            .count(),
+        candidate_diagnostics,
         loran_any,
         exact_any,
         loran_all,
@@ -338,6 +423,39 @@ fn evaluate_entry(
         used_exact_fallback: fallbacks_after_hybrid > fallbacks_before_hybrid,
     });
     Ok(())
+}
+
+fn top_ten(ids: &[&str]) -> Vec<String> {
+    ids.iter().take(10).map(|id| (*id).to_string()).collect()
+}
+
+fn classify_hybrid_recall(
+    gold: &HashSet<String>,
+    candidates: &[HybridRecallCandidateDiagnostic],
+    hybrid_ids: &[&str],
+) -> &'static str {
+    if gold
+        .iter()
+        .all(|gold_id| hybrid_ids.iter().any(|hit_id| *hit_id == gold_id))
+    {
+        return "complete_top10_recall";
+    }
+    let gold_in_candidates = candidates
+        .iter()
+        .filter(|candidate| {
+            candidate
+                .source_ref
+                .as_deref()
+                .is_some_and(|source_ref| gold.contains(source_ref))
+        })
+        .count();
+    if gold_in_candidates == 0 {
+        "candidate_generation_miss"
+    } else if gold_in_candidates < gold.len() {
+        "candidate_pool_incomplete"
+    } else {
+        "fusion_or_top10_cutoff"
+    }
 }
 
 fn metrics(hits: &[&str], gold: &HashSet<String>) -> ([f64; 4], [f64; 4], f64) {
@@ -546,13 +664,112 @@ fn build_report(
                 .collect::<Vec<_>>(),
         )
     });
+    let hybrid_bm25_mrr_delta = mean(|query| query.hybrid_mrr - query.bm25_mrr);
+    let hybrid_bm25_mrr_ci = paired_bootstrap_ci(
+        &accumulator
+            .queries
+            .iter()
+            .map(|query| query.hybrid_mrr - query.bm25_mrr)
+            .collect::<Vec<_>>(),
+    );
+    let hybrid_bm25_any_ci = std::array::from_fn::<_, 4, _>(|index| {
+        paired_bootstrap_ci(
+            &accumulator
+                .queries
+                .iter()
+                .map(|query| query.hybrid_any[index] - query.bm25_any[index])
+                .collect::<Vec<_>>(),
+        )
+    });
+    let hybrid_bm25_all_ci = std::array::from_fn::<_, 4, _>(|index| {
+        paired_bootstrap_ci(
+            &accumulator
+                .queries
+                .iter()
+                .map(|query| query.hybrid_all[index] - query.bm25_all[index])
+                .collect::<Vec<_>>(),
+        )
+    });
     let exact_fallback_queries = accumulator
         .queries
         .iter()
         .filter(|query| query.used_exact_fallback)
         .count();
+    let mut queries_by_type = BTreeMap::<String, Vec<&QueryMetrics>>::new();
+    for query in &accumulator.queries {
+        queries_by_type
+            .entry(query.question_type.clone())
+            .or_default()
+            .push(query);
+    }
+    let retrieval_by_question_type = queries_by_type
+        .into_iter()
+        .map(|(question_type, queries)| {
+            let query_count = queries.len();
+            let mut diagnoses = BTreeMap::<String, usize>::new();
+            for query in &queries {
+                *diagnoses.entry(query.diagnosis.to_string()).or_default() += 1;
+            }
+            serde_json::json!({
+                "question_type": question_type,
+                "query_count": query_count,
+                "hybrid_recall_any_at_10": queries.iter().map(|query| query.hybrid_any[3]).sum::<f64>() / query_count as f64,
+                "hybrid_recall_all_at_10": queries.iter().map(|query| query.hybrid_all[3]).sum::<f64>() / query_count as f64,
+                "bm25_recall_any_at_10": queries.iter().map(|query| query.bm25_any[3]).sum::<f64>() / query_count as f64,
+                "bm25_recall_all_at_10": queries.iter().map(|query| query.bm25_all[3]).sum::<f64>() / query_count as f64,
+                "hybrid_mrr": queries.iter().map(|query| query.hybrid_mrr).sum::<f64>() / query_count as f64,
+                "bm25_mrr": queries.iter().map(|query| query.bm25_mrr).sum::<f64>() / query_count as f64,
+                "diagnosis_counts": diagnoses
+            })
+        })
+        .collect::<Vec<_>>();
+    let per_query_diagnostics = accumulator
+        .queries
+        .iter()
+        .map(|query| {
+            let present_gold = query
+                .candidate_diagnostics
+                .iter()
+                .filter(|candidate| candidate.is_gold)
+                .filter_map(|candidate| candidate.source_ref.as_ref())
+                .cloned()
+                .collect::<HashSet<_>>();
+            let missing_gold = query
+                .gold_session_ids
+                .iter()
+                .filter(|session_id| !present_gold.contains(*session_id))
+                .collect::<Vec<_>>();
+            let gold_candidate_ranks = query
+                .candidate_diagnostics
+                .iter()
+                .filter(|candidate| candidate.is_gold)
+                .collect::<Vec<_>>();
+            serde_json::json!({
+                "question_id": query.question_id,
+                "question_type": query.question_type,
+                "question": query.question,
+                "gold_session_ids": query.gold_session_ids,
+                "retrieval_top10": query.rankings,
+                "hybrid_diagnosis": query.diagnosis,
+                "hybrid_candidate_pool_size": query.candidate_pool_size,
+                "gold_in_hybrid_candidate_pool": query.gold_in_candidate_pool,
+                "gold_missing_from_hybrid_candidate_pool": missing_gold,
+                "gold_candidate_ranks": gold_candidate_ranks,
+                "hybrid_candidate_pool_on_failure": (query.diagnosis != "complete_top10_recall").then_some(&query.candidate_diagnostics),
+                "metrics": {
+                    "hybrid_recall_any_at_10": query.hybrid_any[3],
+                    "hybrid_recall_all_at_10": query.hybrid_all[3],
+                    "hybrid_mrr": query.hybrid_mrr,
+                    "bm25_recall_any_at_10": query.bm25_any[3],
+                    "bm25_recall_all_at_10": query.bm25_all[3],
+                    "bm25_mrr": query.bm25_mrr
+                }
+            })
+        })
+        .collect::<Vec<_>>();
     serde_json::json!({
         "experiment": "loran-direct-retrieval-longmemeval",
+        "diagnostics_schema": "loran-query-diagnostics-v1",
         "runtime_version": env!("CARGO_PKG_VERSION"),
         "dataset": data.file_name().and_then(|name| name.to_str()).unwrap_or("dataset"),
         "dataset_sha256": dataset_sha256,
@@ -564,6 +781,8 @@ fn build_report(
         "stored_memory_count": accumulator.total_memories,
         "remote_exact_fallback_queries": exact_fallback_queries,
         "remote_exact_fallback_rate": exact_fallback_queries as f64 / count as f64,
+        "retrieval_by_question_type": retrieval_by_question_type,
+        "per_query_diagnostics": per_query_diagnostics,
         "metrics": {
             "recall_any_at_k": {
                 "k": TOP_K,
@@ -574,7 +793,8 @@ fn build_report(
                 "loran_hybrid_runtime": hybrid_any,
                 "paired_loran_minus_exact_95_percent_ci": any_ci,
                 "paired_rrf_minus_exact_95_percent_ci": rrf_any_ci,
-                "paired_hybrid_minus_exact_95_percent_ci": hybrid_any_ci
+                "paired_hybrid_minus_exact_95_percent_ci": hybrid_any_ci,
+                "paired_hybrid_minus_bm25_95_percent_ci": hybrid_bm25_any_ci
             },
             "recall_all_at_k": {
                 "k": TOP_K,
@@ -585,7 +805,8 @@ fn build_report(
                 "loran_hybrid_runtime": hybrid_all,
                 "paired_loran_minus_exact_95_percent_ci": all_ci,
                 "paired_rrf_minus_exact_95_percent_ci": rrf_all_ci,
-                "paired_hybrid_minus_exact_95_percent_ci": hybrid_all_ci
+                "paired_hybrid_minus_exact_95_percent_ci": hybrid_all_ci,
+                "paired_hybrid_minus_bm25_95_percent_ci": hybrid_bm25_all_ci
             },
             "mrr": {
                 "loran_hnsw": mean(|query| query.loran_mrr),
@@ -598,7 +819,9 @@ fn build_report(
                 "paired_rrf_95_percent_ci": rrf_mrr_ci,
                 "loran_hybrid_runtime": mean(|query| query.hybrid_mrr),
                 "hybrid_difference": hybrid_mrr_delta,
-                "paired_hybrid_95_percent_ci": hybrid_mrr_ci
+                "paired_hybrid_95_percent_ci": hybrid_mrr_ci,
+                "hybrid_minus_bm25_difference": hybrid_bm25_mrr_delta,
+                "paired_hybrid_minus_bm25_95_percent_ci": hybrid_bm25_mrr_ci
             }
         },
         "method": {
@@ -706,5 +929,43 @@ mod tests {
         ];
         let scores = bm25_scores(&query, &documents);
         assert!(scores[0] > scores[1]);
+    }
+
+    #[test]
+    fn hybrid_diagnosis_separates_candidate_and_ranking_failures() {
+        let gold = HashSet::from(["answer-a".to_string(), "answer-b".to_string()]);
+        let candidate = |session_id: &str, fused_rank| HybridRecallCandidateDiagnostic {
+            memory_id: fused_rank as i64,
+            source_ref: Some(session_id.to_string()),
+            semantic_rank: None,
+            lexical_rank: Some(fused_rank),
+            fused_rank,
+            fused_score: 1.0 / fused_rank as f32,
+        };
+
+        assert_eq!(
+            classify_hybrid_recall(&gold, &[], &[]),
+            "candidate_generation_miss"
+        );
+        assert_eq!(
+            classify_hybrid_recall(&gold, &[candidate("answer-a", 1)], &["answer-a"]),
+            "candidate_pool_incomplete"
+        );
+        assert_eq!(
+            classify_hybrid_recall(
+                &gold,
+                &[candidate("answer-a", 1), candidate("answer-b", 11)],
+                &["answer-a"]
+            ),
+            "fusion_or_top10_cutoff"
+        );
+        assert_eq!(
+            classify_hybrid_recall(
+                &gold,
+                &[candidate("answer-a", 1), candidate("answer-b", 2)],
+                &["answer-a", "answer-b"]
+            ),
+            "complete_top10_recall"
+        );
     }
 }
