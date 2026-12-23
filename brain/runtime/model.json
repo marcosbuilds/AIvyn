@@ -25,6 +25,26 @@
       "user_episodes": "Persists completed user turns as personal episodes; BRAIN_PRIVACY_MODE determines whether remote recall may use them."
     }
   },
+  "session_protocol": {
+    "schema": "brain-session-event-v1",
+    "transport": "newline-delimited JSON over stdin/stdout",
+    "entrypoint": "brain session <environment> <owner> <session_id>",
+    "inputs": [
+      "user_message",
+      "clarification_response with matching question_id",
+      "cancel_question with matching question_id",
+      "end_session"
+    ],
+    "outputs": [
+      "progress events (started, waiting, completed, failed) with stable sequence numbers",
+      "clarification_requested",
+      "assistant_message",
+      "turn_completed, turn_cancelled, or turn_failed"
+    ],
+    "model_wait_heartbeat_seconds": 10,
+    "max_clarifications_per_turn": 5,
+    "tool_execution": "host-owned; the Brain emits session state and does not execute service tools"
+  },
   "training": {
     "encoder_weights": "pretrained upstream weights, frozen",
     "loran_specific_learned_weights": false,

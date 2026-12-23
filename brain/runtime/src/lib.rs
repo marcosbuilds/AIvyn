@@ -1,7 +1,9 @@
 pub mod config;
+pub mod events;
 pub mod memory;
 pub mod model;
 pub mod provider;
+pub mod session;
 
 pub const RUNTIME_VERSION: &str = env!("CARGO_PKG_VERSION");
 pub const FIRST_MODEL_NAME: &str = "Loran";

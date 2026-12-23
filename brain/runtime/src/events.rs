@@ -1,0 +1,201 @@
+use std::io::{self, Write};
+use std::time::{SystemTime, UNIX_EPOCH};
+
+use serde::{Deserialize, Serialize};
+
+pub const SESSION_EVENT_SCHEMA: &str = "brain-session-event-v1";
+
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum ProgressPhase {
+    MemorySearch,
+    ModelResponse,
+    MemorySave,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum ProgressState {
+    Started,
+    Waiting,
+    Completed,
+    Failed,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(tag = "type", rename_all = "snake_case")]
+pub enum SessionEventBody {
+    SessionStarted {
+        runtime_version: String,
+        model_id: String,
+        memory_mode: String,
+    },
+    TurnStarted,
+    Progress {
+        phase: ProgressPhase,
+        state: ProgressState,
+        message: String,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        elapsed_ms: Option<u64>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        item_count: Option<usize>,
+    },
+    ClarificationRequested {
+        question_id: String,
+        question: String,
+        choices: Vec<String>,
+    },
+    ClarificationAnswered {
+        question_id: String,
+    },
+    QuestionCancelled {
+        question_id: String,
+    },
+    TurnCancelled,
+    AssistantMessage {
+        text: String,
+    },
+    TurnCompleted,
+    TurnFailed {
+        code: String,
+        message: String,
+    },
+    InputRejected {
+        code: String,
+        message: String,
+    },
+    SessionEnded,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
+pub struct SessionEvent {
+    pub schema: String,
+    pub session_id: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub turn_id: Option<String>,
+    pub sequence: u64,
+    pub emitted_at_unix_ms: u128,
+    #[serde(flatten)]
+    pub body: SessionEventBody,
+}
+
+impl SessionEvent {
+    pub fn new(
+        session_id: impl Into<String>,
+        turn_id: Option<String>,
+        sequence: u64,
+        body: SessionEventBody,
+    ) -> Self {
+        let emitted_at_unix_ms = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap_or_default()
+            .as_millis();
+        Self {
+            schema: SESSION_EVENT_SCHEMA.to_string(),
+            session_id: session_id.into(),
+            turn_id,
+            sequence,
+            emitted_at_unix_ms,
+            body,
+        }
+    }
+}
+
+#[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
+#[serde(tag = "type", rename_all = "snake_case")]
+pub enum SessionInput {
+    UserMessage { text: String },
+    ClarificationResponse { question_id: String, text: String },
+    CancelQuestion { question_id: String },
+    EndSession,
+}
+
+pub trait EventSink {
+    fn emit(&mut self, event: &SessionEvent) -> io::Result<()>;
+}
+
+pub struct JsonLinesEventSink<W> {
+    writer: W,
+}
+
+impl<W> JsonLinesEventSink<W> {
+    pub fn new(writer: W) -> Self {
+        Self { writer }
+    }
+
+    pub fn into_inner(self) -> W {
+        self.writer
+    }
+}
+
+impl<W: Write> EventSink for JsonLinesEventSink<W> {
+    fn emit(&mut self, event: &SessionEvent) -> io::Result<()> {
+        serde_json::to_writer(&mut self.writer, event).map_err(io::Error::other)?;
+        self.writer.write_all(b"\n")?;
+        self.writer.flush()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn json_lines_sink_writes_parseable_ordered_events() -> io::Result<()> {
+        let mut sink = JsonLinesEventSink::new(Vec::new());
+        let first = SessionEvent::new(
+            "session-a",
+            Some("turn-1".into()),
+            1,
+            SessionEventBody::TurnStarted,
+        );
+        let second = SessionEvent::new(
+            "session-a",
+            Some("turn-1".into()),
+            2,
+            SessionEventBody::Progress {
+                phase: ProgressPhase::MemorySearch,
+                state: ProgressState::Started,
+                message: "Buscando memórias relevantes.".into(),
+                elapsed_ms: None,
+                item_count: None,
+            },
+        );
+        sink.emit(&first)?;
+        sink.emit(&second)?;
+
+        let output = String::from_utf8(sink.into_inner()).expect("JSON is UTF-8");
+        let events = output
+            .lines()
+            .map(serde_json::from_str::<SessionEvent>)
+            .collect::<Result<Vec<_>, _>>()
+            .expect("each event is valid JSON");
+        assert_eq!(events.len(), 2);
+        assert_eq!(events[0].sequence, 1);
+        assert_eq!(events[1].sequence, 2);
+        assert_eq!(events[1].session_id, "session-a");
+        assert_eq!(events[1].schema, SESSION_EVENT_SCHEMA);
+        Ok(())
+    }
+
+    #[test]
+    fn session_inputs_require_a_question_id_for_clarification_answers() {
+        let input: SessionInput = serde_json::from_str(
+            r#"{"type":"clarification_response","question_id":"q-session-1","text":"Portugal"}"#,
+        )
+        .expect("valid clarification response");
+        assert_eq!(
+            input,
+            SessionInput::ClarificationResponse {
+                question_id: "q-session-1".into(),
+                text: "Portugal".into(),
+            }
+        );
+        assert!(
+            serde_json::from_str::<SessionInput>(
+                r#"{"type":"clarification_response","text":"Portugal"}"#
+            )
+            .is_err()
+        );
+    }
+}

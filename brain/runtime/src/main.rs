@@ -10,6 +10,8 @@ use brain_runtime::model::LocalEmbedder;
 use brain_runtime::provider::{ChatMessage, ModelClient};
 use brain_runtime::{FIRST_MODEL_NAME, RUNTIME_VERSION, model_manifest};
 
+mod session_runtime;
+
 fn main() {
     if let Err(error) = run() {
         eprintln!("brain: {error:#}");
@@ -42,6 +44,7 @@ fn run() -> Result<()> {
         Some("stats") => stats(&args[1..]),
         Some("ask") => ask(&args[1..]),
         Some("chat") => chat(&args[1..]),
+        Some("session") => session_runtime::run(&args[1..]),
         Some("help") | None => {
             print_help();
             Ok(())
@@ -205,7 +208,7 @@ fn ask(args: &[String]) -> Result<()> {
         &query_embedding,
         &question,
         6,
-        RecallBoundary::Remote,
+        recall_boundary(&config),
     )?;
     let messages = messages_for_turn(
         client.provider(),
@@ -263,7 +266,7 @@ fn chat(args: &[String]) -> Result<()> {
             &query_embedding,
             question,
             6,
-            RecallBoundary::Remote,
+            recall_boundary(&config),
         )?;
         let messages = messages_for_turn(
             client.provider(),
@@ -307,6 +310,13 @@ fn chat(args: &[String]) -> Result<()> {
         }
     }
     Ok(())
+}
+
+fn recall_boundary(config: &RuntimeConfig) -> RecallBoundary {
+    match config.privacy_mode {
+        PrivacyMode::LocalOnly => RecallBoundary::Local,
+        PrivacyMode::RemoteAllowed => RecallBoundary::Remote,
+    }
 }
 
 fn store_user_episode(
@@ -419,6 +429,7 @@ fn print_help() {
          brain recall <environment> <owner> <local|remote> <question>\n\
          brain ask <environment> <owner> <question>\n\
          brain chat <environment> <owner>\n\
+         brain session <environment> <owner> <session_id>  (NDJSON events in/out)\n\
          brain forget <general|personal> <environment> <owner|-> <id>\n\
          brain stats <environment> <owner>\n\
          Chat memory: BRAIN_CHAT_MEMORY_MODE=off|user_episodes (default off)"
@@ -503,5 +514,31 @@ mod tests {
         )?;
         assert!(other_owner_hits.is_empty());
         Ok(())
+    }
+
+    #[test]
+    fn recall_boundary_follows_environment_privacy_mode() {
+        assert_eq!(
+            recall_boundary(&RuntimeConfig {
+                environment_id: "lab".into(),
+                database_path: "memory.sqlite3".into(),
+                embedding_model_dir: "embeddings".into(),
+                privacy_mode: PrivacyMode::LocalOnly,
+                chat_memory_mode: ChatMemoryMode::Off,
+                model: None,
+            }),
+            RecallBoundary::Local
+        );
+        assert_eq!(
+            recall_boundary(&RuntimeConfig {
+                environment_id: "lab".into(),
+                database_path: "memory.sqlite3".into(),
+                embedding_model_dir: "embeddings".into(),
+                privacy_mode: PrivacyMode::RemoteAllowed,
+                chat_memory_mode: ChatMemoryMode::Off,
+                model: None,
+            }),
+            RecallBoundary::Remote
+        );
     }
 }
