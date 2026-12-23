@@ -163,9 +163,61 @@ struct MemoryIndex {
     capacity: usize,
 }
 
+#[derive(Default)]
+struct LexicalStats {
+    document_count: usize,
+    total_length: usize,
+    document_frequency: HashMap<String, usize>,
+}
+
+impl LexicalStats {
+    fn add(&mut self, terms: &HashMap<String, usize>) {
+        self.document_count += 1;
+        self.total_length += terms.values().sum::<usize>();
+        for term in terms.keys() {
+            *self.document_frequency.entry(term.clone()).or_default() += 1;
+        }
+    }
+
+    fn merge(&mut self, other: &Self) {
+        self.document_count += other.document_count;
+        self.total_length += other.total_length;
+        for (term, frequency) in &other.document_frequency {
+            *self.document_frequency.entry(term.clone()).or_default() += frequency;
+        }
+    }
+}
+
+struct LexicalDocument {
+    terms: HashMap<String, usize>,
+    privacy: MemoryPrivacy,
+}
+
+#[derive(Default)]
+struct LexicalIndex {
+    documents: HashMap<i64, LexicalDocument>,
+    all_stats: LexicalStats,
+    remote_stats: LexicalStats,
+}
+
+impl LexicalIndex {
+    fn insert(&mut self, id: i64, content: &str, privacy: MemoryPrivacy) {
+        let terms = token_counts(content);
+        self.all_stats.add(&terms);
+        if privacy == MemoryPrivacy::RemoteAllowed {
+            self.remote_stats.add(&terms);
+        }
+        self.documents
+            .insert(id, LexicalDocument { terms, privacy });
+    }
+}
+
 pub struct MemoryStore {
     connection: Connection,
     indexes: HashMap<MemoryScope, MemoryIndex>,
+    lexical_indexes: HashMap<MemoryScope, LexicalIndex>,
+    remote_recall_queries: u64,
+    remote_exact_fallbacks: u64,
 }
 
 impl MemoryStore {
@@ -212,6 +264,9 @@ impl MemoryStore {
         Ok(Self {
             connection,
             indexes: HashMap::new(),
+            lexical_indexes: HashMap::new(),
+            remote_recall_queries: 0,
+            remote_exact_fallbacks: 0,
         })
     }
 
@@ -272,6 +327,9 @@ impl MemoryStore {
                 index.indexed_count += 1;
             }
         }
+        if let Some(index) = self.lexical_indexes.get_mut(&scope) {
+            index.insert(id, input.content.trim(), input.privacy);
+        }
         Ok(id)
     }
 
@@ -283,12 +341,34 @@ impl MemoryStore {
         limit: usize,
         boundary: RecallBoundary,
     ) -> Result<Vec<RecallHit>> {
+        self.recall_ranked(
+            environment_id,
+            owner_id,
+            query_embedding,
+            limit,
+            boundary,
+            true,
+        )
+    }
+
+    fn recall_ranked(
+        &mut self,
+        environment_id: &str,
+        owner_id: &str,
+        query_embedding: &[f32],
+        limit: usize,
+        boundary: RecallBoundary,
+        mark_accessed: bool,
+    ) -> Result<Vec<RecallHit>> {
         validate_scope_id("environment_id", environment_id)?;
         validate_scope_id("owner_id", owner_id)?;
         validate_embedding(query_embedding)?;
         ensure!(limit <= 100, "recall limit cannot exceed 100");
         if limit == 0 {
             return Ok(Vec::new());
+        }
+        if boundary == RecallBoundary::Remote {
+            self.remote_recall_queries += 1;
         }
 
         let scopes = [
@@ -304,40 +384,68 @@ impl MemoryStore {
             if index.indexed_count == 0 {
                 continue;
             }
-            let nearest = limit
+            let mut nearest = limit
                 .saturating_mul(8)
                 .max(INDEX_NEIGHBORHOOD)
                 .min(index.indexed_count);
-            let neighbors =
-                index
-                    .hnsw
-                    .search(query_embedding, nearest, nearest.max(INDEX_NEIGHBORHOOD));
-            for neighbor in neighbors {
-                let Some(memory) = self.load_record(neighbor.d_id as i64)? else {
-                    continue;
-                };
-                if boundary == RecallBoundary::Remote && memory.privacy == MemoryPrivacy::LocalOnly
+            let (scope_hits, search_underfilled) = loop {
+                let neighbors = index.hnsw.search(
+                    query_embedding,
+                    nearest,
+                    nearest
+                        .saturating_mul(4)
+                        .max(INDEX_NEIGHBORHOOD * 4)
+                        .min(index.indexed_count),
+                );
+                let search_underfilled = neighbors.len() < nearest;
+                let mut new_hits = Vec::new();
+                for neighbor in neighbors {
+                    let Some(memory) = self.load_record(neighbor.d_id as i64)? else {
+                        continue;
+                    };
+                    if boundary == RecallBoundary::Remote
+                        && memory.privacy == MemoryPrivacy::LocalOnly
+                    {
+                        continue;
+                    }
+                    if memory.scope != scope {
+                        continue;
+                    }
+                    let semantic_score = (1.0_f32 - neighbor.distance).clamp(-1.0, 1.0);
+                    if semantic_score < 0.15 {
+                        continue;
+                    }
+                    let age_days =
+                        (unix_now().saturating_sub(memory.created_at).max(0) as f64) / 86_400.0;
+                    let recency = 2_f64.powf(-age_days / RECENT_MEMORY_HALF_LIFE_DAYS) as f32;
+                    let activation_score =
+                        semantic_score * 0.84 + recency * 0.10 + memory.importance * 0.06;
+                    new_hits.push(RecallHit {
+                        memory,
+                        semantic_score,
+                        activation_score,
+                    });
+                }
+
+                let enough_visible_hits = new_hits.len() >= limit;
+                if boundary == RecallBoundary::Local
+                    || enough_visible_hits
+                    || nearest >= index.indexed_count
                 {
-                    continue;
+                    break (new_hits, search_underfilled);
                 }
-                if memory.scope != scope {
-                    continue;
-                }
-                let semantic_score = (1.0_f32 - neighbor.distance).clamp(-1.0, 1.0);
-                if semantic_score < 0.15 {
-                    continue;
-                }
-                let age_days =
-                    (unix_now().saturating_sub(memory.created_at).max(0) as f64) / 86_400.0;
-                let recency = 2_f64.powf(-age_days / RECENT_MEMORY_HALF_LIFE_DAYS) as f32;
-                let activation_score =
-                    semantic_score * 0.84 + recency * 0.10 + memory.importance * 0.06;
-                candidates.push(RecallHit {
-                    memory,
-                    semantic_score,
-                    activation_score,
-                });
-            }
+                nearest = nearest
+                    .saturating_mul(2)
+                    .max(nearest + 1)
+                    .min(index.indexed_count);
+            };
+            let scope_hits = if boundary == RecallBoundary::Remote && search_underfilled {
+                self.remote_exact_fallbacks += 1;
+                self.exact_remote_hits(&scope, query_embedding)?
+            } else {
+                scope_hits
+            };
+            candidates.extend(scope_hits);
         }
 
         candidates.sort_by(|left, right| {
@@ -348,8 +456,15 @@ impl MemoryStore {
                 .then_with(|| left.memory.id.cmp(&right.memory.id))
         });
         candidates.truncate(limit);
+        if mark_accessed {
+            self.mark_accessed(&mut candidates)?;
+        }
+        Ok(candidates)
+    }
+
+    fn mark_accessed(&mut self, hits: &mut [RecallHit]) -> Result<()> {
         let accessed_at = unix_now();
-        for hit in &mut candidates {
+        for hit in hits {
             self.connection.execute(
                 "UPDATE memory_items SET access_count = access_count + 1, last_accessed_at = ?1 WHERE id = ?2",
                 params![accessed_at, hit.memory.id],
@@ -357,6 +472,188 @@ impl MemoryStore {
             hit.memory.last_accessed_at = Some(accessed_at);
             hit.memory.access_count += 1;
         }
+        Ok(())
+    }
+
+    pub fn recall_hybrid(
+        &mut self,
+        environment_id: &str,
+        owner_id: &str,
+        query_embedding: &[f32],
+        query_text: &str,
+        limit: usize,
+        boundary: RecallBoundary,
+    ) -> Result<Vec<RecallHit>> {
+        ensure!(query_text.len() <= 16_000, "query exceeds 16 KB");
+        ensure!(limit <= 100, "recall limit cannot exceed 100");
+        if limit == 0 {
+            return Ok(Vec::new());
+        }
+        let candidate_limit = limit.saturating_mul(8).max(INDEX_NEIGHBORHOOD).min(100);
+        let semantic_hits = self.recall_ranked(
+            environment_id,
+            owner_id,
+            query_embedding,
+            candidate_limit,
+            boundary,
+            false,
+        )?;
+        let lexical_hits = self.lexical_recall_hits(
+            environment_id,
+            owner_id,
+            query_text,
+            candidate_limit,
+            boundary,
+        )?;
+
+        let mut fused_scores = HashMap::<i64, f32>::new();
+        let mut fused_hits = HashMap::<i64, RecallHit>::new();
+        for (rank, hit) in semantic_hits.into_iter().enumerate() {
+            *fused_scores.entry(hit.memory.id).or_default() += reciprocal_rank_fusion_weight(rank);
+            fused_hits.insert(hit.memory.id, hit);
+        }
+        for (rank, hit) in lexical_hits.into_iter().enumerate() {
+            *fused_scores.entry(hit.memory.id).or_default() += reciprocal_rank_fusion_weight(rank);
+            fused_hits.entry(hit.memory.id).or_insert(hit);
+        }
+
+        let mut candidates = fused_hits.into_values().collect::<Vec<_>>();
+        for hit in &mut candidates {
+            hit.activation_score = fused_scores[&hit.memory.id];
+        }
+        candidates.sort_by(|left, right| {
+            right
+                .activation_score
+                .total_cmp(&left.activation_score)
+                .then_with(|| right.memory.created_at.cmp(&left.memory.created_at))
+                .then_with(|| left.memory.id.cmp(&right.memory.id))
+        });
+        candidates.truncate(limit);
+        self.mark_accessed(&mut candidates)?;
+        Ok(candidates)
+    }
+
+    fn lexical_recall_hits(
+        &self,
+        environment_id: &str,
+        owner_id: &str,
+        query_text: &str,
+        limit: usize,
+        boundary: RecallBoundary,
+    ) -> Result<Vec<RecallHit>> {
+        let query_terms = token_counts(query_text);
+        if query_terms.is_empty() {
+            return Ok(Vec::new());
+        }
+        let scopes = [
+            MemoryScope::general(environment_id),
+            MemoryScope::personal(environment_id, owner_id),
+        ];
+        let mut corpus = LexicalStats::default();
+        for scope in &scopes {
+            if let Some(index) = self.lexical_indexes.get(scope) {
+                corpus.merge(if boundary == RecallBoundary::Remote {
+                    &index.remote_stats
+                } else {
+                    &index.all_stats
+                });
+            }
+        }
+        if corpus.document_count == 0 {
+            return Ok(Vec::new());
+        }
+        let document_count = corpus.document_count as f64;
+        let average_length = (corpus.total_length as f64 / document_count).max(1.0);
+        let query_idf = query_terms
+            .keys()
+            .map(|term| {
+                let frequency = *corpus.document_frequency.get(term).unwrap_or(&0) as f64;
+                let idf = (1.0 + (document_count - frequency + 0.5) / (frequency + 0.5)).ln();
+                (term, idf)
+            })
+            .collect::<Vec<_>>();
+
+        let mut scores = Vec::<(i64, f64)>::new();
+        for scope in &scopes {
+            let Some(index) = self.lexical_indexes.get(scope) else {
+                continue;
+            };
+            for (id, document) in &index.documents {
+                if boundary == RecallBoundary::Remote
+                    && document.privacy == MemoryPrivacy::LocalOnly
+                {
+                    continue;
+                }
+                let document_length = document.terms.values().sum::<usize>() as f64;
+                let score = query_idf
+                    .iter()
+                    .filter_map(|(term, idf)| {
+                        let frequency = *document.terms.get(*term)? as f64;
+                        let denominator = frequency
+                            + 1.2 * (1.0 - 0.75 + 0.75 * document_length / average_length);
+                        Some(idf * frequency * 2.2 / denominator)
+                    })
+                    .sum::<f64>();
+                if score > 0.0 {
+                    scores.push((*id, score));
+                }
+            }
+        }
+        scores.sort_by(|left, right| {
+            right
+                .1
+                .total_cmp(&left.1)
+                .then_with(|| left.0.cmp(&right.0))
+        });
+        scores.truncate(limit);
+        let mut hits = Vec::with_capacity(scores.len());
+        for (id, score) in scores {
+            let Some(memory) = self.load_record(id)? else {
+                continue;
+            };
+            hits.push(RecallHit {
+                memory,
+                semantic_score: 0.0,
+                activation_score: score as f32,
+            });
+        }
+        Ok(hits)
+    }
+
+    pub fn remote_recall_stats(&self) -> (u64, u64) {
+        (self.remote_recall_queries, self.remote_exact_fallbacks)
+    }
+
+    pub fn recall_exact_remote(
+        &self,
+        environment_id: &str,
+        owner_id: &str,
+        query_embedding: &[f32],
+        limit: usize,
+    ) -> Result<Vec<RecallHit>> {
+        validate_scope_id("environment_id", environment_id)?;
+        validate_scope_id("owner_id", owner_id)?;
+        validate_embedding(query_embedding)?;
+        ensure!(limit <= 100, "recall limit cannot exceed 100");
+        if limit == 0 {
+            return Ok(Vec::new());
+        }
+        let scopes = [
+            MemoryScope::general(environment_id),
+            MemoryScope::personal(environment_id, owner_id),
+        ];
+        let mut candidates = Vec::new();
+        for scope in scopes {
+            candidates.extend(self.exact_remote_hits(&scope, query_embedding)?);
+        }
+        candidates.sort_by(|left, right| {
+            right
+                .activation_score
+                .total_cmp(&left.activation_score)
+                .then_with(|| right.memory.created_at.cmp(&left.memory.created_at))
+                .then_with(|| left.memory.id.cmp(&right.memory.id))
+        });
+        candidates.truncate(limit);
         Ok(candidates)
     }
 
@@ -367,8 +664,14 @@ impl MemoryStore {
             "DELETE FROM memory_items WHERE id = ?1 AND environment_id = ?2 AND layer = ?3 AND owner_id IS ?4",
             params![id, environment_id, layer, owner_id],
         )?;
-        if deleted > 0 && self.indexes.contains_key(scope) {
-            self.rebuild_index(scope)?;
+        if deleted > 0 {
+            if self.indexes.contains_key(scope) {
+                self.rebuild_index(scope)?;
+            }
+            if self.lexical_indexes.contains_key(scope) {
+                let index = self.build_lexical_index(scope)?;
+                self.lexical_indexes.insert(scope.clone(), index);
+            }
         }
         Ok(deleted > 0)
     }
@@ -391,6 +694,10 @@ impl MemoryStore {
         if !self.indexes.contains_key(scope) {
             let index = self.build_index(scope)?;
             self.indexes.insert(scope.clone(), index);
+        }
+        if !self.lexical_indexes.contains_key(scope) {
+            let index = self.build_lexical_index(scope)?;
+            self.lexical_indexes.insert(scope.clone(), index);
         }
         Ok(())
     }
@@ -429,6 +736,27 @@ impl MemoryStore {
             indexed_count: vectors.len(),
             capacity,
         })
+    }
+
+    fn build_lexical_index(&self, scope: &MemoryScope) -> Result<LexicalIndex> {
+        let (environment_id, layer, owner_id) = scope.parts();
+        let mut statement = self.connection.prepare(
+            "SELECT id, content, privacy FROM memory_items
+             WHERE environment_id = ?1 AND layer = ?2 AND owner_id IS ?3 ORDER BY id",
+        )?;
+        let rows = statement.query_map(params![environment_id, layer, owner_id], |row| {
+            Ok((
+                row.get::<_, i64>(0)?,
+                row.get::<_, String>(1)?,
+                row.get::<_, String>(2)?,
+            ))
+        })?;
+        let mut index = LexicalIndex::default();
+        for row in rows {
+            let (id, content, privacy) = row?;
+            index.insert(id, &content, MemoryPrivacy::parse(&privacy)?);
+        }
+        Ok(index)
     }
 
     fn load_record(&self, id: i64) -> Result<Option<MemoryRecord>> {
@@ -471,6 +799,44 @@ impl MemoryStore {
             .optional()
             .map_err(Into::into)
     }
+
+    fn exact_remote_hits(
+        &self,
+        scope: &MemoryScope,
+        query_embedding: &[f32],
+    ) -> Result<Vec<RecallHit>> {
+        let (environment_id, layer, owner_id) = scope.parts();
+        let mut statement = self.connection.prepare(
+            "SELECT id, embedding FROM memory_items
+             WHERE environment_id = ?1 AND layer = ?2 AND owner_id IS ?3
+                 AND privacy = 'remote_allowed' ORDER BY id",
+        )?;
+        let rows = statement.query_map(params![environment_id, layer, owner_id], |row| {
+            Ok((row.get::<_, i64>(0)?, row.get::<_, Vec<u8>>(1)?))
+        })?;
+        let mut hits = Vec::new();
+        for row in rows {
+            let (id, bytes) = row?;
+            let embedding = decode_embedding(&bytes)?;
+            let semantic_score = cosine_similarity(query_embedding, &embedding);
+            if semantic_score < 0.15 {
+                continue;
+            }
+            let Some(memory) = self.load_record(id)? else {
+                continue;
+            };
+            let age_days = (unix_now().saturating_sub(memory.created_at).max(0) as f64) / 86_400.0;
+            let recency = 2_f64.powf(-age_days / RECENT_MEMORY_HALF_LIFE_DAYS) as f32;
+            let activation_score =
+                semantic_score * 0.84 + recency * 0.10 + memory.importance * 0.06;
+            hits.push(RecallHit {
+                memory,
+                semantic_score,
+                activation_score,
+            });
+        }
+        Ok(hits)
+    }
 }
 
 fn encode_embedding(embedding: &[f32]) -> Vec<u8> {
@@ -478,6 +844,22 @@ fn encode_embedding(embedding: &[f32]) -> Vec<u8> {
         .iter()
         .flat_map(|value| value.to_le_bytes())
         .collect()
+}
+
+fn token_counts(text: &str) -> HashMap<String, usize> {
+    let mut counts = HashMap::new();
+    for token in text
+        .to_lowercase()
+        .split(|character: char| !character.is_alphanumeric())
+        .filter(|token| token.chars().count() > 1)
+    {
+        *counts.entry(token.to_string()).or_default() += 1;
+    }
+    counts
+}
+
+fn reciprocal_rank_fusion_weight(rank: usize) -> f32 {
+    1.0 / (60.0 + rank as f32 + 1.0)
 }
 
 fn decode_embedding(bytes: &[u8]) -> Result<Vec<f32>> {
@@ -504,6 +886,31 @@ fn validate_embedding(embedding: &[f32]) -> Result<()> {
         "embedding cannot be zero"
     );
     Ok(())
+}
+
+fn cosine_similarity(left: &[f32], right: &[f32]) -> f32 {
+    if left.len() != right.len() {
+        return 0.0;
+    }
+    let dot = left
+        .iter()
+        .zip(right)
+        .map(|(left, right)| f64::from(*left) * f64::from(*right))
+        .sum::<f64>();
+    let left_norm = left
+        .iter()
+        .map(|value| f64::from(*value).powi(2))
+        .sum::<f64>()
+        .sqrt();
+    let right_norm = right
+        .iter()
+        .map(|value| f64::from(*value).powi(2))
+        .sum::<f64>()
+        .sqrt();
+    if left_norm <= f64::EPSILON || right_norm <= f64::EPSILON {
+        return 0.0;
+    }
+    (dot / (left_norm * right_norm)).clamp(-1.0, 1.0) as f32
 }
 
 fn validate_scope_id(name: &str, value: &str) -> Result<()> {
@@ -599,6 +1006,105 @@ mod tests {
     }
 
     #[test]
+    fn hybrid_recall_finds_a_lexical_match_and_preserves_scope_privacy() -> Result<()> {
+        let mut store = MemoryStore::in_memory()?;
+        for index in 0..40 {
+            store.remember(
+                MemoryScope::general("lab"),
+                input(
+                    &format!("unrelated indexed filler note {index}"),
+                    MemoryPrivacy::RemoteAllowed,
+                ),
+                &[1.0, 0.0],
+            )?;
+        }
+        let expected_id = store.remember(
+            MemoryScope::general("lab"),
+            input(
+                "mangosteen calibration phrase",
+                MemoryPrivacy::RemoteAllowed,
+            ),
+            &[0.0, 1.0],
+        )?;
+        store.remember(
+            MemoryScope::personal("lab", "marcos"),
+            input(
+                "mangosteen calibration phrase private copy",
+                MemoryPrivacy::LocalOnly,
+            ),
+            &[1.0, 0.0],
+        )?;
+        store.remember(
+            MemoryScope::personal("lab", "another-user"),
+            input(
+                "mangosteen calibration phrase other owner",
+                MemoryPrivacy::RemoteAllowed,
+            ),
+            &[1.0, 0.0],
+        )?;
+
+        let hits = store.recall_hybrid(
+            "lab",
+            "marcos",
+            &[1.0, 0.0],
+            "mangosteen calibration phrase",
+            2,
+            RecallBoundary::Remote,
+        )?;
+        assert_eq!(hits.len(), 2);
+        let target = hits
+            .iter()
+            .find(|hit| hit.memory.id == expected_id)
+            .expect("lexical match should survive semantic candidate filtering");
+        assert_eq!(target.memory.privacy, MemoryPrivacy::RemoteAllowed);
+        assert!(matches!(target.memory.scope, MemoryScope::General { .. }));
+        assert_eq!(target.memory.access_count, 1);
+        assert!(
+            hits.iter()
+                .all(|hit| hit.memory.content != "mangosteen calibration phrase private copy")
+        );
+        assert!(
+            hits.iter()
+                .all(|hit| hit.memory.content != "mangosteen calibration phrase other owner")
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn remote_recall_searches_past_local_only_neighbors() -> Result<()> {
+        let mut store = MemoryStore::in_memory()?;
+        let private_embedding = [1.0, 0.0];
+        let allowed_embedding = [0.99, 0.1];
+        for index in 0..40 {
+            store.remember(
+                MemoryScope::personal("lab", "marcos"),
+                input(
+                    &format!("private nearby memory {index}"),
+                    MemoryPrivacy::LocalOnly,
+                ),
+                &private_embedding,
+            )?;
+        }
+        let allowed_id = store.remember(
+            MemoryScope::personal("lab", "marcos"),
+            input("allowed relevant memory", MemoryPrivacy::RemoteAllowed),
+            &allowed_embedding,
+        )?;
+
+        let hits = store.recall(
+            "lab",
+            "marcos",
+            &private_embedding,
+            1,
+            RecallBoundary::Remote,
+        )?;
+        assert_eq!(hits.len(), 1);
+        assert_eq!(hits[0].memory.id, allowed_id);
+        assert_eq!(store.remote_recall_stats(), (1, 1));
+        Ok(())
+    }
+
+    #[test]
     fn forgetting_rebuilds_the_scope_index() -> Result<()> {
         let mut store = MemoryStore::in_memory()?;
         let scope = MemoryScope::personal("lab", "marcos");
@@ -609,14 +1115,28 @@ mod tests {
         )?;
         assert_eq!(
             store
-                .recall("lab", "marcos", &[1.0, 0.0], 1, RecallBoundary::Local)?
+                .recall_hybrid(
+                    "lab",
+                    "marcos",
+                    &[1.0, 0.0],
+                    "Forget me",
+                    1,
+                    RecallBoundary::Local,
+                )?
                 .len(),
             1
         );
         assert!(store.forget(&scope, id)?);
         assert!(
             store
-                .recall("lab", "marcos", &[1.0, 0.0], 1, RecallBoundary::Local)?
+                .recall_hybrid(
+                    "lab",
+                    "marcos",
+                    &[1.0, 0.0],
+                    "Forget me",
+                    1,
+                    RecallBoundary::Local,
+                )?
                 .is_empty()
         );
         Ok(())

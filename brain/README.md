@@ -10,9 +10,9 @@ planejamento verificável e uma passagem pequena ao modelo leitor. As metáforas
 reptiliano/límbico/neocórtex significam prioridade e proteção, estado afetivo e
 deliberação. São funções de software, não equivalência anatômica.
 
-## Protótipo Rust inativo
+## Loran Rust experimental
 
-brain/runtime/ conserva uma implementação experimental em Rust para configuração, embeddings locais e recuperação SQLite. Ela não é importada por vynbrain, não é usada pelo terminal do laboratório, não participa dos testes ou do CI atual e não está integrada a clientes nem ao backend. O runtime Python em brain/vynbrain/ permanece canônico. O checkout usado nesta revisão não tem Cargo instalado, então a compilação do protótipo não foi verificada.
+`brain/runtime/` contém Loran 0.1.2, um runtime Rust compilado de busca semântica e lexical, com MiniLM congelado, HNSW, estatísticas BM25 por escopo e persistência SQLite. Não é um LLM nem tem pesos próprios treinados; um único modelo do host gera linguagem. A recuperação híbrida usa Reciprocal Rank Fusion para combinar os candidatos semânticos e lexicais. Na terceira partição disjunta e ainda não usada do LongMemEval-S (105 perguntas respondíveis, hash do ID módulo 5 = 2), Recall-any@10 foi 0,981 contra 0,943 da busca semântica; o MRR foi 0,902 contra 0,715 (delta +0,187; IC bootstrap pareado de 95%: +0,131 a +0,250). BM25 puro ficou ligeiramente acima do híbrido em Recall-any@10 (0,990), e o caminho integrado usou fallback exato em 19/105 consultas. São resultados de recuperação em inglês, não de respostas, e não estabelecem qualidade em português. A avaliação NVIDIA cobre quatro turnos sintéticos de identidade, não qualidade geral. `vynbrain/` continua canônico; autenticação do proprietário e resolução de fontes seguem pendentes.
 
 ## Limites de arquitetura
 

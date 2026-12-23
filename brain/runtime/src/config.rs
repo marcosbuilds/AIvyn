@@ -1,7 +1,7 @@
 use std::env;
 use std::path::PathBuf;
 
-use anyhow::{Context, Result, bail};
+use anyhow::{Context, Result, bail, ensure};
 use serde::Serialize;
 
 #[derive(Clone, Debug, Serialize)]
@@ -24,6 +24,7 @@ pub enum PrivacyMode {
 pub struct ModelBinding {
     pub provider: String,
     pub model_id: String,
+    pub developer: Option<String>,
     pub base_url: Option<String>,
     pub api_key_configured: bool,
 }
@@ -53,13 +54,29 @@ impl RuntimeConfig {
         let model_id = env::var("BRAIN_MODEL_ID")
             .ok()
             .filter(|value| !value.trim().is_empty());
+        let developer = env::var("BRAIN_MODEL_DEVELOPER")
+            .ok()
+            .map(|value| value.trim().to_string())
+            .filter(|value| !value.is_empty());
+        if let Some(value) = &developer {
+            ensure!(
+                value.len() <= 128,
+                "BRAIN_MODEL_DEVELOPER exceeds 128 bytes"
+            );
+            ensure!(
+                !value.chars().any(char::is_control),
+                "BRAIN_MODEL_DEVELOPER cannot contain control characters"
+            );
+        }
         let base_url = env::var("BRAIN_MODEL_BASE_URL")
             .ok()
             .filter(|value| !value.trim().is_empty());
         let api_key_configured =
             env::var_os("BRAIN_MODEL_API_KEY").is_some_and(|value| !value.is_empty());
         let model = match (provider, model_id) {
-            (None, None) if base_url.is_none() && !api_key_configured => None,
+            (None, None) if base_url.is_none() && !api_key_configured && developer.is_none() => {
+                None
+            }
             (Some(provider), Some(model_id)) => {
                 if !matches!(provider.as_str(), "nvidia" | "openai_compatible" | "local") {
                     bail!("BRAIN_MODEL_PROVIDER must be nvidia, openai_compatible, or local");
@@ -80,6 +97,7 @@ impl RuntimeConfig {
                 Some(ModelBinding {
                     provider,
                     model_id,
+                    developer,
                     base_url,
                     api_key_configured,
                 })

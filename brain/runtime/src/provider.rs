@@ -68,6 +68,14 @@ impl ModelClient {
         &self.binding.model_id
     }
 
+    pub fn provider(&self) -> &str {
+        &self.binding.provider
+    }
+
+    pub fn developer(&self) -> Option<&str> {
+        self.binding.developer.as_deref()
+    }
+
     pub fn complete(&self, messages: &[ChatMessage], max_tokens: u32) -> Result<ModelReply> {
         ensure!(
             max_tokens > 0 && max_tokens <= 4096,

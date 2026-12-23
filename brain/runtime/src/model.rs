@@ -75,6 +75,28 @@ impl LocalEmbedder {
         );
         Ok(vector)
     }
+
+    pub fn encode_batch(&mut self, texts: &[String]) -> Result<Vec<Vec<f32>>> {
+        if texts.is_empty() {
+            return Ok(Vec::new());
+        }
+        let vectors = self.model.embed(texts, Some(32))?;
+        ensure!(
+            vectors.len() == texts.len(),
+            "embedding model returned an unexpected batch size"
+        );
+        ensure!(
+            vectors
+                .iter()
+                .all(|vector| vector.len() == self.identity.dimensions),
+            "embedding has an unexpected dimension"
+        );
+        ensure!(
+            vectors.iter().flatten().all(|value| value.is_finite()),
+            "embedding contains non-finite values"
+        );
+        Ok(vectors)
+    }
 }
 
 fn verify_sha256(path: &Path, expected: &str) -> Result<()> {

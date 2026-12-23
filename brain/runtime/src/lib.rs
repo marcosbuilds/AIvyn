@@ -4,4 +4,8 @@ pub mod model;
 pub mod provider;
 
 pub const RUNTIME_VERSION: &str = env!("CARGO_PKG_VERSION");
-pub const FIRST_MODEL_NAME: &str = "Hale";
+pub const FIRST_MODEL_NAME: &str = "Loran";
+
+pub fn model_manifest() -> &'static str {
+    include_str!("../model.json")
+}

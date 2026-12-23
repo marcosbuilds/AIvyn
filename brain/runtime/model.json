@@ -1,0 +1,42 @@
+{
+  "schema": "brain-model-v1",
+  "id": "loran",
+  "name": "Loran",
+  "version": "0.1.2",
+  "purpose": "Retrieve relevant evidence from scoped, persistent memory.",
+  "implementation": {
+    "encoder": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+    "encoder_revision": "faf4aa4225822f3bc6376869cb1164e8e3feedd0",
+    "dimensions": 384,
+    "execution": "ONNX Runtime on CPU",
+    "candidate_index": "HNSW and lexical statistics per memory scope",
+    "storage": "SQLite; content, source reference, privacy and embedding per memory",
+    "ranking": "BM25 and semantic candidate ranks fused by reciprocal rank fusion; semantic rank includes recency and importance; remote recall expands its HNSW candidate window or uses an exact permitted-memory fallback when underfilled"
+  },
+  "memory_scopes": [
+    "general: isolated by environment",
+    "personal: isolated by environment and owner"
+  ],
+  "training": {
+    "encoder_weights": "pretrained upstream weights, frozen",
+    "loran_specific_learned_weights": false,
+    "current_status": "compiled hybrid retrieval runtime with a frozen upstream encoder; not a language model"
+  },
+  "language_model_binding": {
+    "single_binding_per_process": true,
+    "configuration": [
+      "BRAIN_MODEL_PROVIDER",
+      "BRAIN_MODEL_ID",
+      "BRAIN_MODEL_DEVELOPER (optional host declaration)",
+      "BRAIN_MODEL_API_KEY (process environment only)"
+    ],
+    "identity_policy": "separates API provider, model identifier, and optional host-declared developer"
+  },
+  "limits": [
+    "A configured host model generates natural-language answers; Loran does not.",
+    "Lexical statistics are built per memory scope in process and are rebuilt from SQLite after process restart.",
+    "Owner identity must be authenticated and bound by the host service.",
+    "Stored source references do not yet resolve original evidence for verification.",
+    "This Rust runtime is experimental and is not integrated into a production service."
+  ]
+}
