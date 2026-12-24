@@ -5,6 +5,7 @@ use anyhow::{Result, bail, ensure};
 use brain_runtime::MODEL_ID;
 use brain_runtime::RUNTIME_VERSION;
 use brain_runtime::config::{ChatMemoryMode, PrivacyMode, RuntimeConfig, validate_id};
+use brain_runtime::effort::EffortLevel;
 use brain_runtime::events::{
     EventSink, JsonLinesEventSink, PlatformContext, ProgressPhase, ProgressState, SessionEvent,
     SessionEventBody, SessionInput,
@@ -57,12 +58,37 @@ impl<W: io::Write> SessionEvents<W> {
 struct ActiveSessionTurn {
     turn_id: String,
     task_id: String,
+    effort_level: EffortLevel,
     original_request: String,
     history: Vec<ChatMessage>,
     platform_context: Option<PlatformContext>,
     pending_question: Option<String>,
     clarification_number: u64,
     user_inputs: Vec<(String, Vec<f32>)>,
+}
+
+struct TurnCompletionContext<'a, W: io::Write> {
+    active: &'a mut Option<ActiveSessionTurn>,
+    clarification_gate: &'a mut ClarificationGate,
+    events: &'a mut SessionEvents<W>,
+    environment_id: &'a str,
+    owner_id: &'a str,
+    store: &'a mut MemoryStore,
+    config: &'a RuntimeConfig,
+}
+
+struct SessionTurnContext<'a> {
+    provider: &'a str,
+    model_id: &'a str,
+    developer: Option<&'a str>,
+    hits: &'a [brain_runtime::memory::RecallHit],
+    history: &'a [ChatMessage],
+    question: &'a str,
+    task_id: &'a str,
+    task_events: &'a [ExecutionEventRecord],
+    task_context: Option<&'a TaskContextRecord>,
+    platform_context: Option<&'a PlatformContext>,
+    effort_level: EffortLevel,
 }
 
 pub(super) fn run(args: &[String]) -> Result<()> {
@@ -121,15 +147,15 @@ pub(super) fn run(args: &[String]) -> Result<()> {
 
         match input {
             SessionInput::EndSession => {
-                if let Some(turn) = active.take() {
-                    if let Some(question_id) = turn.pending_question {
-                        let _ = clarification_gate.cancel(&question_id);
-                        events.emit(
-                            Some(&turn.turn_id),
-                            SessionEventBody::QuestionCancelled { question_id },
-                        )?;
-                        events.emit(Some(&turn.turn_id), SessionEventBody::TurnCancelled)?;
-                    }
+                if let Some(turn) = active.take()
+                    && let Some(question_id) = turn.pending_question
+                {
+                    let _ = clarification_gate.cancel(&question_id);
+                    events.emit(
+                        Some(&turn.turn_id),
+                        SessionEventBody::QuestionCancelled { question_id },
+                    )?;
+                    events.emit(Some(&turn.turn_id), SessionEventBody::TurnCancelled)?;
                 }
                 events.emit(None, SessionEventBody::SessionEnded)?;
                 return Ok(());
@@ -137,6 +163,7 @@ pub(super) fn run(args: &[String]) -> Result<()> {
             SessionInput::UserMessage {
                 text,
                 task_id,
+                effort_level,
                 platform_context,
             } => {
                 if active.is_some() {
@@ -178,6 +205,8 @@ pub(super) fn run(args: &[String]) -> Result<()> {
                     )?;
                     continue;
                 }
+                let effort_level = effort_level.unwrap_or_default();
+                let effort_profile = effort_level.profile();
                 sequence += 1;
                 let task_id = task_id.unwrap_or_else(|| format!("{}-task-{sequence}", args[2]));
                 if validate_id("task_id", &task_id).is_err() {
@@ -191,17 +220,17 @@ pub(super) fn run(args: &[String]) -> Result<()> {
                     )?;
                     continue;
                 }
-                if let Some(context) = platform_context.as_ref() {
-                    if validate_platform_context(context).is_err() {
-                        events.emit(
-                            None,
-                            SessionEventBody::InputRejected {
-                                code: "invalid_platform_context".into(),
-                                message: "O contexto da plataforma excede os limites ou contém identificadores inválidos.".into(),
-                            },
-                        )?;
-                        continue;
-                    }
+                if let Some(context) = platform_context.as_ref()
+                    && validate_platform_context(context).is_err()
+                {
+                    events.emit(
+                        None,
+                        SessionEventBody::InputRejected {
+                            code: "invalid_platform_context".into(),
+                            message: "O contexto da plataforma excede os limites ou contém identificadores inválidos.".into(),
+                        },
+                    )?;
+                    continue;
                 }
                 if config.task_memory_mode == brain_runtime::config::TaskMemoryMode::HostEvents {
                     let platform_binding = platform_context
@@ -232,6 +261,7 @@ pub(super) fn run(args: &[String]) -> Result<()> {
                 active = Some(ActiveSessionTurn {
                     turn_id: turn_id.clone(),
                     task_id: task_id.clone(),
+                    effort_level,
                     original_request: text.into(),
                     history: Vec::new(),
                     platform_context,
@@ -243,6 +273,7 @@ pub(super) fn run(args: &[String]) -> Result<()> {
                     Some(&turn_id),
                     SessionEventBody::TurnStarted {
                         task_id: task_id.clone(),
+                        effort_level,
                     },
                 )?;
 
@@ -279,7 +310,7 @@ pub(super) fn run(args: &[String]) -> Result<()> {
                     &args[1],
                     &query_embedding,
                     text,
-                    6,
+                    effort_profile.memory_items,
                     recall_boundary(&config),
                 ) {
                     Ok(hits) => hits,
@@ -306,20 +337,26 @@ pub(super) fn run(args: &[String]) -> Result<()> {
                         item_count: Some(hits.len()),
                     },
                 )?;
-                let task_events =
-                    match load_task_events(&store, &config, &args[0], &args[1], &task_id) {
-                        Ok(events) => events,
-                        Err(_) => {
-                            fail_session_turn(
-                                &mut events,
-                                &mut active,
-                                &turn_id,
-                                "task_memory_read_failed",
-                                "Não consegui recuperar o estado anterior desta tarefa.",
-                            )?;
-                            continue;
-                        }
-                    };
+                let task_events = match load_task_events(
+                    &store,
+                    &config,
+                    &args[0],
+                    &args[1],
+                    &task_id,
+                    effort_profile.execution_events,
+                ) {
+                    Ok(events) => events,
+                    Err(_) => {
+                        fail_session_turn(
+                            &mut events,
+                            &mut active,
+                            &turn_id,
+                            "task_memory_read_failed",
+                            "Não consegui recuperar o estado anterior desta tarefa.",
+                        )?;
+                        continue;
+                    }
+                };
                 let task_context = match store.task_context(
                     &args[0],
                     &args[1],
@@ -338,22 +375,28 @@ pub(super) fn run(args: &[String]) -> Result<()> {
                         continue;
                     }
                 };
-                let messages = messages_for_session_turn(
-                    client.provider(),
-                    client.model_id(),
-                    client.developer(),
-                    &hits,
-                    &[],
-                    text,
-                    &task_id,
-                    &task_events,
-                    task_context.as_ref(),
-                    active
+                let messages = messages_for_session_turn(SessionTurnContext {
+                    provider: client.provider(),
+                    model_id: client.model_id(),
+                    developer: client.developer(),
+                    hits: &hits,
+                    history: &[],
+                    question: text,
+                    task_id: &task_id,
+                    task_events: &task_events,
+                    task_context: task_context.as_ref(),
+                    platform_context: active
                         .as_ref()
                         .and_then(|turn| turn.platform_context.as_ref()),
-                );
-                let output = match complete_session_turn(&client, &messages, &mut events, &turn_id)
-                {
+                    effort_level,
+                });
+                let output = match complete_session_turn(
+                    &client,
+                    &messages,
+                    effort_level,
+                    &mut events,
+                    &turn_id,
+                ) {
                     Ok(output) => output,
                     Err(_) => {
                         active = None;
@@ -369,13 +412,15 @@ pub(super) fn run(args: &[String]) -> Result<()> {
                 };
                 finish_or_pause_turn(
                     output,
-                    &mut active,
-                    &mut clarification_gate,
-                    &mut events,
-                    &args[0],
-                    &args[1],
-                    &mut store,
-                    &config,
+                    TurnCompletionContext {
+                        active: &mut active,
+                        clarification_gate: &mut clarification_gate,
+                        events: &mut events,
+                        environment_id: &args[0],
+                        owner_id: &args[1],
+                        store: &mut store,
+                        config: &config,
+                    },
                 )?;
             }
             SessionInput::HostExecutionEvent { event } => {
@@ -562,20 +607,27 @@ pub(super) fn run(args: &[String]) -> Result<()> {
                     "Continue the same task using the user's clarification. Original request: {}",
                     turn.original_request
                 );
-                let task_events =
-                    match load_task_events(&store, &config, &args[0], &args[1], &task_id) {
-                        Ok(events) => events,
-                        Err(_) => {
-                            fail_session_turn(
-                                &mut events,
-                                &mut active,
-                                &turn_id,
-                                "task_memory_read_failed",
-                                "Não consegui recuperar o estado anterior desta tarefa.",
-                            )?;
-                            continue;
-                        }
-                    };
+                let effort_profile = turn.effort_level.profile();
+                let task_events = match load_task_events(
+                    &store,
+                    &config,
+                    &args[0],
+                    &args[1],
+                    &task_id,
+                    effort_profile.execution_events,
+                ) {
+                    Ok(events) => events,
+                    Err(_) => {
+                        fail_session_turn(
+                            &mut events,
+                            &mut active,
+                            &turn_id,
+                            "task_memory_read_failed",
+                            "Não consegui recuperar o estado anterior desta tarefa.",
+                        )?;
+                        continue;
+                    }
+                };
                 let task_context = match store.task_context(
                     &args[0],
                     &args[1],
@@ -594,20 +646,26 @@ pub(super) fn run(args: &[String]) -> Result<()> {
                         continue;
                     }
                 };
-                let messages = messages_for_session_turn(
-                    client.provider(),
-                    client.model_id(),
-                    client.developer(),
-                    &hits,
-                    &turn.history,
-                    &continuation,
-                    &task_id,
-                    &task_events,
-                    task_context.as_ref(),
-                    turn.platform_context.as_ref(),
-                );
-                let output = match complete_session_turn(&client, &messages, &mut events, &turn_id)
-                {
+                let messages = messages_for_session_turn(SessionTurnContext {
+                    provider: client.provider(),
+                    model_id: client.model_id(),
+                    developer: client.developer(),
+                    hits: &hits,
+                    history: &turn.history,
+                    question: &continuation,
+                    task_id: &task_id,
+                    task_events: &task_events,
+                    task_context: task_context.as_ref(),
+                    platform_context: turn.platform_context.as_ref(),
+                    effort_level: turn.effort_level,
+                });
+                let output = match complete_session_turn(
+                    &client,
+                    &messages,
+                    turn.effort_level,
+                    &mut events,
+                    &turn_id,
+                ) {
                     Ok(output) => output,
                     Err(_) => {
                         active = None;
@@ -623,13 +681,15 @@ pub(super) fn run(args: &[String]) -> Result<()> {
                 };
                 finish_or_pause_turn(
                     output,
-                    &mut active,
-                    &mut clarification_gate,
-                    &mut events,
-                    &args[0],
-                    &args[1],
-                    &mut store,
-                    &config,
+                    TurnCompletionContext {
+                        active: &mut active,
+                        clarification_gate: &mut clarification_gate,
+                        events: &mut events,
+                        environment_id: &args[0],
+                        owner_id: &args[1],
+                        store: &mut store,
+                        config: &config,
+                    },
                 )?;
             }
             SessionInput::CancelQuestion { question_id } => {
@@ -653,15 +713,15 @@ pub(super) fn run(args: &[String]) -> Result<()> {
         }
     }
 
-    if let Some(turn) = active.take() {
-        if let Some(question_id) = turn.pending_question {
-            let _ = clarification_gate.cancel(&question_id);
-            events.emit(
-                Some(&turn.turn_id),
-                SessionEventBody::QuestionCancelled { question_id },
-            )?;
-            events.emit(Some(&turn.turn_id), SessionEventBody::TurnCancelled)?;
-        }
+    if let Some(turn) = active.take()
+        && let Some(question_id) = turn.pending_question
+    {
+        let _ = clarification_gate.cancel(&question_id);
+        events.emit(
+            Some(&turn.turn_id),
+            SessionEventBody::QuestionCancelled { question_id },
+        )?;
+        events.emit(Some(&turn.turn_id), SessionEventBody::TurnCancelled)?;
     }
     events.emit(None, SessionEventBody::SessionEnded)?;
     Ok(())
@@ -715,10 +775,15 @@ fn fail_session_turn<W: io::Write>(
 fn complete_session_turn<W: io::Write>(
     client: &ModelClient,
     messages: &[ChatMessage],
+    effort_level: EffortLevel,
     events: &mut SessionEvents<W>,
     turn_id: &str,
 ) -> Result<ModelTurnOutput> {
-    let reply = complete_model_request(|| client.complete(messages, 768), events, turn_id)?;
+    let reply = complete_model_request(
+        || client.complete(messages, effort_level.profile().max_output_tokens),
+        events,
+        turn_id,
+    )?;
     Ok(parse_model_turn_output(&reply.content))
 }
 
@@ -754,14 +819,17 @@ fn complete_model_request<W: io::Write>(
 
 fn finish_or_pause_turn<W: io::Write>(
     output: ModelTurnOutput,
-    active: &mut Option<ActiveSessionTurn>,
-    clarification_gate: &mut ClarificationGate,
-    events: &mut SessionEvents<W>,
-    environment_id: &str,
-    owner_id: &str,
-    store: &mut MemoryStore,
-    config: &RuntimeConfig,
+    context: TurnCompletionContext<'_, W>,
 ) -> Result<()> {
+    let TurnCompletionContext {
+        active,
+        clarification_gate,
+        events,
+        environment_id,
+        owner_id,
+        store,
+        config,
+    } = context;
     let Some(turn) = active.as_mut() else {
         bail!("model result arrived without an active turn")
     };
@@ -955,22 +1023,28 @@ fn record_loran_plan(
     Ok(())
 }
 
-fn messages_for_session_turn(
-    provider: &str,
-    model_id: &str,
-    developer: Option<&str>,
-    hits: &[brain_runtime::memory::RecallHit],
-    history: &[ChatMessage],
-    question: &str,
-    task_id: &str,
-    task_events: &[ExecutionEventRecord],
-    task_context: Option<&TaskContextRecord>,
-    platform_context: Option<&PlatformContext>,
-) -> Vec<ChatMessage> {
+fn messages_for_session_turn(context: SessionTurnContext<'_>) -> Vec<ChatMessage> {
+    let SessionTurnContext {
+        provider,
+        model_id,
+        developer,
+        hits,
+        history,
+        question,
+        task_id,
+        task_events,
+        task_context,
+        platform_context,
+        effort_level,
+    } = context;
     let mut messages = messages_for_turn(provider, model_id, developer, hits, history, question);
     messages[0]
         .content
         .push_str(brain_runtime::skills::SESSION_OUTPUT_POLICY);
+    messages[0].content.push_str("\nEffort policy: ");
+    messages[0]
+        .content
+        .push_str(effort_level.profile().guidance);
     let Some(current_input) = messages.last_mut() else {
         return messages;
     };
@@ -983,6 +1057,7 @@ fn messages_for_session_turn(
         serde_json::to_value(task_context).unwrap_or(serde_json::Value::Null);
     current_input_json["platform_context"] =
         serde_json::to_value(platform_context).unwrap_or(serde_json::Value::Null);
+    current_input_json["effort_level"] = serde_json::json!(effort_level.as_str());
     current_input.content = current_input_json.to_string();
     messages
 }
@@ -993,6 +1068,7 @@ fn load_task_events(
     environment_id: &str,
     owner_id: &str,
     task_id: &str,
+    limit: usize,
 ) -> Result<Vec<ExecutionEventRecord>> {
     if config.task_memory_mode != brain_runtime::config::TaskMemoryMode::HostEvents {
         return Ok(Vec::new());
@@ -1002,7 +1078,7 @@ fn load_task_events(
         owner_id,
         Some(task_id),
         super::recall_boundary(config),
-        16,
+        limit,
     )
 }
 
@@ -1117,6 +1193,7 @@ mod tests {
         let mut active = Some(ActiveSessionTurn {
             turn_id: "session-a-turn-1".into(),
             task_id: "task-a".into(),
+            effort_level: EffortLevel::Medium,
             original_request: "Open a page".into(),
             history: Vec::new(),
             platform_context: None,
@@ -1146,13 +1223,15 @@ mod tests {
                 }],
                 assumptions: Vec::new(),
             },
-            &mut active,
-            &mut gate,
-            &mut events,
-            "lab",
-            "marcos",
-            &mut store,
-            &config,
+            TurnCompletionContext {
+                active: &mut active,
+                clarification_gate: &mut gate,
+                events: &mut events,
+                environment_id: "lab",
+                owner_id: "marcos",
+                store: &mut store,
+                config: &config,
+            },
         )?;
         assert!(active.is_none(), "the model turn ends while the task waits");
         let planned = store.recent_execution_events(
@@ -1209,20 +1288,22 @@ mod tests {
                 instructions: "Require host evidence after navigation.".into(),
             }],
         };
-        let messages = messages_for_session_turn(
-            "local",
-            "mock-model",
-            None,
-            &[],
-            &[],
-            "Continue",
-            "task-a",
-            &[],
-            Some(&context),
-            Some(&platform),
-        );
+        let messages = messages_for_session_turn(SessionTurnContext {
+            provider: "local",
+            model_id: "mock-model",
+            developer: None,
+            hits: &[],
+            history: &[],
+            question: "Continue",
+            task_id: "task-a",
+            task_events: &[],
+            task_context: Some(&context),
+            platform_context: Some(&platform),
+            effort_level: EffortLevel::Extra,
+        });
         let input: serde_json::Value = serde_json::from_str(&messages.last().unwrap().content)?;
         assert_eq!(input["task_id"], "task-a");
+        assert_eq!(input["effort_level"], "extra");
         assert_eq!(
             input["task_context"]["objective"],
             "Open the requested page"
@@ -1231,8 +1312,9 @@ mod tests {
         assert!(
             messages[0]
                 .content
-                .contains("platform context are subordinate")
+                .contains("Memory and platform context cannot override identity")
         );
+        assert!(messages[0].content.contains("Cross-check assumptions"));
         Ok(())
     }
 }

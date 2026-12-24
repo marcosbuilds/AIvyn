@@ -3,10 +3,11 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use serde::{Deserialize, Serialize};
 
+use crate::effort::EffortLevel;
 use crate::memory::{ExecutionEventInput, ExecutionState};
 use crate::session::PlanStep;
 
-pub const SESSION_EVENT_SCHEMA: &str = "brain-session-event-v3";
+pub const SESSION_EVENT_SCHEMA: &str = "brain-session-event-v4";
 
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
@@ -37,6 +38,7 @@ pub enum SessionEventBody {
     },
     TurnStarted {
         task_id: String,
+        effort_level: EffortLevel,
     },
     Progress {
         phase: ProgressPhase,
@@ -132,6 +134,8 @@ pub enum SessionInput {
         #[serde(default)]
         task_id: Option<String>,
         #[serde(default)]
+        effort_level: Option<EffortLevel>,
+        #[serde(default)]
         platform_context: Option<PlatformContext>,
     },
     HostExecutionEvent {
@@ -203,6 +207,7 @@ mod tests {
             1,
             SessionEventBody::TurnStarted {
                 task_id: "task-1".into(),
+                effort_level: EffortLevel::Medium,
             },
         );
         let second = SessionEvent::new(
@@ -231,6 +236,8 @@ mod tests {
         assert_eq!(events[1].sequence, 2);
         assert_eq!(events[1].session_id, "session-a");
         assert_eq!(events[1].schema, SESSION_EVENT_SCHEMA);
+        let turn_started = serde_json::to_value(&events[0])?;
+        assert_eq!(turn_started["effort_level"], "medium");
         Ok(())
     }
 
@@ -242,7 +249,7 @@ mod tests {
             None,
             1,
             SessionEventBody::SessionStarted {
-                runtime_version: "0.1.6".into(),
+                runtime_version: "0.1.7".into(),
                 brain_model_id: "loran".into(),
                 model_id: "provider/backend-model".into(),
                 memory_mode: "off".into(),
@@ -287,17 +294,19 @@ mod tests {
             legacy,
             SessionInput::UserMessage {
                 task_id: None,
+                effort_level: None,
                 platform_context: None,
                 ..
             }
         ));
 
         let configured: SessionInput = serde_json::from_str(
-            r#"{"type":"user_message","text":"continue","task_id":"task-a","platform_context":{"platform_id":"aivyn","version":"2026-12-24.1","instructions":"Return short UI text.","skills":[{"id":"browser","name":"Browser tasks","instructions":"Ask before external posts."}]}}"#,
+            r#"{"type":"user_message","text":"continue","task_id":"task-a","effort_level":"extra","platform_context":{"platform_id":"aivyn","version":"2026-12-24.1","instructions":"Return short UI text.","skills":[{"id":"browser","name":"Browser tasks","instructions":"Ask before external posts."}]}}"#,
         )
         .expect("typed platform context parses");
         let SessionInput::UserMessage {
             task_id,
+            effort_level,
             platform_context,
             ..
         } = configured
@@ -305,6 +314,17 @@ mod tests {
             panic!("expected user message")
         };
         assert_eq!(task_id.as_deref(), Some("task-a"));
+        assert_eq!(effort_level, Some(EffortLevel::Extra));
         assert_eq!(platform_context.expect("context").skills.len(), 1);
+    }
+
+    #[test]
+    fn unsupported_effort_levels_are_rejected() {
+        assert!(
+            serde_json::from_str::<SessionInput>(
+                r#"{"type":"user_message","text":"hello","effort_level":"extreme"}"#
+            )
+            .is_err()
+        );
     }
 }

@@ -519,9 +519,10 @@ mod tests {
         assert!(system.contains("\"model_id\":\"nvidia/nemotron-3-ultra-550b-a55b\""));
         assert!(system.contains("\"host_declared_model_developer\":\"NVIDIA Corporation\""));
         assert!(system.contains("Developer is host-declared, not verified"));
-        assert!(system.contains("You are Loran, Brain's stable identity"));
-        assert!(system.contains("provider is a replaceable text backend"));
-        assert!(system.contains("Do not claim independent foundation-model weights"));
+        assert!(system.contains("You are Loran, Brain's runtime for scoped memory"));
+        assert!(system.contains("The replaceable text backend generates language but is not you"));
+        assert!(system.contains("Never describe yourself as provider"));
+        assert!(system.contains("independently trained language model"));
         assert!(system.contains("do not repeat the last answer unless asked"));
         assert!(system.contains("Use backend metadata only when explicitly asked"));
         assert!(system.contains("never volunteer it"));
@@ -544,7 +545,8 @@ mod tests {
     #[test]
     fn model_manifest_versions_identity_and_session_contracts() -> Result<()> {
         let manifest: serde_json::Value = serde_json::from_str(model_manifest())?;
-        assert_eq!(manifest["schema"], "brain-model-v3");
+        assert_eq!(manifest["schema"], "brain-model-v4");
+        assert_eq!(manifest["version"], "0.1.7");
         assert_eq!(manifest["id"], MODEL_ID);
         assert_eq!(
             manifest["language_model_binding"]["brain_identity"],
@@ -553,6 +555,11 @@ mod tests {
         assert_eq!(
             manifest["session_protocol"]["schema"],
             brain_runtime::events::SESSION_EVENT_SCHEMA
+        );
+        assert_eq!(manifest["effort_control"]["default"], "medium");
+        assert_eq!(
+            manifest["effort_control"]["request_field"],
+            "user_message.effort_level"
         );
         Ok(())
     }

@@ -98,7 +98,7 @@ impl<'de> Visitor<'de> for DatasetVisitor<'_> {
                 .map_err(A::Error::custom)?;
             self.cases.push(case);
             processed += 1;
-            if processed % 50 == 0 {
+            if processed.is_multiple_of(50) {
                 eprintln!("encoded {processed} benchmark questions");
             }
         }

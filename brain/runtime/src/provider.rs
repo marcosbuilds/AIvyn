@@ -75,18 +75,17 @@ impl ModelClient {
         if binding.provider != "local" && api_key.is_none() {
             bail!("BRAIN_MODEL_API_KEY is required for this provider");
         }
-        let base_url =
-            binding
-                .base_url
-                .as_deref()
-                .unwrap_or_else(|| match binding.provider.as_str() {
-                    "nvidia" => NVIDIA_DEFAULT_URL,
-                    "openai" => OPENAI_DEFAULT_URL,
-                    "anthropic" => ANTHROPIC_DEFAULT_URL,
-                    "gemini" => GEMINI_OPENAI_URL,
-                    "deepseek" => DEEPSEEK_DEFAULT_URL,
-                    _ => "",
-                });
+        let base_url = binding
+            .base_url
+            .as_deref()
+            .unwrap_or(match binding.provider.as_str() {
+                "nvidia" => NVIDIA_DEFAULT_URL,
+                "openai" => OPENAI_DEFAULT_URL,
+                "anthropic" => ANTHROPIC_DEFAULT_URL,
+                "gemini" => GEMINI_OPENAI_URL,
+                "deepseek" => DEEPSEEK_DEFAULT_URL,
+                _ => "",
+            });
         validate_endpoint(&binding.provider, base_url)?;
         Ok(Self { binding, api_key })
     }
@@ -119,7 +118,7 @@ impl ModelClient {
             .binding
             .base_url
             .as_deref()
-            .unwrap_or_else(|| match self.binding.provider.as_str() {
+            .unwrap_or(match self.binding.provider.as_str() {
                 "nvidia" => NVIDIA_DEFAULT_URL,
                 "openai" => OPENAI_DEFAULT_URL,
                 "gemini" => GEMINI_OPENAI_URL,

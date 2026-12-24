@@ -270,6 +270,13 @@ pub struct HybridRecallDiagnostics {
     pub candidates: Vec<HybridRecallCandidateDiagnostic>,
 }
 
+#[derive(Clone, Copy)]
+struct HybridRecallOptions {
+    limit: usize,
+    boundary: RecallBoundary,
+    capture_diagnostics: bool,
+}
+
 struct MemoryIndex {
     hnsw: Hnsw<'static, f32, DistCosine>,
     indexed_count: usize,
@@ -1000,9 +1007,11 @@ impl MemoryStore {
             owner_id,
             query_embedding,
             query_text,
-            limit,
-            boundary,
-            false,
+            HybridRecallOptions {
+                limit,
+                boundary,
+                capture_diagnostics: false,
+            },
         )?;
         Ok(hits)
     }
@@ -1022,9 +1031,11 @@ impl MemoryStore {
             owner_id,
             query_embedding,
             query_text,
-            limit,
-            boundary,
-            true,
+            HybridRecallOptions {
+                limit,
+                boundary,
+                capture_diagnostics: true,
+            },
         )?;
         let Some(diagnostics) = diagnostics else {
             bail!("hybrid recall diagnostics were not captured");
@@ -1038,10 +1049,13 @@ impl MemoryStore {
         owner_id: &str,
         query_embedding: &[f32],
         query_text: &str,
-        limit: usize,
-        boundary: RecallBoundary,
-        capture_diagnostics: bool,
+        options: HybridRecallOptions,
     ) -> Result<(Vec<RecallHit>, Option<HybridRecallDiagnostics>)> {
+        let HybridRecallOptions {
+            limit,
+            boundary,
+            capture_diagnostics,
+        } = options;
         ensure!(query_text.len() <= 16_000, "query exceeds 16 KB");
         ensure!(limit <= 100, "recall limit cannot exceed 100");
         if limit == 0 {
@@ -1053,7 +1067,7 @@ impl MemoryStore {
             });
             return Ok((Vec::new(), diagnostics));
         }
-        let candidate_limit = limit.saturating_mul(8).max(INDEX_NEIGHBORHOOD).min(100);
+        let candidate_limit = limit.saturating_mul(8).clamp(INDEX_NEIGHBORHOOD, 100);
         let semantic_hits = self.recall_ranked(
             environment_id,
             owner_id,
@@ -1455,12 +1469,14 @@ fn reciprocal_rank_fusion_weight(rank: usize) -> f32 {
 
 fn decode_embedding(bytes: &[u8]) -> Result<Vec<f32>> {
     ensure!(
-        bytes.len() % 4 == 0,
+        bytes.len().is_multiple_of(4),
         "stored embedding has an invalid byte length"
     );
     let vector = bytes
-        .chunks_exact(4)
-        .map(|chunk| f32::from_le_bytes([chunk[0], chunk[1], chunk[2], chunk[3]]))
+        .as_chunks::<4>()
+        .0
+        .iter()
+        .map(|chunk| f32::from_le_bytes(*chunk))
         .collect::<Vec<_>>();
     validate_embedding(&vector)?;
     Ok(vector)

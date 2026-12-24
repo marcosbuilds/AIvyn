@@ -1,4 +1,4 @@
-# Loran 0.1.6
+# Loran 0.1.7
 
 **Estado:** runtime Rust experimental de laboratório, isolado do produto.
 `brain/vynbrain/` continua sendo o runtime canônico; nenhum serviço de produção
@@ -6,7 +6,7 @@ importa este pacote.
 
 Loran recupera memórias por busca semântica e lexical, mantém objetivos e
 eventos de execução em SQLite por ambiente e proprietário e expõe planos e
-evidências pelo contrato NDJSON `brain-session-event-v3`. O encoder multilingual
+evidências pelo contrato NDJSON `brain-session-event-v4`. O encoder multilingual
 MiniLM é congelado. Loran não tem pesos próprios de modelo de linguagem.
 
 Loran controla a memória, o formato do plano, a política de perguntas, a
@@ -31,6 +31,15 @@ aprovações e ações; o runtime NDJSON local não fornece autenticação de re
 Uma API hospedada continua sendo trabalho futuro, usando o mesmo contrato com
 identidade de tenant e chaves do provedor mantidas no servidor.
 
+O campo opcional `effort_level` aceita `low`, `medium`, `high`, `extra` ou
+`max`; se a plataforma não o enviar, Loran usa `medium`. O nível ajusta a
+quantidade máxima de memórias e eventos recuperados, o teto de tokens da
+resposta e uma política compilada de profundidade. Esses são limites, não uma
+garantia de raciocínio melhor. Todos os níveis ainda fazem uma chamada ao
+backend por turno; perfis maiores podem gastar mais tokens, e a calibração
+comparativa ainda está pendente. Não existe treino de pesos de Loran nesta
+versão.
+
 O namespace geral é compartilhado apenas dentro do mesmo ambiente. Memória
 pessoal também é limitada por proprietário; o host precisa autenticar a pessoa
 antes de chamar o runtime. Para recuperação remota, registros locais são
@@ -44,11 +53,6 @@ preservou MRR, Recall@10 e a primeira posição em todas as perguntas; o top 10
 completo coincidiu em 23/24. O tempo medido foi 113 s contra 230 s no CPU.
 Esse recorte mede compatibilidade e desempenho, não substitui a avaliação de
 105 perguntas nem certifica qualidade geral.
-
-Em um diálogo sintético de 25 turnos com Gemini, a regra para só informar o
-modelo quando perguntado reduziu menções não solicitadas de 24 para zero e os
-tokens de entrada de 16.397 para 15.421 (−6%), mantendo a recuperação do código
-guardado. É uma única conversa, não uma medida de qualidade geral.
 
 ## Executar o binário local
 
@@ -79,25 +83,38 @@ os pesos automaticamente.
 
 ## Evidência desta versão
 
-`cargo test` passou 41 testes. Um smoke controlado iniciou duas sessões em
-processos separados com um backend falso local: Loran propôs uma ação, o
-segundo processo gravou o evento de sucesso do host, recuperou o objetivo
-original e respondeu usando a evidência. O banco terminou com dois eventos
-para a tarefa. Isso verifica o contrato de retomada, não a qualidade de um
-modelo de linguagem.
+`cargo fmt -- --check`, `cargo clippy --all-targets -- -D warnings` e
+`cargo test` passaram; a suíte tem 45 testes. O binário de release compila em
+`local/runtime/brain-loran/build/release/brain.exe`.
 
-Uma chamada real ao Gemini `gemini-3.5-flash-lite` respondeu que Loran é a
-identidade do Brain e separou o backend corretamente: 381 tokens de entrada e
-52 de saída. É um smoke de integração, não um benchmark de qualidade. O gate
-seguinte está no manifesto: 300 cenários independentes, três execuções cada,
-comparação cega com baselines e zero alegações falsas de conclusão, vazamentos
-de escopo ou efeitos duplicados.
+O smoke controlado de continuidade usa um backend falso local e dois processos:
+Loran propõe uma ação, o segundo processo registra a evidência do host,
+recupera o objetivo original e responde com essa evidência. O teste também
+envia `max` na primeira sessão e omite o campo na segunda, verificando a
+recuperação do objetivo e o padrão `medium`. O banco termina com dois eventos.
+Isso verifica contratos e persistência, não qualidade de um modelo de
+linguagem.
+
+No Gemini `gemini-3.5-flash-lite`, seis turnos reais passaram um smoke de
+identidade: um sem `effort_level` e um em cada nível. As seis respostas
+identificaram Loran como runtime do Brain, sem chamá-lo de provedor. Um diálogo
+sintético separado de 25 turnos fez 25 chamadas e recuperou `ORBIT-7421` após
+24 mensagens de distração, ignorando três códigos parecidos. Esse é um único
+recorte de memória episódica, não um benchmark geral. Os relatórios ficam em
+`local/runtime/brain-loran/` e não incluem credenciais.
+
+O próximo gate está no manifesto: 300 cenários de continuidade, três execuções
+cada e comparação cega com baselines; a calibração de esforço compara os cinco
+níveis em 100 tarefas pareadas, também com três execuções. Precisamos medir
+falsas alegações de conclusão, vazamentos, efeitos duplicados, estado após
+reinício, tokens, latência e custo. Loran não tem pesos próprios treinados;
+esta versão acrescenta controle de inferência e regras compiladas.
 
 O comando `session` aceita um evento JSON por linha. Exemplo da primeira etapa:
 
 ```powershell
 @'
-{"type":"user_message","task_id":"task-demo","text":"Abra a página solicitada no navegador.","platform_context":{"platform_id":"aivyn","version":"lab.1","instructions":"Use o navegador isolado da plataforma.","skills":[]}}
+{"type":"user_message","task_id":"task-demo","text":"Abra a página solicitada no navegador.","effort_level":"medium","platform_context":{"platform_id":"aivyn","version":"lab.1","instructions":"Use o navegador isolado da plataforma.","skills":[]}}
 {"type":"end_session"}
 '@ | local\runtime\brain-loran\build\release\brain.exe session lab owner session-1
 ```

@@ -1,8 +1,8 @@
 {
-  "schema": "brain-model-v3",
+  "schema": "brain-model-v4",
   "id": "loran",
   "name": "Loran",
-  "version": "0.1.6",
+  "version": "0.1.7",
   "purpose": "Coordinate scoped memory, task continuity, clarification, and host execution evidence for a replaceable text backend.",
   "implementation": {
     "encoder": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
@@ -35,12 +35,32 @@
     "completion_rule": "A proposal never proves an effect. Host success requires a non-empty evidence reference. The latest host state replaces the prior planned state for each action.",
     "resume": "Send the same task_id after restarting the process; platform_id and version must match the original task context."
   },
+  "effort_control": {
+    "request_field": "user_message.effort_level",
+    "default": "medium",
+    "levels": {
+      "low": {"memory_items": 3, "execution_events": 8, "max_output_tokens": 512},
+      "medium": {"memory_items": 6, "execution_events": 16, "max_output_tokens": 768},
+      "high": {"memory_items": 8, "execution_events": 24, "max_output_tokens": 1024},
+      "extra": {"memory_items": 10, "execution_events": 28, "max_output_tokens": 1536},
+      "max": {"memory_items": 12, "execution_events": 32, "max_output_tokens": 2048}
+    },
+    "provider_independent": true,
+    "research_basis": [
+      "https://arxiv.org/abs/2408.03314",
+      "https://arxiv.org/abs/2608.04001",
+      "https://developers.openai.com/api/docs/guides/reasoning"
+    ],
+    "semantics": "The level selects bounded memory and execution context, a maximum output-token budget, and a compiled task-depth instruction. It does not request private chain-of-thought or provider-specific reasoning controls. One text-backend call is currently made per turn at every level; larger ceilings may consume more tokens but do not force a model to use them.",
+    "evidence_status": "Initial engineering profile; cost and quality tradeoffs have not yet been calibrated on held-out effort-level comparisons.",
+    "next_gate": "Compare all five levels on the same 100 held-out tasks, stratified by difficulty and memory demand, with three runs per task and level. Keep the same provider, model, privacy scope, and prompt data; report task accuracy, evidence errors, tokens, latency, and cost. Retain a higher profile only if paired quality gains justify its extra context and output budget."
+  },
   "session_protocol": {
-    "schema": "brain-session-event-v3",
+    "schema": "brain-session-event-v4",
     "transport": "newline-delimited JSON over stdin/stdout",
     "entrypoint": "brain session <environment> <owner> <session_id>",
     "inputs": [
-      "user_message with optional task_id and platform_context (versioned instructions and skills)",
+      "user_message with optional task_id, effort_level (low|medium|high|extra|max), and platform_context (versioned instructions and skills)",
       "host_execution_event with event_id, task_id, action_id, monotonic source_sequence, result state, and evidence reference when successful",
       "clarification_response with matching question_id",
       "cancel_question with matching question_id",
@@ -61,7 +81,7 @@
     "platform_context": "platform instructions and skills are request-scoped, bounded, subordinate to core Brain policy, and pinned by task_id when task memory is enabled"
   },
   "continuity_validation": {
-    "current_evidence": "Unit contracts and a synthetic two-process SQLite smoke validate restart, task objective recovery, host evidence recovery, platform-version pinning, and event deduplication. This is not a language-model quality benchmark.",
+    "current_evidence": "Unit contracts, a synthetic two-process SQLite smoke, a six-call Gemini identity/effort smoke, and a 25-turn synthetic Gemini episodic-recall stress all pass their stated checks. These validate contracts and narrow task behaviors, not overall language-model quality or trained reasoning.",
     "next_gate": {
       "held_out_scenarios": 300,
       "runs_per_scenario": 3,

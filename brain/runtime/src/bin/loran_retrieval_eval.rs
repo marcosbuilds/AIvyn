@@ -467,7 +467,7 @@ fn metrics(hits: &[&str], gold: &HashSet<String>) -> ([f64; 4], [f64; 4], f64) {
         let visible = hits
             .iter()
             .take(TOP_K[index])
-            .map(|id| *id)
+            .copied()
             .collect::<HashSet<_>>();
         if gold.iter().all(|id| visible.contains(id.as_str())) {
             1.0
@@ -850,7 +850,7 @@ fn paired_bootstrap_ci(values: &[f64]) -> [f64; 2] {
     if values.is_empty() {
         return [0.0, 0.0];
     }
-    let mut state = 2_026_122_2_u64;
+    let mut state = 20_261_222_u64;
     let mut samples = Vec::with_capacity(BOOTSTRAP_REPLICATES);
     for _ in 0..BOOTSTRAP_REPLICATES {
         let mut sum = 0.0;
