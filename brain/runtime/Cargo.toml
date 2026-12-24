@@ -1,8 +1,12 @@
 [package]
 name = "brain-runtime"
-version = "0.1.2"
+version = "0.1.4"
 edition = "2024"
 default-run = "brain"
+
+[features]
+default = []
+directml = ["dep:ort", "fastembed/directml"]
 
 [[bin]]
 name = "brain"
@@ -11,6 +15,7 @@ path = "src/main.rs"
 [dependencies]
 anyhow = "1.0"
 fastembed = { version = "8.0", default-features = false, features = ["onnx", "ort-download-binaries-rustls-tls"] }
+ort = { version = "=2.0.0-rc.15", default-features = false, features = ["directml"], optional = true }
 hnsw_rs = "0.3.5"
 rusqlite = { version = "0.44", features = ["bundled"] }
 serde = { version = "1.0", features = ["derive"] }

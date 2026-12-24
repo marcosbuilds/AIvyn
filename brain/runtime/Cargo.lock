@@ -207,11 +207,12 @@ dependencies = [
 
 [[package]]
 name = "brain-runtime"
-version = "0.1.2"
+version = "0.1.4"
 dependencies = [
  "anyhow",
  "fastembed",
  "hnsw_rs",
+ "ort",
  "rusqlite",
  "serde",
  "serde_json",

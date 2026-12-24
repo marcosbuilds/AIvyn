@@ -8,6 +8,7 @@ use zeroize::Zeroizing;
 use crate::config::{ModelBinding, PrivacyMode, RuntimeConfig};
 
 const NVIDIA_DEFAULT_URL: &str = "https://integrate.api.nvidia.com/v1";
+const MAX_SERVICE_UNAVAILABLE_RETRIES: usize = 2;
 
 #[derive(Clone, Debug, Serialize)]
 pub struct ModelReply {
@@ -103,19 +104,7 @@ impl ModelClient {
             "stream": false
         });
         let api_key = self.api_key.as_ref().map(|key| key.as_str()).unwrap_or("");
-        let response = ureq::post(&endpoint)
-            .header("Authorization", &format!("Bearer {api_key}"))
-            .header("Accept", "application/json")
-            .send_json(body)
-            .map_err(|_| {
-                anyhow::anyhow!(
-                    "configured model request failed; credentials and response body were suppressed"
-                )
-            })?;
-        let payload: Value = response
-            .into_body()
-            .read_json()
-            .context("configured model returned invalid JSON")?;
+        let payload = send_chat_request(&endpoint, api_key, &body)?;
         let choice = payload["choices"]
             .get(0)
             .context("configured model returned no choices")?;
@@ -133,6 +122,44 @@ impl ModelClient {
             prompt_tokens: payload["usage"]["prompt_tokens"].as_u64(),
             completion_tokens: payload["usage"]["completion_tokens"].as_u64(),
         })
+    }
+}
+
+fn send_chat_request(endpoint: &str, api_key: &str, body: &Value) -> Result<Value> {
+    let mut retries = 0;
+    loop {
+        let result = ureq::post(endpoint)
+            .header("Authorization", &format!("Bearer {api_key}"))
+            .header("Accept", "application/json")
+            .send_json(body.clone());
+        match result {
+            Ok(response) => {
+                return response
+                    .into_body()
+                    .read_json()
+                    .context("configured model returned invalid JSON");
+            }
+            Err(error @ ureq::Error::StatusCode(503))
+                if retries < MAX_SERVICE_UNAVAILABLE_RETRIES =>
+            {
+                let delay_ms = 500u64 * (1u64 << retries);
+                retries += 1;
+                std::thread::sleep(std::time::Duration::from_millis(delay_ms));
+                drop(error);
+            }
+            Err(error) => return Err(provider_request_error(error)),
+        }
+    }
+}
+
+fn provider_request_error(error: ureq::Error) -> anyhow::Error {
+    match error {
+        ureq::Error::StatusCode(status) => anyhow::anyhow!(
+            "configured model request failed with HTTP status {status}; response body and credentials were suppressed"
+        ),
+        _ => anyhow::anyhow!(
+            "configured model transport failed; response details and credentials were suppressed"
+        ),
     }
 }
 
@@ -171,5 +198,76 @@ mod tests {
     #[test]
     fn local_loopback_endpoint_is_accepted() -> Result<()> {
         validate_endpoint("openai_compatible", "http://127.0.0.1:11434/v1")
+    }
+
+    #[test]
+    fn provider_http_error_reports_status_without_response_body() {
+        let message = provider_request_error(ureq::Error::StatusCode(429)).to_string();
+        assert!(message.contains("HTTP status 429"));
+        assert!(message.contains("response body and credentials were suppressed"));
+    }
+
+    #[test]
+    fn retries_temporary_service_unavailable_once_before_success() -> Result<()> {
+        use std::io::{Read, Write};
+        use std::net::TcpListener;
+
+        let listener = TcpListener::bind("127.0.0.1:0")?;
+        let endpoint = format!("http://{}/chat/completions", listener.local_addr()?);
+        let server = std::thread::spawn(move || -> std::io::Result<usize> {
+            for attempt in 0..2 {
+                let (mut stream, _) = listener.accept()?;
+                stream.set_read_timeout(Some(std::time::Duration::from_secs(2)))?;
+                let mut request = Vec::new();
+                loop {
+                    let mut chunk = [0; 1024];
+                    let read = stream.read(&mut chunk)?;
+                    if read == 0 {
+                        break;
+                    }
+                    request.extend_from_slice(&chunk[..read]);
+                    if let Some(headers_end) = request
+                        .windows(4)
+                        .position(|window| window == b"\r\n\r\n")
+                        .map(|position| position + 4)
+                    {
+                        let headers = String::from_utf8_lossy(&request[..headers_end]);
+                        let body_len = headers
+                            .lines()
+                            .find_map(|line| {
+                                line.strip_prefix("Content-Length:")
+                                    .or_else(|| line.strip_prefix("content-length:"))
+                            })
+                            .and_then(|value| value.trim().parse::<usize>().ok())
+                            .unwrap_or(0);
+                        if request.len() >= headers_end + body_len {
+                            break;
+                        }
+                    }
+                }
+                let body = if attempt == 0 {
+                    String::new()
+                } else {
+                    r#"{"model":"synthetic","choices":[{"message":{"content":"ok"}}],"usage":{"prompt_tokens":1,"completion_tokens":1}}"#.into()
+                };
+                let status = if attempt == 0 {
+                    "503 Service Unavailable"
+                } else {
+                    "200 OK"
+                };
+                let response = format!(
+                    "HTTP/1.1 {status}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+                    body.len()
+                );
+                stream.write_all(response.as_bytes())?;
+                stream.flush()?;
+            }
+            Ok(2)
+        });
+
+        let payload = send_chat_request(&endpoint, "test-only", &json!({"messages": []}))?;
+        assert_eq!(payload["choices"][0]["message"]["content"], "ok");
+        assert_eq!(server.join().expect("mock server thread")?, 2);
+        Ok(())
     }
 }

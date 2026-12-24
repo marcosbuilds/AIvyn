@@ -1,6 +1,6 @@
 use std::path::{Path, PathBuf};
 
-use anyhow::{Context, Result, ensure};
+use anyhow::{Context, Result, bail, ensure};
 use fastembed::{InitOptionsUserDefined, TextEmbedding, TokenizerFiles, UserDefinedEmbeddingModel};
 use serde::Serialize;
 use sha2::{Digest, Sha256};
@@ -39,16 +39,42 @@ impl LocalEmbedder {
                 tokenizer_config_file: std::fs::read(model_dir.join("tokenizer_config.json"))?,
             },
         );
-        let model =
-            TextEmbedding::try_new_from_user_defined(user_model, InitOptionsUserDefined::default())
-                .context("could not load the pinned local multilingual embedding model")?;
+        let threads = embedding_threads()?;
+        let requested_device = std::env::var("BRAIN_EMBEDDING_DEVICE")
+            .unwrap_or_else(|_| "cpu".into())
+            .to_ascii_lowercase();
+        let mut options = InitOptionsUserDefined::default();
+        if let Some(threads) = threads {
+            options = options.with_intra_threads(threads);
+        }
+        let execution = match requested_device.as_str() {
+            "cpu" => "onnx-cpu-local",
+            "directml" => {
+                #[cfg(feature = "directml")]
+                {
+                    options = options.with_execution_providers(vec![
+                        ort::ep::DirectML::default().with_device_id(0).build(),
+                    ]);
+                    "onnx-directml-with-cpu-fallback"
+                }
+                #[cfg(not(feature = "directml"))]
+                {
+                    bail!(
+                        "BRAIN_EMBEDDING_DEVICE=directml requires a build with --features directml"
+                    );
+                }
+            }
+            _ => bail!("BRAIN_EMBEDDING_DEVICE must be cpu or directml"),
+        };
+        let model = TextEmbedding::try_new_from_user_defined(user_model, options)
+            .context("could not load the pinned local multilingual embedding model")?;
         Ok(Self {
             model,
             identity: EmbeddingIdentity {
                 model: "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
                 revision: "faf4aa4225822f3bc6376869cb1164e8e3feedd0",
                 dimensions: 384,
-                execution: "onnx-cpu-local",
+                execution,
                 model_dir: model_dir.to_path_buf(),
             },
         })
@@ -97,6 +123,23 @@ impl LocalEmbedder {
         );
         Ok(vectors)
     }
+}
+
+fn embedding_threads() -> Result<Option<usize>> {
+    let Some(value) = std::env::var_os("BRAIN_EMBEDDING_THREADS") else {
+        return Ok(None);
+    };
+    let value = value
+        .to_str()
+        .context("BRAIN_EMBEDDING_THREADS must be valid Unicode")?;
+    let threads = value
+        .parse::<usize>()
+        .context("BRAIN_EMBEDDING_THREADS must be an integer from 1 to 64")?;
+    ensure!(
+        (1..=64).contains(&threads),
+        "BRAIN_EMBEDDING_THREADS must be between 1 and 64"
+    );
+    Ok(Some(threads))
 }
 
 fn verify_sha256(path: &Path, expected: &str) -> Result<()> {

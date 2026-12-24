@@ -2,13 +2,13 @@
   "schema": "brain-model-v1",
   "id": "loran",
   "name": "Loran",
-  "version": "0.1.2",
+  "version": "0.1.4",
   "purpose": "Retrieve relevant evidence from scoped, persistent memory.",
   "implementation": {
     "encoder": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
     "encoder_revision": "faf4aa4225822f3bc6376869cb1164e8e3feedd0",
     "dimensions": 384,
-    "execution": "ONNX Runtime on CPU",
+    "execution": "ONNX Runtime on CPU by default; experimental DirectML with CPU fallback on Windows",
     "candidate_index": "HNSW and lexical statistics per memory scope",
     "storage": "SQLite; content, source reference, privacy and embedding per memory",
     "ranking": "BM25 and semantic candidate ranks fused by reciprocal rank fusion; semantic rank includes recency and importance; remote recall expands its HNSW candidate window or uses an exact permitted-memory fallback when underfilled"
