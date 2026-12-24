@@ -488,7 +488,7 @@ abstenção semântica, segurança contra toda resposta errada, custo financeiro
 desempenho longitudinal ou comportamento em produção. O resultado `v7` é uma
 checagem de presença de texto, não uma adjudicação independente da resposta.
 
-## E30 — VynCore 0.0-alpha.0, treino supervisionado MSC
+## E30 — cabeçote logístico para atribuição de persona no MSC
 
 Foi treinado um cabeçote logístico compacto sobre embeddings multilíngues MiniLM congelados. O corpus público MSC v0.1 fornece conversas humanas de pesquisa em inglês com personas atribuídas; não foram lidos bancos locais de usuários nem chamadas API NVIDIA. A primeira tentativa foi interrompida quando a revisão encontrou fala atual misturada ao histórico e negativos futuros; aquele lote foi descartado. A execução final separa histórico anterior e turno atual, limita negativos a fatos anteriores do outro falante e mantém o teste fechado até congelar três seeds e thresholds.
 
@@ -498,17 +498,17 @@ Foi treinado um cabeçote logístico compacto sobre embeddings multilíngues Min
 | Validação | 21.522 pares / 500 conversas |
 | Teste | 22.492 pares / 501 conversas; zero sobreposição bruta entre splits |
 | Baseline cosseno F1 / AUROC / AUPRC | 0,6687 / 0,6754 / 0,6745 |
-| VynCore seed 26017 F1 / AUROC / AUPRC | 0,7133 / 0,7944 / 0,7899 |
+| Cabeçote seed 26017 F1 / AUROC / AUPRC | 0,7133 / 0,7944 / 0,7899 |
 | Ganho F1 da seed primária | +0,0446; IC95% por conversa [0,0365; 0,0529] |
 | Robustez | Todas as três seeds ganharam; IC95% de F1 acima de zero em todas |
-| ONNX | cabeçote 6.625 bytes; erro máximo NumPy–ORT 6,56×10⁻⁷ |
+| ONNX | cabeçote 6.645 bytes; erro máximo NumPy–ORT 6,56×10⁻⁷ |
 | Testes do Brain | 148 passaram |
 
-O resultado dá base para a etiqueta `0.0-alpha.0` apenas para atribuição de persona no protocolo MSC. O conjunto é role-play em inglês, balanceado artificialmente em 50/50; não prova extração geral, memória em português, abstenção, esquecimento, isolamento de storage/cache, resposta final nem prontidão de produção. A memória pessoal segue externa por `owner_id`; o modelo é compartilhado e sem estado. Nenhuma integração com backend ou deploy ocorreu. Relatório, CIs, contrato de features e build hash em [`brain/vyncore/RESULTS.md`](../../vyncore/RESULTS.md) e [`brain/vyncore/model-registry.json`](../../vyncore/model-registry.json).
+O resultado é específico de atribuição de persona no protocolo MSC. O conjunto é role-play em inglês, balanceado artificialmente em 50/50; não prova extração geral, memória em português, abstenção, esquecimento, isolamento de storage/cache, resposta final nem prontidão de produção. A memória pessoal segue externa por owner_id; o cabeçote é compartilhado e sem estado. Nenhuma integração com backend ou deploy ocorreu. Resultado resumido em README (../../experiments/memory_attribution/README.md); hashes e proveniência em model-registry.json (../../experiments/memory_attribution/model-registry.json).
 
 ## E31 — terminal NVIDIA experimental
 
-O terminal local passou a mensagem atual, até oito mensagens recentes e o contexto tipado do Brain ao cliente NVIDIA existente. A chamada sintética respondeu; o VynCore executou dois exemplos MSC, acertou o positivo e classificou o negativo como positivo. Isso confirma o caminho técnico, não a qualidade geral da conversa, memória em português nem prontidão de produção. Evidência detalhada em [e31-terminal-lab.md](e31-terminal-lab.md).
+O terminal local passou a mensagem atual, até oito mensagens recentes e o contexto tipado do Brain ao cliente NVIDIA existente. A chamada sintética respondeu; o cabeçote de atribuição executou dois exemplos MSC, acertou o positivo e classificou o negativo como positivo. Isso confirma o caminho técnico, não a qualidade geral da conversa, memória em português nem prontidão de produção. Evidência detalhada em e31-terminal-lab.md.
 
 ## E32 — navegação experimental em Chrome
 

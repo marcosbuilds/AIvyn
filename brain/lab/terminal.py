@@ -25,20 +25,20 @@ from lab.task_runtime import (
     interaction_role_matches_text, validate_planner_interaction_contract,
     wait_for_media_progress,
 )
-from lab.vyncore_runtime import VynCoreRuntime, serialisable_demo_result
+from lab.memory_attribution_runtime import MemoryAttributionRuntime, serialisable_demo_result
 from vynbrain.encoder import FastEmbedEncoder
 from vynbrain.graph import CognitiveGraph, ConceptPerceiver
 from vynbrain.memory_scope import UniversalMemory
 from vynbrain.pipeline import BrainGate, BrainModelAdapter
 from vynbrain.team import BrainTeam
-from vyncore.train import ENCODER_NAME
+from experiments.memory_attribution.train import ENCODER_NAME
 from vynbrain.global_corrections import CorrectionProposal
 
 
 WORKSPACE_ROOT = Path(__file__).resolve().parents[2]
 BRAIN_ROOT = WORKSPACE_ROOT / "brain"
 LOCAL_ROOT = WORKSPACE_ROOT / "local"
-VYNCORE_DATA = LOCAL_ROOT / "data" / "vyncore" / "msc" / "test.jsonl"
+MEMORY_ATTRIBUTION_DATA = LOCAL_ROOT / "data" / "memory-attribution" / "msc" / "test.jsonl"
 DEFAULT_LAB_NVIDIA_MODEL = "nvidia/nemotron-3.5-lightning-30b-a3b"
 MAX_BROWSER_TOOL_STEPS_PER_TURN = 24
 MAX_INTERACTION_TOOL_STEPS_PER_TURN = 128
@@ -342,7 +342,7 @@ class BrainLabTerminal:
         )
         self.team = BrainTeam(self.gate)
         self.adapter = BrainModelAdapter(self.gate)
-        self.vyncore = VynCoreRuntime(self.workspace_root, self.encoder)
+        self.memory_attribution = MemoryAttributionRuntime(self.workspace_root, self.encoder)
         self.skills = SkillPackageLoader(self.brain_root)
         correction_path = self.workspace_root / "local" / "data" / "brain-lab" / "corrections.json"
         self.corrections = CorrectionLedger(correction_path)
@@ -386,8 +386,8 @@ class BrainLabTerminal:
         self.semantic_context_model: str | None = None
 
     def start(self) -> None:
-        print("Carregando VynCore e o encoder local…")
-        print(f"VynCore {self.vyncore.registry['version']} carregado com hashes validados.")
+        print("Carregando experimento de atribuição MSC e encoder local…")
+        print(f"Experimento MSC {self.memory_attribution.registry['version']} carregado com hashes validados.")
         if self.start_browser:
             try:
                 browser = self.browser.start(background=True)
@@ -437,8 +437,8 @@ class BrainLabTerminal:
             return False
         if command == "/help":
             print(
-                "/status · /browser · /open https://… · /tabs · /platform ID · /alpha · "
-                "/alpha-demo · /correct · /correction-result ID PLATFORM passed|failed EVIDENCE · "
+                "/status · /browser · /open https://… · /tabs · /platform ID · /memory-score · "
+                "/memory-demo · /correct · /correction-result ID PLATFORM passed|failed EVIDENCE · "
                 "/corrections · /clear · /resume · /approve ID · /cancel · /quit"
             )
         elif command == "/status":
@@ -461,10 +461,10 @@ class BrainLabTerminal:
             else:
                 self.platform = argument
                 print(f"Plataforma experimental ativa: {self.platform}.")
-        elif command == "/alpha":
-            self.score_alpha_interactively()
-        elif command == "/alpha-demo":
-            self.run_alpha_demo()
+        elif command == "/memory-score":
+            self.score_memory_attribution_interactively()
+        elif command == "/memory-demo":
+            self.run_memory_attribution_demo()
         elif command == "/correct":
             self.add_correction_interactively()
         elif command == "/correction-result":
@@ -496,7 +496,7 @@ class BrainLabTerminal:
             "generator": self.provider.model_id,
             "provider": "nvidia_api",
             "provider_status": self.provider.provider_status,
-            "vyncore": self.vyncore.provenance(),
+            "msc_memory_attribution": self.memory_attribution.provenance(),
             "chrome": browser,
             "browser_task": self.browser_task.status(),
             "task_runtime": self.active_task_runtime.summary() if self.active_task_runtime else None,
@@ -2866,12 +2866,12 @@ class BrainLabTerminal:
             print(f"\n{focus_note}{focus_state} Conclua o login manualmente e digite /resume; /cancel encerra.")
             print("Ao retomar, texto visível da página e controles serão enviados à NVIDIA; segredos não são lidos.")
 
-    def score_alpha_interactively(self) -> None:
+    def score_memory_attribution_interactively(self) -> None:
         try:
             prior = input("Histórico anterior do mesmo falante> ").strip()
             current = input("Fala atual> ").strip()
             candidate = input("Fato candidato> ").strip()
-            result = self.vyncore.score(prior, current, candidate)
+            result = self.memory_attribution.score(prior, current, candidate)
         except (EOFError, KeyboardInterrupt):
             print("Inferência cancelada; nada foi gravado.")
             return
@@ -2884,11 +2884,11 @@ class BrainLabTerminal:
             "user_text_saved": False,
         }, ensure_ascii=False, indent=2))
 
-    def run_alpha_demo(self) -> None:
+    def run_memory_attribution_demo(self) -> None:
         try:
-            result = self.vyncore.score_first_heldout_pair(VYNCORE_DATA)
-            report = serialisable_demo_result(result, self.vyncore.provenance())
-            output = self.workspace_root / "local" / "data" / "brain-lab" / "vyncore-terminal-inference.json"
+            result = self.memory_attribution.score_first_heldout_pair(MEMORY_ATTRIBUTION_DATA)
+            report = serialisable_demo_result(result, self.memory_attribution.provenance())
+            output = self.workspace_root / "local" / "data" / "brain-lab" / "memory-attribution-terminal-inference.json"
             output.parent.mkdir(parents=True, exist_ok=True)
             output.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         except (OSError, ValueError, KeyError, json.JSONDecodeError) as exc:

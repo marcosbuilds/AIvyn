@@ -147,7 +147,7 @@ A suíte atual do Brain passou: 262 testes. Esse total cobre o pacote ativo e os
 ## Limites
 
 Esta mudança é código de runtime do laboratório. Não houve treinamento nem
-recompilação de pesos do VynCore; o artefato alfa registrado permanece o mesmo.
+recompilação do cabeçote de atribuição MSC; o artefato de pesquisa registrado permanece o mesmo.
 O navegador opera controles DOM acessíveis, incluindo `gridcell` e campos ARIA,
 mas ainda não interpreta capturas de tela nem arrasta peças em canvas. Portanto,
 esta evidência confirma o caminho NVIDIA e o controle de sessão, não a operação

@@ -180,7 +180,7 @@ def make_split(root: Path, split: str, max_history_turns: int
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--msc-root", type=Path, default=Path("../local/data/msc/extracted"))
-    parser.add_argument("--output", type=Path, default=Path("../local/data/vyncore/msc"))
+    parser.add_argument("--output", type=Path, default=Path("../local/data/memory-attribution/msc"))
     parser.add_argument("--max-history-turns", type=int, default=12)
     args = parser.parse_args()
     if args.max_history_turns < 1:

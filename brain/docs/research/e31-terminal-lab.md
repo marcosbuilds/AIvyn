@@ -25,11 +25,11 @@ contexto tipado que o Brain preparou. Não grave a resposta ou o prompt bruto em
 arquivos de evidência. Isso é um experimento remoto opt-in, não uma configuração
 de privacidade adequada para produção.
 
-## Evidência do VynCore alfa
+## Evidência do experimento de atribuição MSC
 
-O terminal carrega o artefato ONNX que já consta no registro do VynCore. Ele
+O terminal carrega o artefato ONNX que consta no registro do experimento MSC. Ele
 confere os hashes do cabeçote, encoder, tokenizer e contrato de features e usa
-`CPUExecutionProvider`. O gerador de conversa é o Nemotron; o VynCore não é um
+`CPUExecutionProvider`. O gerador de conversa é o Nemotron; o cabeçote de atribuição não é um
 LLM e não compõe respostas.
 
 O primeiro par do holdout MSC executou inferência de verdade:
@@ -42,7 +42,7 @@ O primeiro par do holdout MSC executou inferência de verdade:
 Ambos os exemplos receberam classificação positiva. O resultado comprova que
 os artefatos registrados foram carregados e executados; dois exemplos não
 validam qualidade geral, conhecimento factual ou memória em português. O
-relatório agregado `local/data/brain-lab/vyncore-terminal-inference.json` não
+relatório agregado `local/data/brain-lab/memory-attribution-terminal-inference.json` não
 contém os textos do holdout.
 
 ## Limites
@@ -64,8 +64,8 @@ contém os textos do holdout.
 ## Verificação local
 
 - Suíte do Brain: 116 testes passaram.
-- Protocolo VynCore: 7 testes passaram.
-- Execução de ponta a ponta: o terminal carregou o VynCore com hashes
+- Protocolo de atribuição MSC: 7 testes passaram.
+- Execução de ponta a ponta: o terminal carregou o cabeçote de atribuição com hashes
   conferidos, consultou a API NVIDIA e respondeu a um pedido sintético.
 - Conversa e prompt de verificação foram sintéticos; nenhum texto foi gravado
-  no relatório agregado do VynCore.
+  no relatório agregado do experimento MSC.

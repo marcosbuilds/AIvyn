@@ -1,16 +1,16 @@
 {
-  "model": "VynCore",
-  "version": "0.0-alpha.0",
-  "release_status": "alpha_experimental",
+  "model": "msc_memory_attribution_experiment",
+  "version": "research-only-v1",
+  "release_status": "archived_experiment",
   "scope": "MSC temporal same-speaker persona attribution; English research role-play only",
   "trained_component": "binary logistic-regression head; MiniLM encoder frozen",
-  "build_sha256": "5fb0e4e26e93232a258b490f401952707b6a358ffc5e525c2c6bb00cd77d6bb0",
-  "bundle_size_bytes": 252145331,
+  "build_sha256": "aa6cd54fad255f39aac5edba3586de53bffa0869dcc95dfcc4dbd673e672e875",
+  "bundle_size_bytes": 252145351,
   "artifacts": {
     "head": {
-      "path": "local/models/vyncore/exp-msc-temporal-v1/vyncore_head.onnx",
-      "bytes": 6625,
-      "sha256": "763fa0ce4f8305fbc12312f999828af3aa934a5da6426ef254787c2b2c663ace"
+      "path": "local/models/memory-attribution/exp-msc-temporal-v1/memory_attribution_head.onnx",
+      "bytes": 6645,
+      "sha256": "3de204345709ffc639a9d7a316286694ba1e1df0da06e1bdf793d1ef02cdf42d"
     },
     "encoder_repository": "Qdrant/paraphrase-multilingual-MiniLM-L12-v2-onnx-Q",
     "encoder_revision": "faf4aa4225822f3bc6376869cb1164e8e3feedd0",
@@ -18,8 +18,8 @@
     "tokenizer_sha256": "fa685fc160bbdbab64058d4fc91b60e62d207e8dc60b9af5c002c5ab946ded00"
   },
   "evidence": {
-    "report": "local/models/vyncore/exp-msc-temporal-v1/report.json",
-    "summary": "brain/vyncore/RESULTS.md",
+    "report": "local/models/memory-attribution/exp-msc-temporal-v1/report.json",
+    "summary": "brain/experiments/memory_attribution/README.md",
     "test_conversations": 501,
     "test_pairs": 22492,
     "seeds": [
@@ -134,10 +134,10 @@
   },
   "version_policy": "Only measured behavioral gains on frozen evaluation can change model version. Rebuilds receive a new build_sha256 and keep this version unless measured behavior changes.",
   "integration": "Research artifact only; no backend import, deployment, owner isolation, or production authorization has been evaluated.",
-  "build_id_definition": "SHA-256 of canonical JSON containing encoder revision/file hashes, ONNX head hash, and feature-contract hash. Model version changes only on measured behavior gains.",
+  "build_id_definition": "SHA-256 of UTF-8 canonical JSON (sorted keys, compact separators) containing encoder_revision, encoder_onnx_sha256, tokenizer_sha256, onnx_head_sha256, and feature_contract_sha256.",
   "reproducibility": {
-    "training_code_snapshot_sha256": "3ba11f983672b5d1ce2b921182a221b6c1740e139dab1decb9e38ee99bc33c17",
-    "data_preparation_code_snapshot_sha256": "b43e1e90742d65f9b3f141b13b8f9f9c49143869416c725e02e731b6089e66e3",
+    "training_code_snapshot_sha256": "f485cef5c8554e9f2c3b9a7a9bbfb7cd1b83e058389ee48e17db3182c4874094",
+    "data_preparation_code_snapshot_sha256": "b219621d0cc92ea1094b14d1db05c97051e25d8a4614f79c504aaf31c1957f9a",
     "prepared_data_sha256": {
       "manifest.json": "cfb1b2ddcc855b2fdf647d134144fd8796b445892a93bc358b7212599b639716",
       "train.jsonl": "bbd56844aed98c51d745077eaebe371e98ed7884801a68a452440bc8308164bc",
@@ -169,8 +169,8 @@
         "sha256": "8c785abebea9ae3257b61681b4e6fd8365ceafde980c21970d001e834cf10835"
       }
     },
-    "feature_contract_sha256": "ef44979396836c0dfd33731e921b305e391578cdf7d2cd4531e5cfc98b7d1cfe",
-    "onnx_head_sha256": "763fa0ce4f8305fbc12312f999828af3aa934a5da6426ef254787c2b2c663ace",
+    "feature_contract_sha256": "1117973551f33f95169738840e95a74e98bac7d43c3d8259a1fb8dcd1cc5716a",
+    "onnx_head_sha256": "3de204345709ffc639a9d7a316286694ba1e1df0da06e1bdf793d1ef02cdf42d",
     "training_seeds": [
       26017,
       26018,

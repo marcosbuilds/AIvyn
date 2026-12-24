@@ -26,7 +26,7 @@ Se o diretório atual for `brain\`:
 ```
 
 O script prefere o ambiente canônico do Brain em `backend/.venv` e usa o
-ambiente local do VynCore como fallback. O terminal prepara cada mensagem pelo
+ambiente `local/runtime/brain-research-venv` como fallback. O terminal prepara cada mensagem pelo
 `BrainGate` e `BrainTeam` e encaminha o pacote ao cliente NVIDIA já existente.
 O modelo padrão do laboratório é `nvidia/nemotron-3.5-lightning-30b-a3b`; use
 `AIVYN_BRAIN_LAB_NVIDIA_MODEL` para escolher outro modelo NVIDIA. Não inicia
@@ -36,9 +36,8 @@ tokens totais; respostas estruturadas incompletas ou rejeitadas tentam uma vez
 a rota sem raciocínio com até 1.536 tokens de saída. `/status` informa `planning_reasoning`. O texto
 de raciocínio nunca é exibido nem armazenado pela rota do laboratório. A
 conversa final e as chamadas de ferramenta mantêm raciocínio desativado. O
-VynCore alfa fica exposto
-nos comandos `/alpha` e `/alpha-demo`; ele não gera texto e só é usado na tarefa
-de atribuição de falante/persona descrita no registro do modelo.
+experimento arquivado de atribuição MSC está disponível pelos comandos
+`/memory-score` e `/memory-demo`; ele não gera texto e não é Loran.
 
 ## Chrome
 
@@ -137,7 +136,7 @@ mesmo domínio de tarefa também em plataformas adicionadas mais tarde.
 - o ledger só grava regras redigidas, IDs de evidência e estados de regressão;
 - o endpoint e a chave vêm da configuração NVIDIA do backend; o modelo de
   laboratório é selecionado em `lab/terminal.py`; não há fallback local;
-- VynCore não é um LLM: é um cabeçote ONNX treinado para atribuição de persona
-  no protocolo MSC em inglês;
+- o experimento de atribuição MSC é um cabeçote logístico ONNX para um protocolo
+  de pesquisa em inglês; não é o modelo de coordenação Loran;
 - Chrome está isolado por perfil, mas tem acesso à rede nas páginas abertas;
 - não há integração com WhatsApp, Instagram, backend, conta AIvyn ou frontend.

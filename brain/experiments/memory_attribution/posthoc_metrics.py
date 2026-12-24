@@ -8,15 +8,15 @@ from pathlib import Path
 
 import numpy as np
 
-from vyncore.train import (ENCODER_NAME, embed_unique, metrics, pair_features,
+from experiments.memory_attribution.train import (ENCODER_NAME, embed_unique, metrics, pair_features,
                            read_split)
 
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--data", type=Path, default=Path("../local/data/vyncore/msc"))
+    parser.add_argument("--data", type=Path, default=Path("../local/data/memory-attribution/msc"))
     parser.add_argument("--model-dir", type=Path,
-                        default=Path("../local/models/vyncore/exp-msc-temporal-v1"))
+                        default=Path("../local/models/memory-attribution/exp-msc-temporal-v1"))
     parser.add_argument("--encoder-cache", type=Path, default=Path("../local/runtime/fastembed-cache"))
     parser.add_argument("--samples", type=int, default=1000)
     parser.add_argument("--seed", type=int, default=741)
@@ -34,7 +34,7 @@ def main() -> None:
     model_threshold = primary["test"]["threshold"]
     options = ort.SessionOptions()
     options.intra_op_num_threads = 1
-    session = ort.InferenceSession(str(model_dir / "vyncore_head.onnx"),
+    session = ort.InferenceSession(str(model_dir / "memory_attribution_head.onnx"),
                                    sess_options=options,
                                    providers=["CPUExecutionProvider"])
     model_scores = session.run(["probability"], {"pair_features": features})[0][:, 0]

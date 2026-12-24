@@ -1,4 +1,4 @@
-"""CPU inference for the registered VynCore alpha artifact."""
+"""CPU inference for the archived MSC memory-attribution experiment."""
 from __future__ import annotations
 
 import hashlib
@@ -18,16 +18,17 @@ def _sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
-class VynCoreRuntime:
+class MemoryAttributionRuntime:
     """Load a hash-checked head and reuse the Brain's local text encoder."""
 
     def __init__(self, workspace_root: str | Path, encoder: Any) -> None:
         self.workspace_root = Path(workspace_root).resolve()
         self.encoder = encoder
-        registry_path = self.workspace_root / "brain" / "vyncore" / "model-registry.json"
+        registry_path = self.workspace_root / "brain" / "experiments" / "memory_attribution" / "model-registry.json"
         self.registry = json.loads(registry_path.read_text(encoding="utf-8"))
-        if self.registry.get("model") != "VynCore" or self.registry.get("release_status") != "alpha_experimental":
-            raise ValueError("VynCore registry is not an experimental alpha record")
+        if (self.registry.get("model") != "msc_memory_attribution_experiment"
+                or self.registry.get("release_status") != "archived_experiment"):
+            raise ValueError("MSC memory-attribution registry is not an archived experiment")
         artifact = self.registry["artifacts"]
         self.head_path = (self.workspace_root / artifact["head"]["path"]).resolve()
         self.encoder_path = (
@@ -36,12 +37,12 @@ class VynCoreRuntime:
             / "snapshots" / artifact["encoder_revision"] / "model_optimized.onnx"
         ).resolve()
         self.tokenizer_path = self.encoder_path.parent / "tokenizer.json"
-        self.contract_path = self.workspace_root / "brain" / "vyncore" / "FEATURE_CONTRACT.json"
-        self._verify_artifact(self.head_path, artifact["head"]["sha256"], "VynCore ONNX head")
+        self.contract_path = self.workspace_root / "brain" / "experiments" / "memory_attribution" / "FEATURE_CONTRACT.json"
+        self._verify_artifact(self.head_path, artifact["head"]["sha256"], "MSC memory-attribution ONNX head")
         self._verify_artifact(self.encoder_path, artifact["encoder_onnx_sha256"], "MiniLM encoder")
         self._verify_artifact(self.tokenizer_path, artifact["tokenizer_sha256"], "MiniLM tokenizer")
         contract_hash = self.registry["reproducibility"]["feature_contract_sha256"]
-        self._verify_artifact(self.contract_path, contract_hash, "VynCore feature contract")
+        self._verify_artifact(self.contract_path, contract_hash, "MSC memory-attribution feature contract")
         options = ort.SessionOptions()
         options.intra_op_num_threads = 1
         self.session = ort.InferenceSession(
@@ -50,7 +51,7 @@ class VynCoreRuntime:
         inputs = self.session.get_inputs()
         outputs = self.session.get_outputs()
         if len(inputs) != 1 or inputs[0].name != "pair_features" or len(outputs) != 1 or outputs[0].name != "probability":
-            raise ValueError("VynCore ONNX artifact does not match the registered feature contract")
+            raise ValueError("MSC memory-attribution ONNX artifact does not match the registered feature contract")
         self.threshold = float(self.registry["evidence"]["primary_seed_test_metrics"]["threshold"])
 
     def _verify_artifact(self, path: Path, expected_hash: str, label: str) -> None:
@@ -58,7 +59,7 @@ class VynCoreRuntime:
             raise FileNotFoundError(f"{label} is missing from the local experiment bundle")
         actual = _sha256(path)
         if actual.lower() != expected_hash.lower():
-            raise ValueError(f"{label} SHA-256 does not match the VynCore registry")
+            raise ValueError(f"{label} SHA-256 does not match the MSC memory-attribution registry")
 
     @staticmethod
     def _normalise(vector: object) -> np.ndarray:
@@ -101,10 +102,10 @@ class VynCoreRuntime:
             np.asarray([np.dot(history_vector, candidate_vector)], dtype=np.float32),
         )).astype(np.float32, copy=False).reshape(1, -1)
         if features.shape[1] != 1537:
-            raise ValueError("VynCore feature vector differs from its registered 1537-value contract")
+            raise ValueError("Memory-attribution feature vector differs from its registered 1537-value contract")
         score = float(self.session.run(["probability"], {"pair_features": features})[0][0, 0])
         if not np.isfinite(score) or not 0 <= score <= 1:
-            raise ValueError("VynCore returned a non-finite or out-of-range score")
+            raise ValueError("Memory-attribution experiment returned a non-finite or out-of-range score")
         return {
             "score": score,
             "threshold": self.threshold,
@@ -144,7 +145,7 @@ def serialisable_demo_result(result: dict[str, object], provenance: dict[str, ob
     pair = result["pair"]
     assert isinstance(pair, tuple)
     return {
-        "schema": "vyncore-terminal-inference-v1",
+        "schema": "memory-attribution-terminal-inference-v1",
         "provenance": provenance,
         "heldout_pair": [
             {

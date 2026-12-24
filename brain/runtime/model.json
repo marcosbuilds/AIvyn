@@ -7,7 +7,7 @@
   "loran_model": {
     "id": "loran",
     "status": "weights_not_present",
-    "role": "Intended neural model identity. This laboratory runtime does not contain or execute Loran-specific language-model weights."
+    "role": "Planned neural orchestration policy over structured task state and the available action catalog. It will select components or language agents, budget effort, and choose whether to verify, ask, report progress, continue, or stop. It does not generate user-facing natural language. Its proposed I/O contract is brain/loran/policy-contract.schema.json; this runtime does not contain or execute Loran weights."
   },
   "implementation": {
     "encoder": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
@@ -132,7 +132,7 @@
   "training": {
     "encoder_weights": "pretrained upstream weights, frozen",
     "loran_specific_learned_weights": false,
-    "current_status": "Brain Runtime Rust Lab is a compiled hybrid retrieval and task-continuity runtime with a frozen upstream encoder. The intended Loran model has no independently trained language-model weights or executable model artifact yet; the configured text backend currently generates the reasoning and language."
+    "current_status": "Brain Runtime Rust Lab is a compiled hybrid retrieval and task-continuity runtime with a frozen upstream encoder and fixed effort recipes. The intended Loran neural orchestration policy has no trained weights or executable model artifact yet. Configured language models currently interpret and generate text for the lab; they are not Loran."
   },
   "language_model_binding": {
     "runtime_id": "brain-runtime-rust-lab",
@@ -152,7 +152,7 @@
       "openai_compatible (custom HTTPS or loopback endpoint)",
       "local (loopback OpenAI-compatible inference server; no API key forwarded)"
     ],
-    "identity_policy": "The Brain Runtime owns memory, task state, clarification policy, plan schema, privacy boundary, effort orchestration, and evidence rules. The configured external language model currently generates reasoning and language. Do not identify the runtime or backend as the Loran neural model while Loran weights are absent."
+    "identity_policy": "This runtime currently owns memory, task state, clarification policy, plan schema, privacy boundary, fixed effort orchestration, and evidence rules. The configured external language model currently interprets requests and generates language. The target Loran model is a separate neural policy that will select structured actions and specialist agents; it is not a language generator or this runtime. Do not identify the runtime or backend as Loran while Loran weights are absent."
   },
   "limits": [
     "The backend still generates the reasoning text and natural-language response. Compiled solver and humanizer policies do not constitute independently trained agents.",

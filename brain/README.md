@@ -1,26 +1,39 @@
 # Brain Lab
 
-**Estado:** pesquisa local; não está integrado ao backend, aos clientes ou aos
-artefatos de deploy.
+Pesquisa local e isolada. `brain/` não é deploy root e ainda não está integrado
+ao backend ou aos clientes.
 
-`brain/` é a raiz do laboratório. `vynbrain/` é o runtime Python canônico
-ativo; `runtime/` contém um protótipo Rust do Brain Runtime, mantido separado.
-Loran é a identidade planejada do modelo neural; esse protótipo não tem pesos
-próprios do Loran. Os caminhos de laboratório não representam capacidade de
-produção.
+`vynbrain/` continua sendo o runtime Python canônico deste workspace. `runtime/`
+é um protótipo Rust separado. O **Loran** planejado é um modelo neural de
+coordenação: recebe estado estruturado da tarefa e decide quais capacidades ou
+agentes de linguagem chamar, quando verificar, perguntar, emitir progresso,
+continuar ou encerrar. Loran não precisa gerar texto nem substituir os modelos
+de linguagem natural dos especialistas. Uma distribuição comercial de Loran
+pode incluir esses especialistas por trás de uma única API; eles continuam
+componentes separados da política neural. O runtime executa as decisões e
+aplica memória, permissões, privacidade, limites e persistência.
 
-## Onde procurar
+Hoje não há pesos treinados de Loran. O protótipo Rust usa receitas de esforço
+fixas e chama o mesmo backend de linguagem em vários papéis; isso demonstra um
+fluxo programado, não uma política neural treinada. O MiniLM local é um encoder
+pré-treinado usado na recuperação de memória, não o modelo Loran. O experimento
+MSC antigo de atribuição de memória foi arquivado separadamente e não é
+apresentado como Loran.
 
-- [Fronteira com o produto](../docs/architecture/brain-integration.md)
-- [Resultados e limites de pesquisa](docs/research/results.md)
-- [Protocolo experimental](docs/research/protocol.md)
-- [Terminal Brain Lab](lab/README.md)
-- [Brain Runtime Rust Lab](runtime/README.md)
-- [Auditoria do baseline v0.4](docs/architecture/v04-migration-audit.md)
+O contrato proposto de observação e ação está em
+[`loran/policy-contract.schema.json`](loran/policy-contract.schema.json). Ele
+representa agentes, resultados, memória, perguntas, avisos e limites de ambiente
+por campos tipados e referências opacas, sem entregar texto bruto à política.
+Ainda não há inferência nem pesos executáveis de Loran.
 
-`experiments/baselines/v04/` preserva a implementação textual antiga para
-comparação. Não é o runtime ativo. Modelos, bancos e resultados locais ficam em
-`local/`, fora do Git e fora de deploy.
+## Componentes
+
+- `vynbrain/`: runtime Python ativo, conforme as instruções do workspace.
+- `runtime/`: runtime Rust experimental, contrato local NDJSON e memória SQLite.
+- `experiments/baselines/v04/`: baseline textual preservado para comparação.
+- `experiments/memory_attribution/`: experimento MSC estreito, sem orquestração.
+- `lab/`: terminal de pesquisa e integrações isoladas.
+- `local/`: dados, pesos e resultados da máquina; fora do Git e de deploy.
 
 ## Verificação local
 
@@ -31,11 +44,7 @@ No PowerShell, a partir desta pasta:
 ..\backend\.venv\Scripts\python.exe -m unittest discover -s experiments\baselines\v04\tests -v
 ```
 
-Na revisão de 24/12/2026, passaram 262 testes do runtime Python e 38 testes do
-baseline. A suíte atual não valida o protótipo Rust nem prova qualidade geral,
-desempenho em português ou integração com o produto.
-
-O relatório E32 registra 310 testes em 22/12/2026. Esse total histórico não foi
-reproduzido pelos comandos acima; o escopo da contagem anterior permanece sem
-reconciliação. Para resultados de um benchmark de recuperação Rust, consulte
-[runtime Rust de laboratório](runtime/README.md) e confira a data e o artefato usado.
+Os testes do runtime não provam qualidade geral do Brain nem ganho de
+coordenação neural. Para o experimento MSC e o binário Rust, veja seus próprios
+comandos e limites em [memória MSC](experiments/memory_attribution/README.md) e
+[runtime Rust](runtime/README.md).

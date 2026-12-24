@@ -1,6 +1,6 @@
 {
-  "contract_version": "vyncore-feature-1",
-  "model": "VynCore",
+  "contract_version": "memory_attribution-feature-1",
+  "model": "msc_memory_attribution_experiment",
   "task": "same-speaker persona attribution from prior turns and current utterance",
   "input_text": {
     "prior_history": "Up to 12 earlier turns spoken by the same speaker. The current utterance is excluded.",

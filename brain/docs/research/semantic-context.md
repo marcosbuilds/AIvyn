@@ -3,8 +3,9 @@
 `vynbrain.semantic_context.SemanticContext` provides reusable, local vector
 ranking for arbitrary query and candidate text. It is an encoder and retrieval
 component only: it does not plan, reason, learn from conversations, or replace
-the NVIDIA model that reasons in the lab. It is not VynCore alpha0, whose
-trained component is a narrow same-speaker attribution head.
+the configured NVIDIA model that generates language in this lab. It is not the
+archived MSC memory-attribution experiment, whose trained component is a narrow
+same-speaker attribution head.
 
 ## Contract and behavior
 

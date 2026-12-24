@@ -1,4 +1,4 @@
-"""Train and evaluate the compact VynCore memory-attribution head."""
+"""Train and evaluate the compact MSC memory-attribution logistic head."""
 from __future__ import annotations
 
 import argparse
@@ -256,15 +256,15 @@ def export_head(weights: np.ndarray, bias: float, mean: np.ndarray, scale: np.nd
              helper.make_node("Add", ["linear", "bias"], ["logit"]),
              helper.make_node("Sigmoid", ["logit"], ["probability"])]
     graph = helper.make_graph(
-        nodes, "VynCoreMemoryAttributionHead",
+        nodes, "MscMemoryAttributionHead",
         [helper.make_tensor_value_info("pair_features", TensorProto.FLOAT, [None, len(weights)])],
         [helper.make_tensor_value_info("probability", TensorProto.FLOAT, [None, 1])],
         [numpy_helper.from_array(linear_weights, "weight"),
          numpy_helper.from_array(np.asarray([linear_bias], dtype=np.float32), "bias")])
     proto = helper.make_model(graph, opset_imports=[helper.make_opsetid("", 17)])
     proto.ir_version = min(proto.ir_version, 10)
-    proto.producer_name = "VynCore research prototype"
-    for key, value in {"model_name": "VynCore", "task": "same-speaker persona attribution on MSC",
+    proto.producer_name = "Brain Lab research experiment"
+    for key, value in {"model_name": "msc_memory_attribution_experiment", "task": "same-speaker persona attribution on MSC",
                        "encoder": ENCODER_NAME,
                        "status": "experimental candidate; not a production integration"}.items():
         prop = proto.metadata_props.add()
@@ -276,8 +276,8 @@ def export_head(weights: np.ndarray, bias: float, mean: np.ndarray, scale: np.nd
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--data", type=Path, default=Path("../local/data/vyncore/msc"))
-    parser.add_argument("--output", type=Path, default=Path("../local/models/vyncore/exp-msc-v1"))
+    parser.add_argument("--data", type=Path, default=Path("../local/data/memory-attribution/msc"))
+    parser.add_argument("--output", type=Path, default=Path("../local/models/memory-attribution/exp-msc-v1"))
     parser.add_argument("--encoder-cache", type=Path, default=Path("../local/runtime/fastembed-cache"))
     parser.add_argument("--batch-size", type=int, default=128)
     parser.add_argument("--bootstrap-samples", type=int, default=2000)
@@ -359,7 +359,7 @@ def main() -> None:
               flush=True)
     primary = seed_models[0]
 
-    onnx_path = out_dir / "vyncore_head.onnx"
+    onnx_path = out_dir / "memory_attribution_head.onnx"
     export_head(primary["weights"], primary["bias"], mean, scale, onnx_path)
     import onnxruntime as ort
     options = ort.SessionOptions()
@@ -388,7 +388,7 @@ def main() -> None:
                    and data_manifest.get("integrity_checks_passed", False))
     artifact_sha = hashlib.sha256(onnx_path.read_bytes()).hexdigest()
     report = {
-        "model_name": "VynCore",
+        "model_name": "msc_memory_attribution_experiment",
         "task": "attribute a persona fact using prior same-speaker turns and the current utterance",
         "dataset": "Multi-Session Chat personasummary v0.1; official train/valid/test; sessions 2-3",
         "dataset_source": "https://parl.ai/projects/msc/",
@@ -430,7 +430,7 @@ def main() -> None:
                  "max_abs_probability_error": parity_max_abs,
                  "head_only_latency_ms_per_pair": head_latency_ms},
         "version_gate": {"passed": bool(gate_passed),
-                         "version": "0.0-alpha.0" if gate_passed else None,
+                         "version": "research-only-v1" if gate_passed else None,
                          "validation_noninferiority": {"passed": validation_noninferiority,
                                                        "baseline_f1": base_val_f1,
                                                        "minimum_seed_f1": min(item["valid_f1"] for item in seed_fits),

@@ -7,8 +7,8 @@ from pathlib import Path
 
 import numpy as np
 
-from vyncore.prepare_msc import _speaker
-from vyncore.train import auc_ap, best_f1_threshold
+from experiments.memory_attribution.prepare_msc import _speaker
+from experiments.memory_attribution.train import auc_ap, best_f1_threshold
 
 
 class ProtocolMetricTests(unittest.TestCase):
@@ -36,7 +36,7 @@ class ProtocolMetricTests(unittest.TestCase):
 class PreparedDataIntegrityTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.data = Path(__file__).resolve().parents[2] / "local" / "data" / "vyncore" / "msc"
+        cls.data = Path(__file__).resolve().parents[3] / "local" / "data" / "memory-attribution" / "msc"
         cls.data = cls.data.resolve()
         if not (cls.data / "manifest.json").exists():
             raise unittest.SkipTest("Prepared local MSC data is not present")
@@ -71,10 +71,10 @@ class OnnxArtifactSmokeTests(unittest.TestCase):
     def test_onnx_shapes_finite_range_and_determinism(self):
         import onnxruntime as ort
 
-        artifact = Path(__file__).resolve().parents[2] / "local" / "models" / "vyncore" / \
-            "exp-msc-temporal-v1" / "vyncore_head.onnx"
+        artifact = Path(__file__).resolve().parents[3] / "local" / "models" / "memory-attribution" / \
+            "exp-msc-temporal-v1" / "memory_attribution_head.onnx"
         if not artifact.exists():
-            self.skipTest("VynCore ONNX artifact has not been trained yet")
+            self.skipTest("MSC memory-attribution ONNX artifact has not been trained yet")
         session = ort.InferenceSession(str(artifact), providers=["CPUExecutionProvider"])
         input_dim = session.get_inputs()[0].shape[1]
         rng = np.random.default_rng(93)
