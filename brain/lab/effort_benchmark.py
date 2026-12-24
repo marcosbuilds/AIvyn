@@ -413,11 +413,14 @@ def summarize(tasks: list[dict[str, Any]], runs: list[dict[str, Any]], repetitio
     p_values: dict[str, float | None] = {}
     latency_comparisons: dict[str, Any] = {}
     latency_p_values: dict[str, float | None] = {}
+    token_comparisons: dict[str, Any] = {}
+    token_p_values: dict[str, float | None] = {}
     for level in levels:
         if level == "medium":
             continue
         differences = []
         paired_latency = []
+        paired_tokens = []
         for task in tasks:
             candidate_runs = [run for run in by_task_level.get((task["id"], level), []) if run.get("quality_observable", False)]
             medium_runs = [run for run in by_task_level.get((task["id"], "medium"), []) if run.get("quality_observable", False)]
@@ -429,6 +432,9 @@ def summarize(tasks: list[dict[str, Any]], runs: list[dict[str, Any]], repetitio
             candidate_wall = sum(run["wall_ms"] for run in candidate_runs) / len(candidate_runs)
             medium_wall = sum(run["wall_ms"] for run in medium_runs) / len(medium_runs)
             paired_latency.append(candidate_wall - medium_wall)
+            candidate_tokens = sum(run["prompt_tokens"] + run["completion_tokens"] for run in candidate_runs) / len(candidate_runs)
+            medium_tokens = sum(run["prompt_tokens"] + run["completion_tokens"] for run in medium_runs) / len(medium_runs)
+            paired_tokens.append(candidate_tokens - medium_tokens)
         p_value = sign_flip_p_value(differences)
         p_values[level] = p_value
         quality_comparisons[level] = {
@@ -449,8 +455,18 @@ def summarize(tasks: list[dict[str, Any]], runs: list[dict[str, Any]], repetitio
             "paired_sign_flip_p": latency_p_value,
             "multiplicity_correction": f"Holm over {len(levels) - 1} comparisons against medium",
         }
+        token_p_value = sign_flip_p_value(paired_tokens)
+        token_p_values[level] = token_p_value
+        token_comparisons[level] = {
+            "paired_task_count": len(paired_tokens),
+            "mean_total_token_delta_vs_medium": round(sum(paired_tokens) / len(paired_tokens), 2) if paired_tokens else None,
+            "cluster_bootstrap_95_ci_tokens": bootstrap_mean_ci(paired_tokens, seed=seed + len(level) + 211) if paired_tokens else None,
+            "paired_sign_flip_p": token_p_value,
+            "multiplicity_correction": f"Holm over {len(levels) - 1} comparisons against medium",
+        }
     adjusted = holm_adjust(p_values)
     latency_adjusted = holm_adjust(latency_p_values)
+    token_adjusted = holm_adjust(token_p_values)
     for level, value in adjusted.items():
         if level in quality_comparisons:
             quality_comparisons[level]["holm_adjusted_p"] = value
@@ -471,6 +487,16 @@ def summarize(tasks: list[dict[str, Any]], runs: list[dict[str, Any]], repetitio
                 and value is not None
                 and value < 0.05
             )
+    for level, value in token_adjusted.items():
+        if level in token_comparisons:
+            token_comparisons[level]["holm_adjusted_p"] = value
+            confidence_interval = token_comparisons[level]["cluster_bootstrap_95_ci_tokens"]
+            token_comparisons[level]["token_difference_supported_in_pilot"] = bool(
+                confidence_interval is not None
+                and (confidence_interval[0] > 0 or confidence_interval[1] < 0)
+                and value is not None
+                and value < 0.05
+            )
 
     return {
         "task_count": len(tasks),
@@ -479,6 +505,7 @@ def summarize(tasks: list[dict[str, Any]], runs: list[dict[str, Any]], repetitio
         "levels": level_summary,
         "quality_comparisons_vs_medium": quality_comparisons,
         "latency_comparisons_vs_medium": latency_comparisons,
+        "token_comparisons_vs_medium": token_comparisons,
         "interpretation_gate": {
             "status": "exploratory_pilot_only" if len(tasks) < 30 or repetitions < 3 else "pilot_for_power_estimation",
             "minimum_meaningful_gain_points": 5,
