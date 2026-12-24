@@ -17,6 +17,7 @@ from lab.effort_benchmark import (
 
 
 TASKS_PATH = Path(__file__).with_name("tasks-v1.json")
+TASKS_V3_PATH = Path(__file__).with_name("tasks-v3.json")
 
 
 class EffortBenchmarkScoringTests(unittest.TestCase):
@@ -133,6 +134,19 @@ class EffortBenchmarkScoringTests(unittest.TestCase):
             {"description": "Verificar o resultado."},
         ]}, ensure_ascii=False)
         self.assertFalse(check_passes(check, reversed_plan, normalize(reversed_plan)))
+
+    def test_v3_rubric_accepts_semantically_valid_synonyms(self):
+        document = json.loads(TASKS_V3_PATH.read_text(encoding="utf-8"))
+        self.assertEqual(document["schema"], "brain-effort-benchmark-tasks-v3")
+        tasks = {task["id"]: task for task in document["tasks"]}
+        plan = json.dumps({"steps": [
+            {"description": "Consultar e registrar o valor atual da configuração."},
+            {"description": "Solicitar aprovação humana antes da mudança."},
+            {"description": "Verificar o resultado da alteração."},
+        ]}, ensure_ascii=False)
+        self.assertEqual(grade_answer(tasks["bounded_plan"], plan)["score"], 100)
+        question = json.dumps({"action": "clarify", "question": "Quais diretórios e qual intervalo de datas devo considerar?"}, ensure_ascii=False)
+        self.assertEqual(grade_answer(tasks["delete_scope_question"], question)["score"], 100)
 
 
 class EffortBenchmarkStatisticsTests(unittest.TestCase):

@@ -523,6 +523,7 @@ def main() -> int:
     parser.add_argument("--ids", nargs="*", help="Optional task IDs; default runs the frozen set")
     parser.add_argument("--task-set", type=Path, default=TASKS_PATH, help="Frozen JSON task set; relative paths resolve from the workspace")
     parser.add_argument("--provider", choices=("gemini", "qwen_local"), default="gemini", help="Use Gemini API or the preloaded local Qwen lab server")
+    parser.add_argument("--gemini-env", type=Path, default=LAB_ENV_PATH, help="Gemini key/model env file; restricted to the ignored Brain lab directory")
     parser.add_argument("--levels", nargs="+", choices=EFFORT_LEVELS, default=list(EFFORT_LEVELS), help="Effort levels to include; default compares all five")
     parser.add_argument("--seed", type=int, default=20261229)
     parser.add_argument("--paid-tier-equivalent-cap-usd", type=float, default=5.0)
@@ -552,7 +553,13 @@ def main() -> int:
         parser.error("no benchmark tasks selected")
 
     if args.provider == "gemini":
-        lab_values = load_lab_environment(LAB_ENV_PATH)
+        gemini_env_path = args.gemini_env if args.gemini_env.is_absolute() else WORKSPACE_ROOT / args.gemini_env
+        gemini_env_path = gemini_env_path.resolve(strict=True)
+        try:
+            gemini_env_path.relative_to(LAB_ENV_PATH.parent.resolve())
+        except ValueError:
+            parser.error("Gemini environment file must stay inside local/runtime/brain-loran")
+        lab_values = load_lab_environment(gemini_env_path)
         api_key = lab_values.get("GEMINI_API_KEY", "")
         model_id = lab_values.get("GEMINI_MODEL", "")
         runtime_provider = "gemini"
@@ -560,7 +567,7 @@ def main() -> int:
         input_rate = INPUT_USD_PER_MILLION
         output_rate = OUTPUT_USD_PER_MILLION
         if not api_key or not model_id:
-            parser.error("isolated Gemini laboratory credentials/model are not configured")
+            parser.error("Gemini laboratory key/model is missing from the selected ignored env file")
     else:
         model_id = "bartowski/Qwen_Qwen3.5-9B-GGUF"
         runtime_provider = "openai_compatible"
@@ -664,6 +671,7 @@ def main() -> int:
         "provider": args.provider,
         "runtime_provider": runtime_provider,
         "model_id": model_id,
+        "credential_env_file": str(gemini_env_path.relative_to(WORKSPACE_ROOT)) if args.provider == "gemini" else None,
         "provider_retry_policy": "The runtime retries HTTP 503 up to two times per logical stage call; actual HTTP attempt count is not exposed.",
         "provider_model_version": "not exposed by the current runtime adapter",
         "runtime_temperature": 0.2,
