@@ -1,9 +1,8 @@
 use std::io::{self, BufRead};
-use std::sync::mpsc;
-use std::thread;
-use std::time::{Duration, Instant};
+use std::time::Instant;
 
 use anyhow::{Result, bail};
+use brain_runtime::MODEL_ID;
 use brain_runtime::RUNTIME_VERSION;
 use brain_runtime::config::{ChatMemoryMode, PrivacyMode, RuntimeConfig};
 use brain_runtime::events::{
@@ -19,7 +18,6 @@ use brain_runtime::session::{
 
 use super::{messages_for_turn, recall_boundary, store_user_episode};
 
-const SESSION_WAIT_INTERVAL: Duration = Duration::from_secs(10);
 const MAX_SESSION_INPUT_CHARS: usize = 20_000;
 const MAX_CLARIFICATION_RESPONSE_CHARS: usize = 4_000;
 const MAX_SESSION_CLARIFICATIONS: u64 = 5;
@@ -79,6 +77,7 @@ pub(super) fn run(args: &[String]) -> Result<()> {
         None,
         SessionEventBody::SessionStarted {
             runtime_version: RUNTIME_VERSION.into(),
+            brain_model_id: MODEL_ID.into(),
             model_id: client.model_id().into(),
             memory_mode: config.chat_memory_mode.as_str().into(),
         },
@@ -516,6 +515,15 @@ fn complete_session_turn<W: io::Write>(
     events: &mut SessionEvents<W>,
     turn_id: &str,
 ) -> Result<ModelTurnOutput> {
+    let reply = complete_model_request(|| client.complete(messages, 768), events, turn_id)?;
+    Ok(parse_model_turn_output(&reply.content))
+}
+
+fn complete_model_request<W: io::Write>(
+    complete: impl FnOnce() -> Result<brain_runtime::provider::ModelReply>,
+    events: &mut SessionEvents<W>,
+    turn_id: &str,
+) -> Result<brain_runtime::provider::ModelReply> {
     let started = Instant::now();
     events.emit(
         Some(turn_id),
@@ -527,7 +535,7 @@ fn complete_session_turn<W: io::Write>(
             item_count: None,
         },
     )?;
-    let reply = complete_with_heartbeat(client, messages, events, turn_id)?;
+    let reply = complete()?;
     events.emit(
         Some(turn_id),
         SessionEventBody::Progress {
@@ -538,41 +546,7 @@ fn complete_session_turn<W: io::Write>(
             item_count: None,
         },
     )?;
-    Ok(parse_model_turn_output(&reply.content))
-}
-
-fn complete_with_heartbeat<W: io::Write>(
-    client: &ModelClient,
-    messages: &[ChatMessage],
-    events: &mut SessionEvents<W>,
-    turn_id: &str,
-) -> Result<brain_runtime::provider::ModelReply> {
-    let (sender, receiver) = mpsc::sync_channel(1);
-    thread::scope(|scope| -> Result<brain_runtime::provider::ModelReply> {
-        scope.spawn(move || {
-            let _ = sender.send(client.complete(messages, 768));
-        });
-        loop {
-            match receiver.recv_timeout(SESSION_WAIT_INTERVAL) {
-                Ok(reply) => return reply,
-                Err(mpsc::RecvTimeoutError::Timeout) => {
-                    events.emit(
-                        Some(turn_id),
-                        SessionEventBody::Progress {
-                            phase: ProgressPhase::ModelResponse,
-                            state: ProgressState::Waiting,
-                            message: "A resposta do modelo ainda está sendo aguardada.".into(),
-                            elapsed_ms: None,
-                            item_count: None,
-                        },
-                    )?;
-                }
-                Err(mpsc::RecvTimeoutError::Disconnected) => {
-                    bail!("model worker stopped without returning a result")
-                }
-            }
-        }
-    })
+    Ok(reply)
 }
 
 fn finish_or_pause_turn<W: io::Write>(
@@ -697,4 +671,56 @@ fn messages_for_session_turn(
         " Return exactly one JSON object and no Markdown. Use {\"type\":\"answer\",\"text\":\"...\"} when you can proceed. Use {\"type\":\"clarification\",\"question\":\"one concise essential question\",\"choices\":[\"...\"]} only when missing information materially changes a safe or correct continuation. Choices are optional and limited to five. Never include analysis, hidden reasoning, or progress claims in the JSON. Do not ask for details already present in the conversation or retrieved memory. After the user answers, continue the same task and do not restart it.",
     );
     messages
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use brain_runtime::events::ProgressState;
+    use brain_runtime::provider::ModelReply;
+
+    #[test]
+    fn model_wait_emits_only_observed_phase_boundaries() -> Result<()> {
+        let mut events = SessionEvents::new(Vec::new(), "session-test".into());
+        let reply = complete_model_request(
+            || {
+                std::thread::sleep(std::time::Duration::from_millis(10_100));
+                Ok(ModelReply {
+                    model_id: "mock-backend".into(),
+                    content: "ok".into(),
+                    prompt_tokens: None,
+                    completion_tokens: None,
+                })
+            },
+            &mut events,
+            "session-test-turn-1",
+        )?;
+
+        assert_eq!(reply.content, "ok");
+        let output =
+            String::from_utf8(events.sink.into_inner()).expect("event stream is valid UTF-8");
+        let records = output
+            .lines()
+            .map(serde_json::from_str::<SessionEvent>)
+            .collect::<std::result::Result<Vec<_>, _>>()?;
+        assert_eq!(records.len(), 2);
+        assert!(matches!(
+            records[0].body,
+            SessionEventBody::Progress {
+                state: ProgressState::Started,
+                ..
+            }
+        ));
+        assert!(matches!(
+            records[1].body,
+            SessionEventBody::Progress {
+                state: ProgressState::Completed,
+                elapsed_ms: Some(_),
+                ..
+            }
+        ));
+        assert_eq!(records[0].sequence, 1);
+        assert_eq!(records[1].sequence, 2);
+        Ok(())
+    }
 }

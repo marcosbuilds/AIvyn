@@ -1,8 +1,8 @@
 {
-  "schema": "brain-model-v1",
+  "schema": "brain-model-v2",
   "id": "loran",
   "name": "Loran",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "purpose": "Retrieve relevant evidence from scoped, persistent memory.",
   "implementation": {
     "encoder": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
@@ -26,7 +26,7 @@
     }
   },
   "session_protocol": {
-    "schema": "brain-session-event-v1",
+    "schema": "brain-session-event-v2",
     "transport": "newline-delimited JSON over stdin/stdout",
     "entrypoint": "brain session <environment> <owner> <session_id>",
     "inputs": [
@@ -36,21 +36,23 @@
       "end_session"
     ],
     "outputs": [
-      "progress events (started, waiting, completed, failed) with stable sequence numbers",
+      "session_started exposes brain_model_id=loran separately from the backend model_id",
+      "progress events for observed phase boundaries with stable sequence numbers",
       "clarification_requested",
       "assistant_message",
       "turn_completed, turn_cancelled, or turn_failed"
     ],
-    "model_wait_heartbeat_seconds": 10,
+    "progress_policy": "emit observed phase boundaries; no periodic heartbeat during opaque provider calls",
     "max_clarifications_per_turn": 5,
     "tool_execution": "host-owned; the Brain emits session state and does not execute service tools"
   },
   "training": {
     "encoder_weights": "pretrained upstream weights, frozen",
     "loran_specific_learned_weights": false,
-    "current_status": "compiled hybrid retrieval runtime with a frozen upstream encoder; not a language model"
+    "current_status": "compiled hybrid retrieval runtime with a frozen upstream encoder; Loran is a stable Brain identity, while a configured backend generates natural-language text"
   },
   "language_model_binding": {
+    "brain_identity": "loran",
     "single_binding_per_process": true,
     "configuration": [
       "BRAIN_MODEL_PROVIDER",
@@ -58,13 +60,14 @@
       "BRAIN_MODEL_DEVELOPER (optional host declaration)",
       "BRAIN_MODEL_API_KEY (process environment only)"
     ],
-    "identity_policy": "separates API provider, model identifier, and optional host-declared developer"
+    "identity_policy": "Loran is the stable Brain identity; provider, backend model identifier, and optional host-declared developer describe a replaceable text-generation backend"
   },
   "limits": [
-    "A configured host model generates natural-language answers; Loran does not.",
+    "The configured language backend generates natural-language answers; Loran has no independently trained language-model weights.",
     "Lexical statistics are built per memory scope in process and are rebuilt from SQLite after process restart.",
     "Owner identity must be authenticated and bound by the host service.",
     "Stored source references do not yet resolve original evidence for verification.",
+    "Provider calls are opaque and synchronous; the runtime cannot report intermediate model progress or durable host tool execution yet.",
     "This Rust runtime is experimental and is not integrated into a production service."
   ]
 }

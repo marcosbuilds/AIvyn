@@ -1,4 +1,4 @@
-# Loran 0.1.4
+# Loran 0.1.5
 
 **Estado:** protótipo Rust de pesquisa, isolado do produto. `brain/vynbrain/`
 continua sendo o runtime canônico do laboratório; nenhum serviço de produção
@@ -8,6 +8,16 @@ Loran recupera memórias localmente por busca semântica e lexical. Usa um
 encoder multilingual MiniLM congelado, HNSW, BM25 por escopo e fusão de ranks
 recíprocos (RRF, constante 60), com persistência SQLite. Não gera texto e não
 inclui pesos Loran treinados.
+
+Loran é a identidade estável do Brain; o modelo configurado por ambiente é um
+backend substituível de geração de linguagem. A sessão usa o contrato de saída
+`brain-session-event-v2`, expõe `brain_model_id` como `loran` e mantém o
+identificador do backend separado para diagnóstico. Consumidores do v1 devem
+validar a versão antes de processar os eventos. O manifesto também usa
+`brain-model-v2` para declarar a identidade estável e os limites de progresso.
+Eventos de progresso refletem fases observadas. Chamadas síncronas do provedor
+não emitem pulsos periódicos nem afirmam progresso interno que o runtime não
+consegue observar.
 
 O namespace geral é compartilhado apenas dentro do mesmo ambiente. Memória
 pessoal também é limitada por proprietário; o host precisa autenticar a pessoa

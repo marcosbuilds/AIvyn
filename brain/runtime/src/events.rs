@@ -3,7 +3,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use serde::{Deserialize, Serialize};
 
-pub const SESSION_EVENT_SCHEMA: &str = "brain-session-event-v1";
+pub const SESSION_EVENT_SCHEMA: &str = "brain-session-event-v2";
 
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
@@ -27,6 +27,7 @@ pub enum ProgressState {
 pub enum SessionEventBody {
     SessionStarted {
         runtime_version: String,
+        brain_model_id: String,
         model_id: String,
         memory_mode: String,
     },
@@ -175,6 +176,27 @@ mod tests {
         assert_eq!(events[1].sequence, 2);
         assert_eq!(events[1].session_id, "session-a");
         assert_eq!(events[1].schema, SESSION_EVENT_SCHEMA);
+        Ok(())
+    }
+
+    #[test]
+    fn session_started_keeps_loran_identity_separate_from_backend()
+    -> Result<(), Box<dyn std::error::Error>> {
+        let event = SessionEvent::new(
+            "session-a",
+            None,
+            1,
+            SessionEventBody::SessionStarted {
+                runtime_version: "0.1.5".into(),
+                brain_model_id: "loran".into(),
+                model_id: "provider/backend-model".into(),
+                memory_mode: "off".into(),
+            },
+        );
+        let value = serde_json::to_value(event)?;
+        assert_eq!(value["schema"], SESSION_EVENT_SCHEMA);
+        assert_eq!(value["brain_model_id"], "loran");
+        assert_eq!(value["model_id"], "provider/backend-model");
         Ok(())
     }
 
