@@ -1,21 +1,23 @@
-# Loran 0.1.7
+# Brain Runtime Rust Lab 0.1.8
 
 **Estado:** runtime Rust experimental de laboratório, isolado do produto.
 `brain/vynbrain/` continua sendo o runtime canônico; nenhum serviço de produção
-importa este pacote.
+importa este pacote. **Loran é a identidade planejada do modelo neural, não o
+runtime. Este protótipo não inclui pesos próprios nem um artefato executável de
+Loran.**
 
-Loran recupera memórias por busca semântica e lexical, mantém objetivos e
+O runtime recupera memórias por busca semântica e lexical, mantém objetivos e
 eventos de execução em SQLite por ambiente e proprietário e expõe planos e
-evidências pelo contrato NDJSON `brain-session-event-v4`. O encoder multilingual
-MiniLM é congelado. Loran não tem pesos próprios de modelo de linguagem.
+evidências pelo contrato NDJSON `brain-session-event-v5`. O encoder multilingual
+MiniLM é congelado. O backend de linguagem configurado gera texto e raciocínio
+neste protótipo; ele não é o modelo Loran.
 
-Loran controla a memória, o formato do plano, a política de perguntas, a
-privacidade e as regras de evidência. O backend configurado ainda gera o texto
-de raciocínio e a resposta. `solver` e `humanizer` são políticas compiladas e
-compactas; não são agentes treinados separados nem chamadas adicionais ao
-provedor. A identidade `brain_model_id=loran` fica separada do `model_id` do
-backend. Eventos de progresso reportam fases observadas; chamadas opacas não
-emitem pulsos inventados.
+O runtime controla memória, formato de plano, política de perguntas, privacidade,
+orquestração de esforço e regras de evidência. `solver` e `humanizer` são
+políticas compactas, não modelos treinados. `high`, `extra` e `max` fazem
+chamadas sequenciais com papéis delimitados ao mesmo modelo configurado; isso
+não equivale a especialistas independentes. Eventos de progresso mostram a
+etapa observada e os contadores de uso que o provedor retornar.
 
 Com `BRAIN_TASK_MEMORY_MODE=host_events`, o runtime persiste o objetivo,
 solicitações recentes, passos propostos e estados informados pelo host. Após
@@ -32,13 +34,16 @@ Uma API hospedada continua sendo trabalho futuro, usando o mesmo contrato com
 identidade de tenant e chaves do provedor mantidas no servidor.
 
 O campo opcional `effort_level` aceita `low`, `medium`, `high`, `extra` ou
-`max`; se a plataforma não o enviar, Loran usa `medium`. O nível ajusta a
-quantidade máxima de memórias e eventos recuperados, o teto de tokens da
-resposta e uma política compilada de profundidade. Esses são limites, não uma
-garantia de raciocínio melhor. Todos os níveis ainda fazem uma chamada ao
-backend por turno; perfis maiores podem gastar mais tokens, e a calibração
-comparativa ainda está pendente. Não existe treino de pesos de Loran nesta
-versão.
+`max`; se a plataforma não o enviar, o runtime usa `medium`. Os limites
+agregados de saída são 512, 768, 1.536, 3.072 e 4.864 tokens, respectivamente.
+`extra` tem teto de 4× medium; `max`, 6,33×. `high` usa planner, critic e
+sintetizador; `extra` acrescenta especialista da tarefa; `max` acrescenta
+especialista de skills e amplia os limites. Tetos somam os pedidos de saída por
+etapa, mas o provedor pode usar menos; cada etapa repete parte da entrada. O
+runtime valida o JSON dos relatórios intermediários e bloqueia síntese após
+relatório inválido ou truncado. Esse arranjo prova o fluxo e o orçamento
+configurado, não ganho de qualidade. Ainda falta avaliação pareada em tarefas
+retidas. Nenhum peso próprio de Loran é treinado nesta versão.
 
 O namespace geral é compartilhado apenas dentro do mesmo ambiente. Memória
 pessoal também é limitada por proprietário; o host precisa autenticar a pessoa
@@ -84,31 +89,43 @@ os pesos automaticamente.
 ## Evidência desta versão
 
 `cargo fmt -- --check`, `cargo clippy --all-targets -- -D warnings` e
-`cargo test` passaram; a suíte tem 45 testes. O binário de release compila em
+`cargo test` passaram; a suíte tem 59 testes. O binário de release compila em
 `local/runtime/brain-loran/build/release/brain.exe`.
 
+O contrato de etapa aceita valores JSON não nulos dentro de listas limitadas,
+serializando-os em texto compacto; itens nulos, campos desconhecidos, listas
+excessivas e respostas truncadas continuam bloqueando a síntese. Com o Gemini,
+uma pergunta de calibração completou `medium` em uma chamada e `max` em cinco;
+as cinco etapas `max` terminaram com `stop`. Esse caso específico valida o fluxo
+e a resposta sobre tetos, não comprova ganho geral de qualidade nem pesos próprios
+do Loran. `max` registrou 8.923 tokens de entrada e 1.374 de saída porque cada
+etapa repete parte do contexto. Em outra repetição, uma etapa retornou um relatório
+que o validador rejeitou; a síntese foi bloqueada. Uma execução aprovada não prova
+confiabilidade geral do formato produzido pelo provedor.
+
 O smoke controlado de continuidade usa um backend falso local e dois processos:
-Loran propõe uma ação, o segundo processo registra a evidência do host,
+o runtime propõe uma ação, o segundo processo registra a evidência do host,
 recupera o objetivo original e responde com essa evidência. O teste também
 envia `max` na primeira sessão e omite o campo na segunda, verificando a
 recuperação do objetivo e o padrão `medium`. O banco termina com dois eventos.
 Isso verifica contratos e persistência, não qualidade de um modelo de
 linguagem.
 
-No Gemini `gemini-3.5-flash-lite`, seis turnos reais passaram um smoke de
-identidade: um sem `effort_level` e um em cada nível. As seis respostas
-identificaram Loran como runtime do Brain, sem chamá-lo de provedor. Um diálogo
-sintético separado de 25 turnos fez 25 chamadas e recuperou `ORBIT-7421` após
-24 mensagens de distração, ignorando três códigos parecidos. Esse é um único
-recorte de memória episódica, não um benchmark geral. Os relatórios ficam em
+Um smoke anterior de seis turnos com Gemini não provou pesos do Loran e expôs
+uma identificação incorreta do runtime como modelo. O manifesto, o prompt e o
+contrato de sessão foram corrigidos para separar `runtime_id`,
+`language_model_id` e o estado dos pesos de Loran. Um diálogo sintético
+separado de 25 turnos fez 25 chamadas e recuperou `ORBIT-7421` após 24 mensagens
+de distração, ignorando três códigos parecidos. Esse é um único recorte de
+memória episódica, não um benchmark geral. Os relatórios ficam em
 `local/runtime/brain-loran/` e não incluem credenciais.
 
-O próximo gate está no manifesto: 300 cenários de continuidade, três execuções
-cada e comparação cega com baselines; a calibração de esforço compara os cinco
-níveis em 100 tarefas pareadas, também com três execuções. Precisamos medir
-falsas alegações de conclusão, vazamentos, efeitos duplicados, estado após
-reinício, tokens, latência e custo. Loran não tem pesos próprios treinados;
-esta versão acrescenta controle de inferência e regras compiladas.
+O próximo gate está no manifesto: cenários retidos de continuidade e uma
+comparação pareada de esforço com repetição e pontuação independente. Precisamos
+medir falsas alegações de conclusão, vazamentos, efeitos duplicados, estado
+após reinício, tokens, latência e custo. Loran continua sem pesos próprios
+treinados; os estágios de agente pertencem ao runtime e chamam o backend
+configurado.
 
 O comando `session` aceita um evento JSON por linha. Exemplo da primeira etapa:
 
@@ -173,5 +190,5 @@ benchmark cobre recuperação em inglês; não mede geração de respostas nem
 estabelece qualidade em português.
 
 `src/bin/research_ranker.rs` é outro utilitário de pesquisa que ajusta um
-pequeno ranking por consulta. Loran não o carrega e esta versão não inclui
-pesos aprendidos por ele.
+pequeno ranking por consulta. O Brain Runtime não o carrega e esta versão não
+inclui pesos do modelo Loran.

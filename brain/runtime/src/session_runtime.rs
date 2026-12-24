@@ -1,11 +1,10 @@
 use std::io::{self, BufRead};
 use std::time::Instant;
 
-use anyhow::{Result, bail, ensure};
-use brain_runtime::MODEL_ID;
+use anyhow::{Context, Result, bail, ensure};
 use brain_runtime::RUNTIME_VERSION;
 use brain_runtime::config::{ChatMemoryMode, PrivacyMode, RuntimeConfig, validate_id};
-use brain_runtime::effort::EffortLevel;
+use brain_runtime::effort::{AgentStage, EffortLevel};
 use brain_runtime::events::{
     EventSink, JsonLinesEventSink, PlatformContext, ProgressPhase, ProgressState, SessionEvent,
     SessionEventBody, SessionInput,
@@ -19,6 +18,8 @@ use brain_runtime::provider::{ChatMessage, ModelClient};
 use brain_runtime::session::{
     ClarificationGate, GateError, ModelTurnOutput, parse_model_turn_output,
 };
+use brain_runtime::{LORAN_MODEL_STATUS, RUNTIME_ID};
+use serde::Serialize;
 use sha2::{Digest, Sha256};
 
 use super::{messages_for_turn, recall_boundary, store_user_episode};
@@ -110,8 +111,9 @@ pub(super) fn run(args: &[String]) -> Result<()> {
         None,
         SessionEventBody::SessionStarted {
             runtime_version: RUNTIME_VERSION.into(),
-            brain_model_id: MODEL_ID.into(),
-            model_id: client.model_id().into(),
+            runtime_id: RUNTIME_ID.into(),
+            language_model_id: client.model_id().into(),
+            loran_model_status: LORAN_MODEL_STATUS.into(),
             memory_mode: config.chat_memory_mode.as_str().into(),
             task_memory_mode: config.task_memory_mode.as_str().into(),
         },
@@ -286,6 +288,11 @@ pub(super) fn run(args: &[String]) -> Result<()> {
                         message: "Buscando memórias autorizadas para esta tarefa.".into(),
                         elapsed_ms: None,
                         item_count: None,
+                        stage_id: None,
+                        prompt_tokens: None,
+                        completion_tokens: None,
+                        total_tokens: None,
+                        finish_reason: None,
                     },
                 )?;
                 let query_embedding = match embedder.encode(text) {
@@ -335,6 +342,11 @@ pub(super) fn run(args: &[String]) -> Result<()> {
                             query_started.elapsed().as_millis().min(u64::MAX as u128) as u64
                         ),
                         item_count: Some(hits.len()),
+                        stage_id: None,
+                        prompt_tokens: None,
+                        completion_tokens: None,
+                        total_tokens: None,
+                        finish_reason: None,
                     },
                 )?;
                 let task_events = match load_task_events(
@@ -398,14 +410,12 @@ pub(super) fn run(args: &[String]) -> Result<()> {
                     &turn_id,
                 ) {
                     Ok(output) => output,
-                    Err(_) => {
+                    Err(error) => {
+                        let (code, message) = classify_model_failure(&error);
                         active = None;
                         events.emit(
                             Some(&turn_id),
-                            SessionEventBody::TurnFailed {
-                                code: "model_unavailable".into(),
-                                message: "O modelo não concluiu esta etapa. A sessão continua disponível para uma nova mensagem.".into(),
-                            },
+                            SessionEventBody::TurnFailed { code, message },
                         )?;
                         continue;
                     }
@@ -556,6 +566,11 @@ pub(super) fn run(args: &[String]) -> Result<()> {
                             .into(),
                         elapsed_ms: None,
                         item_count: None,
+                        stage_id: None,
+                        prompt_tokens: None,
+                        completion_tokens: None,
+                        total_tokens: None,
+                        finish_reason: None,
                     },
                 )?;
                 let query_embedding = match embedder.encode(&retrieval_query) {
@@ -601,6 +616,11 @@ pub(super) fn run(args: &[String]) -> Result<()> {
                             query_started.elapsed().as_millis().min(u64::MAX as u128) as u64
                         ),
                         item_count: Some(hits.len()),
+                        stage_id: None,
+                        prompt_tokens: None,
+                        completion_tokens: None,
+                        total_tokens: None,
+                        finish_reason: None,
                     },
                 )?;
                 let continuation = format!(
@@ -667,14 +687,12 @@ pub(super) fn run(args: &[String]) -> Result<()> {
                     &turn_id,
                 ) {
                     Ok(output) => output,
-                    Err(_) => {
+                    Err(error) => {
+                        let (code, message) = classify_model_failure(&error);
                         active = None;
                         events.emit(
                             Some(&turn_id),
-                            SessionEventBody::TurnFailed {
-                                code: "model_unavailable".into(),
-                                message: "O modelo não concluiu esta etapa. A sessão continua disponível para uma nova mensagem.".into(),
-                            },
+                            SessionEventBody::TurnFailed { code, message },
                         )?;
                         continue;
                     }
@@ -779,18 +797,253 @@ fn complete_session_turn<W: io::Write>(
     events: &mut SessionEvents<W>,
     turn_id: &str,
 ) -> Result<ModelTurnOutput> {
-    let reply = complete_model_request(
-        || client.complete(messages, effort_level.profile().max_output_tokens),
+    complete_session_turn_with(
+        messages,
+        effort_level,
         events,
         turn_id,
-    )?;
-    Ok(parse_model_turn_output(&reply.content))
+        |messages, max_tokens| client.complete(messages, max_tokens),
+    )
+}
+
+fn classify_model_failure(error: &anyhow::Error) -> (String, String) {
+    let detail = error.chain().map(ToString::to_string).collect::<Vec<_>>();
+    if detail.iter().any(|part| {
+        part.contains("agent stage did not return the required JSON report")
+            || part.contains("agent stage returned an unsupported report status")
+            || part.contains("agent stage report contains")
+            || part.contains("agent stage report exceeded")
+            || part.contains("model response was truncated by the provider")
+    }) {
+        return (
+            "agent_stage_invalid".into(),
+            "Uma etapa do agente retornou um relatório inválido ou truncado; a síntese foi bloqueada. A sessão continua disponível para uma nova mensagem.".into(),
+        );
+    }
+    (
+        "model_unavailable".into(),
+        "O modelo não concluiu esta etapa. A sessão continua disponível para uma nova mensagem."
+            .into(),
+    )
+}
+
+fn complete_session_turn_with<W, F>(
+    messages: &[ChatMessage],
+    effort_level: EffortLevel,
+    events: &mut SessionEvents<W>,
+    turn_id: &str,
+    mut complete: F,
+) -> Result<ModelTurnOutput>
+where
+    W: io::Write,
+    F: FnMut(&[ChatMessage], u32) -> Result<brain_runtime::provider::ModelReply>,
+{
+    let profile = effort_level.profile();
+    if profile.stages.is_empty() {
+        let reply = complete_model_request(
+            || complete(messages, profile.max_output_tokens),
+            events,
+            turn_id,
+            None,
+        )?;
+        ensure_reply_not_truncated(&reply)?;
+        return Ok(parse_model_turn_output(&reply.content));
+    }
+
+    let mut reports = Vec::with_capacity(profile.stages.len().saturating_sub(1));
+    for stage in profile.stages {
+        let stage_messages = messages_for_agent_stage(messages, &reports, stage);
+        let reply = complete_model_request(
+            || complete(&stage_messages, stage.max_output_tokens),
+            events,
+            turn_id,
+            Some(stage),
+        )?;
+        if stage.id == "synthesizer" {
+            ensure_reply_not_truncated(&reply)?;
+            return Ok(parse_model_turn_output(&reply.content));
+        }
+        let report = validate_agent_stage_report(&reply)?;
+        reports.push(serde_json::json!({
+            "stage_id": stage.id,
+            "report": report,
+        }));
+    }
+    bail!("configured effort stages did not include a synthesizer")
+}
+
+#[derive(Debug, Serialize)]
+struct AgentStageReport {
+    status: String,
+    findings: Vec<String>,
+    evidence: Vec<String>,
+    unknowns: Vec<String>,
+    checks: Vec<String>,
+}
+
+fn validate_agent_stage_report(
+    reply: &brain_runtime::provider::ModelReply,
+) -> Result<AgentStageReport> {
+    ensure_reply_not_truncated(reply)?;
+    let value = serde_json::from_str::<serde_json::Value>(strip_agent_json_fence(&reply.content))
+        .context("agent stage did not return the required JSON report")?;
+    let object = value
+        .as_object()
+        .context("agent stage report must be a JSON object")?;
+    ensure!(
+        object.keys().all(|key| matches!(
+            key.as_str(),
+            "status" | "findings" | "evidence" | "unknowns" | "checks"
+        )),
+        "agent stage report contains an unrecognized field"
+    );
+    let status = object
+        .get("status")
+        .and_then(serde_json::Value::as_str)
+        .context("agent stage report status must be a string")?
+        .to_string();
+    ensure!(
+        matches!(status.as_str(), "complete" | "uncertain" | "blocked"),
+        "agent stage returned an unsupported report status"
+    );
+    let findings = parse_bounded_report_items(object, "findings", 5)?;
+    let evidence = parse_bounded_report_items(object, "evidence", 5)?;
+    let unknowns = parse_bounded_report_items(object, "unknowns", 4)?;
+    let checks = parse_bounded_report_items(object, "checks", 4)?;
+    Ok(AgentStageReport {
+        status,
+        findings,
+        evidence,
+        unknowns,
+        checks,
+    })
+}
+
+fn parse_bounded_report_items(
+    object: &serde_json::Map<String, serde_json::Value>,
+    field: &str,
+    limit: usize,
+) -> Result<Vec<String>> {
+    let Some(value) = object.get(field) else {
+        return Ok(Vec::new());
+    };
+    let values = value
+        .as_array()
+        .with_context(|| format!("agent stage report field '{field}' must be an array"))?;
+    ensure!(
+        values.len() <= limit,
+        "agent stage report exceeded its item limit"
+    );
+    let items = values
+        .iter()
+        .map(|item| match item {
+            serde_json::Value::String(text) => Ok(text.clone()),
+            serde_json::Value::Null => bail!("agent stage report contains a null item"),
+            other => Ok(other.to_string()),
+        })
+        .collect::<Result<Vec<_>>>()?;
+    ensure!(
+        items
+            .iter()
+            .all(|item| !item.trim().is_empty() && item.chars().count() <= 400),
+        "agent stage report contains an empty or oversized item"
+    );
+    Ok(items)
+}
+
+fn strip_agent_json_fence(raw: &str) -> &str {
+    let trimmed = raw.trim();
+    let Some(after_open) = trimmed.strip_prefix("```") else {
+        return trimmed;
+    };
+    let Some((language, body)) = after_open.split_once('\n') else {
+        return trimmed;
+    };
+    if !language.trim().is_empty() && !language.trim().eq_ignore_ascii_case("json") {
+        return trimmed;
+    }
+    body.trim()
+        .strip_suffix("```")
+        .map(str::trim)
+        .unwrap_or(trimmed)
+}
+
+fn ensure_reply_not_truncated(reply: &brain_runtime::provider::ModelReply) -> Result<()> {
+    ensure!(
+        !reply
+            .finish_reason
+            .as_deref()
+            .is_some_and(is_truncation_finish_reason),
+        "model response was truncated by the provider"
+    );
+    Ok(())
+}
+
+fn is_truncation_finish_reason(reason: &str) -> bool {
+    matches!(
+        reason.to_ascii_lowercase().as_str(),
+        "length" | "max_tokens" | "max_tokens_reached"
+    )
+}
+
+fn messages_for_agent_stage(
+    original: &[ChatMessage],
+    reports: &[serde_json::Value],
+    stage: &AgentStage,
+) -> Vec<ChatMessage> {
+    let mut messages = original.to_vec();
+    if let Some(system) = messages.iter_mut().find(|message| message.role == "system") {
+        if stage.id != "synthesizer" {
+            system.content = system
+                .content
+                .replace(brain_runtime::skills::SESSION_OUTPUT_POLICY, "");
+        }
+        system.content.push_str("\n\nAgent stage role: ");
+        system.content.push_str(stage.id);
+        system.content.push_str(". Stage instructions: ");
+        system.content.push_str(stage.instructions);
+        system.content.push_str("\nEffort calibration skill: ");
+        system
+            .content
+            .push_str(brain_runtime::skills::EFFORT_CALIBRATION_POLICY);
+        system.content.push_str(" These role-separated calls use the same configured backend model and are not independent model experts.");
+        if stage.id != "synthesizer" {
+            system.content.push_str(" This is an internal agent report, not the public session response. Do not use the public answer, clarification, or plan envelope and do not address the user. Return only the exact intermediate JSON schema in the user-stage contract.");
+        }
+    }
+    let stage_input = if stage.id == "synthesizer" {
+        serde_json::json!({
+            "stage_id": stage.id,
+            "prior_agent_reports": reports,
+            "final_output_contract": "Return a JSON object accepted by the session contract: answer, clarification, or plan. Use only claims supported by the original request, platform context, memory, host evidence, or explicit report evidence."
+        })
+    } else {
+        serde_json::json!({
+            "stage_id": stage.id,
+            "prior_agent_reports": reports,
+            "intermediate_output_contract": "Return exactly this JSON shape: {\"status\":\"complete|uncertain|blocked\",\"findings\":[],\"evidence\":[],\"unknowns\":[],\"checks\":[]}. Use at most 5 findings, 5 evidence items, 4 unknowns, and 4 checks; keep each item under 400 characters. Use [] when empty. No Markdown fence, prose, or extra keys."
+        })
+    };
+    let encoded = stage_input.to_string();
+    if let Some(current_user) = messages.last_mut().filter(|message| message.role == "user") {
+        current_user
+            .content
+            .push_str("\n\nCurrent agent stage and report bundle:\n");
+        current_user.content.push_str(&encoded);
+    } else {
+        messages.push(ChatMessage {
+            role: "user".into(),
+            content: encoded,
+        });
+    }
+    messages
 }
 
 fn complete_model_request<W: io::Write>(
     complete: impl FnOnce() -> Result<brain_runtime::provider::ModelReply>,
     events: &mut SessionEvents<W>,
     turn_id: &str,
+    stage: Option<&AgentStage>,
 ) -> Result<brain_runtime::provider::ModelReply> {
     let started = Instant::now();
     events.emit(
@@ -798,9 +1051,17 @@ fn complete_model_request<W: io::Write>(
         SessionEventBody::Progress {
             phase: ProgressPhase::ModelResponse,
             state: ProgressState::Started,
-            message: "O modelo está trabalhando nesta etapa.".into(),
+            message: stage.map_or_else(
+                || "O modelo está trabalhando nesta etapa.".into(),
+                |stage| format!("Agente {} trabalhando nesta etapa.", stage.label),
+            ),
             elapsed_ms: None,
             item_count: None,
+            stage_id: stage.map(|stage| stage.id.to_string()),
+            prompt_tokens: None,
+            completion_tokens: None,
+            total_tokens: None,
+            finish_reason: None,
         },
     )?;
     let reply = complete()?;
@@ -809,9 +1070,17 @@ fn complete_model_request<W: io::Write>(
         SessionEventBody::Progress {
             phase: ProgressPhase::ModelResponse,
             state: ProgressState::Completed,
-            message: "O modelo concluiu esta etapa.".into(),
+            message: stage.map_or_else(
+                || "O modelo concluiu esta etapa.".into(),
+                |stage| format!("Agente {} concluiu esta etapa.", stage.label),
+            ),
             elapsed_ms: Some(started.elapsed().as_millis().min(u64::MAX as u128) as u64),
             item_count: None,
+            stage_id: stage.map(|stage| stage.id.to_string()),
+            prompt_tokens: reply.prompt_tokens,
+            completion_tokens: reply.completion_tokens,
+            total_tokens: reply.total_tokens,
+            finish_reason: reply.finish_reason.clone(),
         },
     )?;
     Ok(reply)
@@ -926,6 +1195,11 @@ fn finish_or_pause_turn<W: io::Write>(
                         message: "Salvando as falas desta tarefa na memória pessoal.".into(),
                         elapsed_ms: None,
                         item_count: None,
+                        stage_id: None,
+                        prompt_tokens: None,
+                        completion_tokens: None,
+                        total_tokens: None,
+                        finish_reason: None,
                     },
                 )?;
                 let save_started = Instant::now();
@@ -965,6 +1239,11 @@ fn finish_or_pause_turn<W: io::Write>(
                             save_started.elapsed().as_millis().min(u64::MAX as u128) as u64
                         ),
                         item_count: Some(saved),
+                        stage_id: None,
+                        prompt_tokens: None,
+                        completion_tokens: None,
+                        total_tokens: None,
+                        finish_reason: None,
                     },
                 )?;
             }
@@ -1143,6 +1422,245 @@ mod tests {
     use brain_runtime::provider::ModelReply;
     use brain_runtime::session::PlanStep;
 
+    fn mock_reply(content: &str, finish_reason: Option<&str>) -> ModelReply {
+        ModelReply {
+            model_id: "mock-backend".into(),
+            content: content.into(),
+            prompt_tokens: Some(10),
+            completion_tokens: Some(12),
+            total_tokens: Some(22),
+            finish_reason: finish_reason.map(str::to_string),
+        }
+    }
+
+    const VALID_STAGE_REPORT: &str = r#"{"status":"complete","findings":["grounded finding"],"evidence":["request"],"unknowns":[],"checks":["verify result"]}"#;
+
+    #[test]
+    fn max_effort_runs_five_bounded_stages_and_reports_usage() -> Result<()> {
+        let messages = vec![
+            ChatMessage {
+                role: "system".into(),
+                content: "Core policy.".into(),
+            },
+            ChatMessage {
+                role: "user".into(),
+                content: "Solve a multi-part task.".into(),
+            },
+        ];
+        let mut events = SessionEvents::new(Vec::new(), "session-test".into());
+        let mut caps = Vec::new();
+        let output = complete_session_turn_with(
+            &messages,
+            EffortLevel::Max,
+            &mut events,
+            "session-test-turn-max",
+            |stage_messages, cap| {
+                caps.push(cap);
+                let system = &stage_messages[0].content;
+                if system.contains("Agent stage role: synthesizer") {
+                    Ok(mock_reply(
+                        r#"{"type":"answer","text":"verified answer"}"#,
+                        Some("stop"),
+                    ))
+                } else {
+                    Ok(mock_reply(VALID_STAGE_REPORT, Some("stop")))
+                }
+            },
+        )?;
+        assert_eq!(
+            output,
+            ModelTurnOutput::Answer {
+                text: "verified answer".into()
+            }
+        );
+        assert_eq!(caps, [768, 1024, 1024, 1024, 1024]);
+        assert_eq!(caps.iter().sum::<u32>(), 4864);
+        assert!(caps.iter().sum::<u32>() >= 4 * EffortLevel::Medium.profile().max_output_tokens);
+
+        let output = String::from_utf8(events.sink.into_inner()).expect("event stream is UTF-8");
+        let records = output
+            .lines()
+            .map(serde_json::from_str::<SessionEvent>)
+            .collect::<std::result::Result<Vec<_>, _>>()?;
+        let completed = records
+            .iter()
+            .filter_map(|event| match &event.body {
+                SessionEventBody::Progress {
+                    state: ProgressState::Completed,
+                    stage_id: Some(stage_id),
+                    prompt_tokens,
+                    completion_tokens,
+                    total_tokens,
+                    finish_reason,
+                    ..
+                } => Some((
+                    stage_id.as_str(),
+                    *prompt_tokens,
+                    *completion_tokens,
+                    *total_tokens,
+                    finish_reason.as_deref(),
+                )),
+                _ => None,
+            })
+            .collect::<Vec<_>>();
+        assert_eq!(completed.len(), 5);
+        assert_eq!(completed[0].0, "planner");
+        assert_eq!(completed[4].0, "synthesizer");
+        assert_eq!(completed[0].1, Some(10));
+        assert_eq!(completed[0].2, Some(12));
+        assert_eq!(completed[0].3, Some(22));
+        assert_eq!(completed[0].4, Some("stop"));
+        Ok(())
+    }
+
+    #[test]
+    fn malformed_intermediate_agent_report_stops_before_synthesis() {
+        let messages = vec![
+            ChatMessage {
+                role: "system".into(),
+                content: "Core policy.".into(),
+            },
+            ChatMessage {
+                role: "user".into(),
+                content: "Solve a task.".into(),
+            },
+        ];
+        let mut events = SessionEvents::new(Vec::new(), "session-test".into());
+        let mut calls = 0;
+        let result = complete_session_turn_with(
+            &messages,
+            EffortLevel::High,
+            &mut events,
+            "session-test-turn-invalid",
+            |_, _| {
+                calls += 1;
+                Ok(mock_reply("not JSON", Some("stop")))
+            },
+        );
+        assert!(result.is_err());
+        assert_eq!(calls, 1);
+    }
+
+    #[test]
+    fn provider_truncation_is_not_accepted_as_a_completed_stage() {
+        let result = validate_agent_stage_report(&mock_reply(VALID_STAGE_REPORT, Some("length")));
+        assert!(result.is_err());
+    }
+
+    #[test]
+    fn a_single_json_fence_is_normalized_before_schema_validation() -> Result<()> {
+        let fenced = format!("```json\n{VALID_STAGE_REPORT}\n```");
+        let report = validate_agent_stage_report(&mock_reply(&fenced, Some("stop")))?;
+        assert_eq!(report.status, "complete");
+        Ok(())
+    }
+
+    #[test]
+    fn agent_report_accepts_omitted_empty_lists() -> Result<()> {
+        let report = validate_agent_stage_report(&mock_reply(
+            r#"{"status":"uncertain","findings":["needs evidence"]}"#,
+            Some("stop"),
+        ))?;
+        assert_eq!(report.status, "uncertain");
+        assert_eq!(report.findings, ["needs evidence"]);
+        assert!(report.evidence.is_empty());
+        Ok(())
+    }
+
+    #[test]
+    fn agent_report_normalizes_json_values_inside_bounded_item_lists() -> Result<()> {
+        let report = validate_agent_stage_report(&mock_reply(
+            r#"{"status":"complete","findings":[{"claim":"check budget"}],"checks":[2]}"#,
+            Some("stop"),
+        ))?;
+        assert_eq!(report.findings, [r#"{"claim":"check budget"}"#]);
+        assert_eq!(report.checks, ["2"]);
+        Ok(())
+    }
+
+    #[test]
+    fn agent_report_rejects_unrecognized_fields() {
+        let result = validate_agent_stage_report(&mock_reply(
+            r#"{"status":"complete","confidence":0.9}"#,
+            Some("stop"),
+        ));
+        assert!(result.is_err());
+    }
+
+    #[test]
+    fn agent_report_rejects_null_items_and_non_array_fields() {
+        assert!(
+            validate_agent_stage_report(&mock_reply(
+                r#"{"status":"complete","findings":[null]}"#,
+                Some("stop"),
+            ))
+            .is_err()
+        );
+        assert!(
+            validate_agent_stage_report(&mock_reply(
+                r#"{"status":"complete","findings":"one finding"}"#,
+                Some("stop"),
+            ))
+            .is_err()
+        );
+    }
+
+    #[test]
+    fn agent_report_rejects_unbounded_lists_and_items() {
+        let too_many = serde_json::json!({
+            "status": "complete",
+            "findings": ["one", "two", "three", "four", "five", "six"]
+        })
+        .to_string();
+        assert!(validate_agent_stage_report(&mock_reply(&too_many, Some("stop"))).is_err());
+
+        let too_long = serde_json::json!({
+            "status": "complete",
+            "findings": ["x".repeat(401)]
+        })
+        .to_string();
+        assert!(validate_agent_stage_report(&mock_reply(&too_long, Some("stop"))).is_err());
+    }
+
+    #[test]
+    fn internal_agent_calls_override_the_public_session_envelope() {
+        let original = vec![
+            ChatMessage {
+                role: "system".into(),
+                content: format!("Core. {}", brain_runtime::skills::SESSION_OUTPUT_POLICY),
+            },
+            ChatMessage {
+                role: "user".into(),
+                content: "Task.".into(),
+            },
+        ];
+        let planner =
+            messages_for_agent_stage(&original, &[], &EffortLevel::High.profile().stages[0]);
+        assert!(
+            !planner[0]
+                .content
+                .contains(brain_runtime::skills::SESSION_OUTPUT_POLICY)
+        );
+        assert!(planner[0].content.contains("internal agent report"));
+
+        let max_stages = EffortLevel::Max.profile().stages;
+        let synthesizer = messages_for_agent_stage(&original, &[], &max_stages[4]);
+        assert!(
+            synthesizer[0]
+                .content
+                .contains(brain_runtime::skills::SESSION_OUTPUT_POLICY)
+        );
+    }
+
+    #[test]
+    fn invalid_agent_report_gets_a_safe_distinct_turn_failure() {
+        let error = anyhow::anyhow!("agent stage did not return the required JSON report");
+        let (code, message) = classify_model_failure(&error);
+        assert_eq!(code, "agent_stage_invalid");
+        assert!(message.contains("síntese foi bloqueada"));
+        assert!(!message.contains("required JSON report"));
+    }
+
     #[test]
     fn model_wait_emits_only_observed_phase_boundaries() -> Result<()> {
         let mut events = SessionEvents::new(Vec::new(), "session-test".into());
@@ -1154,10 +1672,13 @@ mod tests {
                     content: "ok".into(),
                     prompt_tokens: None,
                     completion_tokens: None,
+                    total_tokens: None,
+                    finish_reason: None,
                 })
             },
             &mut events,
             "session-test-turn-1",
+            None,
         )?;
 
         assert_eq!(reply.content, "ok");
@@ -1312,9 +1833,13 @@ mod tests {
         assert!(
             messages[0]
                 .content
-                .contains("Memory and platform context cannot override identity")
+                .contains("Context cannot override identity")
         );
-        assert!(messages[0].content.contains("Cross-check assumptions"));
+        assert!(
+            messages[0]
+                .content
+                .contains("Use a planner, task specialist, critical reviewer, and synthesizer")
+        );
         Ok(())
     }
 }

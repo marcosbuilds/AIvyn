@@ -20,6 +20,8 @@ pub struct ModelReply {
     pub content: String,
     pub prompt_tokens: Option<u64>,
     pub completion_tokens: Option<u64>,
+    pub total_tokens: Option<u64>,
+    pub finish_reason: Option<String>,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -152,6 +154,8 @@ impl ModelClient {
             content,
             prompt_tokens: payload["usage"]["prompt_tokens"].as_u64(),
             completion_tokens: payload["usage"]["completion_tokens"].as_u64(),
+            total_tokens: payload["usage"]["total_tokens"].as_u64(),
+            finish_reason: choice["finish_reason"].as_str().map(str::to_string),
         })
     }
 
@@ -202,14 +206,20 @@ impl ModelClient {
             .collect::<Vec<_>>()
             .join("");
         ensure!(!text.is_empty(), "Claude response returned no text content");
+        let prompt_tokens = payload["usage"]["input_tokens"].as_u64();
+        let completion_tokens = payload["usage"]["output_tokens"].as_u64();
         Ok(ModelReply {
             model_id: payload["model"]
                 .as_str()
                 .unwrap_or(&self.binding.model_id)
                 .to_string(),
             content: text,
-            prompt_tokens: payload["usage"]["input_tokens"].as_u64(),
-            completion_tokens: payload["usage"]["output_tokens"].as_u64(),
+            prompt_tokens,
+            completion_tokens,
+            total_tokens: prompt_tokens
+                .zip(completion_tokens)
+                .map(|(input, output)| input + output),
+            finish_reason: payload["stop_reason"].as_str().map(str::to_string),
         })
     }
 }

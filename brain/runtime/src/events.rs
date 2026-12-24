@@ -7,7 +7,7 @@ use crate::effort::EffortLevel;
 use crate::memory::{ExecutionEventInput, ExecutionState};
 use crate::session::PlanStep;
 
-pub const SESSION_EVENT_SCHEMA: &str = "brain-session-event-v4";
+pub const SESSION_EVENT_SCHEMA: &str = "brain-session-event-v5";
 
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
@@ -31,8 +31,9 @@ pub enum ProgressState {
 pub enum SessionEventBody {
     SessionStarted {
         runtime_version: String,
-        brain_model_id: String,
-        model_id: String,
+        runtime_id: String,
+        language_model_id: String,
+        loran_model_status: String,
         memory_mode: String,
         task_memory_mode: String,
     },
@@ -48,6 +49,16 @@ pub enum SessionEventBody {
         elapsed_ms: Option<u64>,
         #[serde(skip_serializing_if = "Option::is_none")]
         item_count: Option<usize>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        stage_id: Option<String>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        prompt_tokens: Option<u64>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        completion_tokens: Option<u64>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        total_tokens: Option<u64>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        finish_reason: Option<String>,
     },
     ClarificationRequested {
         question_id: String,
@@ -220,6 +231,11 @@ mod tests {
                 message: "Buscando memórias relevantes.".into(),
                 elapsed_ms: None,
                 item_count: None,
+                stage_id: None,
+                prompt_tokens: None,
+                completion_tokens: None,
+                total_tokens: None,
+                finish_reason: None,
             },
         );
         sink.emit(&first)?;
@@ -242,24 +258,26 @@ mod tests {
     }
 
     #[test]
-    fn session_started_keeps_loran_identity_separate_from_backend()
+    fn session_started_separates_runtime_backend_and_unavailable_loran_weights()
     -> Result<(), Box<dyn std::error::Error>> {
         let event = SessionEvent::new(
             "session-a",
             None,
             1,
             SessionEventBody::SessionStarted {
-                runtime_version: "0.1.7".into(),
-                brain_model_id: "loran".into(),
-                model_id: "provider/backend-model".into(),
+                runtime_version: "0.1.8".into(),
+                runtime_id: "brain-runtime-rust-lab".into(),
+                language_model_id: "provider/backend-model".into(),
+                loran_model_status: "weights_not_present".into(),
                 memory_mode: "off".into(),
                 task_memory_mode: "host_events".into(),
             },
         );
         let value = serde_json::to_value(event)?;
         assert_eq!(value["schema"], SESSION_EVENT_SCHEMA);
-        assert_eq!(value["brain_model_id"], "loran");
-        assert_eq!(value["model_id"], "provider/backend-model");
+        assert_eq!(value["runtime_id"], "brain-runtime-rust-lab");
+        assert_eq!(value["language_model_id"], "provider/backend-model");
+        assert_eq!(value["loran_model_status"], "weights_not_present");
         assert_eq!(value["task_memory_mode"], "host_events");
         Ok(())
     }

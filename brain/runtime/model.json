@@ -1,9 +1,14 @@
 {
-  "schema": "brain-model-v4",
-  "id": "loran",
-  "name": "Loran",
-  "version": "0.1.7",
-  "purpose": "Coordinate scoped memory, task continuity, clarification, and host execution evidence for a replaceable text backend.",
+  "schema": "brain-runtime-manifest-v5",
+  "id": "brain-runtime-rust-lab",
+  "name": "Brain Runtime Rust Lab",
+  "version": "0.1.8",
+  "purpose": "Experimental runtime for scoped memory, task continuity, effort orchestration, clarification, and host execution evidence. It is not the Loran neural model.",
+  "loran_model": {
+    "id": "loran",
+    "status": "weights_not_present",
+    "role": "Intended neural model identity. This laboratory runtime does not contain or execute Loran-specific language-model weights."
+  },
   "implementation": {
     "encoder": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
     "encoder_revision": "faf4aa4225822f3bc6376869cb1164e8e3feedd0",
@@ -39,11 +44,11 @@
     "request_field": "user_message.effort_level",
     "default": "medium",
     "levels": {
-      "low": {"memory_items": 3, "execution_events": 8, "max_output_tokens": 512},
-      "medium": {"memory_items": 6, "execution_events": 16, "max_output_tokens": 768},
-      "high": {"memory_items": 8, "execution_events": 24, "max_output_tokens": 1024},
-      "extra": {"memory_items": 10, "execution_events": 28, "max_output_tokens": 1536},
-      "max": {"memory_items": 12, "execution_events": 32, "max_output_tokens": 2048}
+      "low": {"memory_items": 3, "execution_events": 8, "backend_calls": 1, "max_output_tokens": 512},
+      "medium": {"memory_items": 6, "execution_events": 16, "backend_calls": 1, "max_output_tokens": 768},
+      "high": {"memory_items": 8, "execution_events": 24, "backend_calls": 3, "max_output_tokens": 1536, "stage_budgets": {"planner": 512, "critic": 512, "synthesizer": 512}},
+      "extra": {"memory_items": 10, "execution_events": 28, "backend_calls": 4, "max_output_tokens": 3072, "stage_budgets": {"planner": 768, "task_specialist": 768, "critic": 768, "synthesizer": 768}},
+      "max": {"memory_items": 12, "execution_events": 32, "backend_calls": 5, "max_output_tokens": 4864, "stage_budgets": {"planner": 768, "task_specialist": 1024, "skill_specialist": 1024, "critic": 1024, "synthesizer": 1024}}
     },
     "provider_independent": true,
     "research_basis": [
@@ -51,12 +56,13 @@
       "https://arxiv.org/abs/2608.04001",
       "https://developers.openai.com/api/docs/guides/reasoning"
     ],
-    "semantics": "The level selects bounded memory and execution context, a maximum output-token budget, and a compiled task-depth instruction. It does not request private chain-of-thought or provider-specific reasoning controls. One text-backend call is currently made per turn at every level; larger ceilings may consume more tokens but do not force a model to use them.",
-    "evidence_status": "Initial engineering profile; cost and quality tradeoffs have not yet been calibrated on held-out effort-level comparisons.",
-    "next_gate": "Compare all five levels on the same 100 held-out tasks, stratified by difficulty and memory demand, with three runs per task and level. Keep the same provider, model, privacy scope, and prompt data; report task accuracy, evidence errors, tokens, latency, and cost. Retain a higher profile only if paired quality gains justify its extra context and output budget."
+    "semantics": "max_output_tokens is the aggregate requested output ceiling across all backend calls in one turn. High, extra, and max use sequential role-separated stages with validated intermediate JSON; low and medium use one call. All stages share the configured backend model and are not independent model experts. Calls may use less than their ceilings. Input tokens are repeated and must be included in total usage and cost. No private chain-of-thought or provider-specific reasoning control is requested.",
+    "budget_arithmetic": {"medium_output_ceiling": 768, "extra_output_ceiling": 3072, "max_output_ceiling": 4864, "extra_over_medium": 4.0, "max_over_medium": 6.3333333333},
+    "evidence_status": "Stage contracts and budget arithmetic are unit-tested. Real provider quality gains, useful stage dispatch, and cost-quality tradeoffs remain unproven.",
+    "next_gate": "Compare all five levels on the same held-out tasks, stratified by difficulty and memory demand, with repeated runs and independent deterministic or blinded scoring. Keep a higher profile only if paired quality gains justify added calls, repeated input, latency, and cost."
   },
   "session_protocol": {
-    "schema": "brain-session-event-v4",
+    "schema": "brain-session-event-v5",
     "transport": "newline-delimited JSON over stdin/stdout",
     "entrypoint": "brain session <environment> <owner> <session_id>",
     "inputs": [
@@ -67,8 +73,8 @@
       "end_session"
     ],
     "outputs": [
-      "session_started exposes brain_model_id=loran separately from the backend model_id",
-      "progress events for observed phase boundaries with stable sequence numbers",
+      "session_started separates runtime_id, language_model_id, and loran_model_status",
+      "progress events expose observed phase boundaries, stage_id, and provider-reported token usage when available",
       "clarification_requested",
       "execution_event_stored with duplicate indication",
       "plan_proposed and task_waiting_for_host (these do not mean the task is complete)",
@@ -120,15 +126,16 @@
   "compiled_skills": {
     "solver": "Separates objective, constraints, evidence, and unknowns; asks only material questions; emits verifiable plans for host-side work.",
     "humanizer": "Preserves facts, numbers, code, and uncertainty while adapting concise wording to the user's language.",
-    "execution": "These are compact compiled policies, not separately trained agents or extra model calls."
+    "effort_calibration": "Separates observed state from proposals, sums stage caps, checks intermediate schemas, records provider usage, and blocks synthesis after malformed or truncated stages.",
+    "execution": "These are compact compiled policies, not separately trained models. High, extra, and max orchestrate additional role-separated calls to the same configured backend."
   },
   "training": {
     "encoder_weights": "pretrained upstream weights, frozen",
     "loran_specific_learned_weights": false,
-    "current_status": "compiled hybrid retrieval and task-continuity runtime with a frozen upstream encoder; Loran has no independently trained language-model weights, and the configured text backend still supplies the generated reasoning and language"
+    "current_status": "Brain Runtime Rust Lab is a compiled hybrid retrieval and task-continuity runtime with a frozen upstream encoder. The intended Loran model has no independently trained language-model weights or executable model artifact yet; the configured text backend currently generates the reasoning and language."
   },
   "language_model_binding": {
-    "brain_identity": "loran",
+    "runtime_id": "brain-runtime-rust-lab",
     "single_binding_per_process": true,
     "configuration": [
       "BRAIN_MODEL_PROVIDER",
@@ -145,7 +152,7 @@
       "openai_compatible (custom HTTPS or loopback endpoint)",
       "local (loopback OpenAI-compatible inference server; no API key forwarded)"
     ],
-    "identity_policy": "Loran owns memory, task state, clarification policy, plan schema, privacy boundary, and evidence rules; provider, backend model identifier, and optional host-declared developer describe the replaceable text backend"
+    "identity_policy": "The Brain Runtime owns memory, task state, clarification policy, plan schema, privacy boundary, effort orchestration, and evidence rules. The configured external language model currently generates reasoning and language. Do not identify the runtime or backend as the Loran neural model while Loran weights are absent."
   },
   "limits": [
     "The backend still generates the reasoning text and natural-language response. Compiled solver and humanizer policies do not constitute independently trained agents.",
