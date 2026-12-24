@@ -3,7 +3,10 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use serde::{Deserialize, Serialize};
 
-pub const SESSION_EVENT_SCHEMA: &str = "brain-session-event-v2";
+use crate::memory::{ExecutionEventInput, ExecutionState};
+use crate::session::PlanStep;
+
+pub const SESSION_EVENT_SCHEMA: &str = "brain-session-event-v3";
 
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
@@ -30,8 +33,11 @@ pub enum SessionEventBody {
         brain_model_id: String,
         model_id: String,
         memory_mode: String,
+        task_memory_mode: String,
     },
-    TurnStarted,
+    TurnStarted {
+        task_id: String,
+    },
     Progress {
         phase: ProgressPhase,
         state: ProgressState,
@@ -45,6 +51,22 @@ pub enum SessionEventBody {
         question_id: String,
         question: String,
         choices: Vec<String>,
+    },
+    ExecutionEventStored {
+        event_id: String,
+        task_id: String,
+        action_id: String,
+        state: ExecutionState,
+        duplicate: bool,
+    },
+    PlanProposed {
+        task_id: String,
+        summary: String,
+        steps: Vec<PlanStep>,
+        assumptions: Vec<String>,
+    },
+    TaskWaitingForHost {
+        task_id: String,
     },
     ClarificationAnswered {
         question_id: String,
@@ -102,13 +124,44 @@ impl SessionEvent {
     }
 }
 
-#[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
+#[derive(Clone, Debug, Deserialize, PartialEq)]
 #[serde(tag = "type", rename_all = "snake_case")]
 pub enum SessionInput {
-    UserMessage { text: String },
-    ClarificationResponse { question_id: String, text: String },
-    CancelQuestion { question_id: String },
+    UserMessage {
+        text: String,
+        #[serde(default)]
+        task_id: Option<String>,
+        #[serde(default)]
+        platform_context: Option<PlatformContext>,
+    },
+    HostExecutionEvent {
+        event: ExecutionEventInput,
+    },
+    ClarificationResponse {
+        question_id: String,
+        text: String,
+    },
+    CancelQuestion {
+        question_id: String,
+    },
     EndSession,
+}
+
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
+pub struct PlatformContext {
+    pub platform_id: String,
+    pub version: String,
+    #[serde(default)]
+    pub instructions: String,
+    #[serde(default)]
+    pub skills: Vec<PlatformSkill>,
+}
+
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
+pub struct PlatformSkill {
+    pub id: String,
+    pub name: String,
+    pub instructions: String,
 }
 
 pub trait EventSink {
@@ -148,7 +201,9 @@ mod tests {
             "session-a",
             Some("turn-1".into()),
             1,
-            SessionEventBody::TurnStarted,
+            SessionEventBody::TurnStarted {
+                task_id: "task-1".into(),
+            },
         );
         let second = SessionEvent::new(
             "session-a",
@@ -187,16 +242,18 @@ mod tests {
             None,
             1,
             SessionEventBody::SessionStarted {
-                runtime_version: "0.1.5".into(),
+                runtime_version: "0.1.6".into(),
                 brain_model_id: "loran".into(),
                 model_id: "provider/backend-model".into(),
                 memory_mode: "off".into(),
+                task_memory_mode: "host_events".into(),
             },
         );
         let value = serde_json::to_value(event)?;
         assert_eq!(value["schema"], SESSION_EVENT_SCHEMA);
         assert_eq!(value["brain_model_id"], "loran");
         assert_eq!(value["model_id"], "provider/backend-model");
+        assert_eq!(value["task_memory_mode"], "host_events");
         Ok(())
     }
 
@@ -219,5 +276,35 @@ mod tests {
             )
             .is_err()
         );
+    }
+
+    #[test]
+    fn user_messages_keep_legacy_shape_and_accept_task_platform_context() {
+        let legacy: SessionInput =
+            serde_json::from_str(r#"{"type":"user_message","text":"continue"}"#)
+                .expect("legacy user message remains valid");
+        assert!(matches!(
+            legacy,
+            SessionInput::UserMessage {
+                task_id: None,
+                platform_context: None,
+                ..
+            }
+        ));
+
+        let configured: SessionInput = serde_json::from_str(
+            r#"{"type":"user_message","text":"continue","task_id":"task-a","platform_context":{"platform_id":"aivyn","version":"2026-12-24.1","instructions":"Return short UI text.","skills":[{"id":"browser","name":"Browser tasks","instructions":"Ask before external posts."}]}}"#,
+        )
+        .expect("typed platform context parses");
+        let SessionInput::UserMessage {
+            task_id,
+            platform_context,
+            ..
+        } = configured
+        else {
+            panic!("expected user message")
+        };
+        assert_eq!(task_id.as_deref(), Some("task-a"));
+        assert_eq!(platform_context.expect("context").skills.len(), 1);
     }
 }

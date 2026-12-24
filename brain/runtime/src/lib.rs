@@ -4,6 +4,7 @@ pub mod memory;
 pub mod model;
 pub mod provider;
 pub mod session;
+pub mod skills;
 
 pub const RUNTIME_VERSION: &str = env!("CARGO_PKG_VERSION");
 pub const MODEL_ID: &str = "loran";

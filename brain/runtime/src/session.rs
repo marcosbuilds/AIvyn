@@ -1,8 +1,17 @@
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 const MAX_CLARIFICATION_CHOICES: usize = 5;
 const MAX_CLARIFICATION_QUESTION_CHARS: usize = 2_000;
 const MAX_CLARIFICATION_CHOICE_CHARS: usize = 300;
+const MAX_PLAN_STEPS: usize = 12;
+const MAX_PLAN_ASSUMPTIONS: usize = 8;
+
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
+pub struct PlanStep {
+    pub action_id: String,
+    pub description: String,
+    pub verification: String,
+}
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum ModelTurnOutput {
@@ -12,6 +21,11 @@ pub enum ModelTurnOutput {
     Clarification {
         question: String,
         choices: Vec<String>,
+    },
+    Plan {
+        summary: String,
+        steps: Vec<PlanStep>,
+        assumptions: Vec<String>,
     },
 }
 
@@ -85,6 +99,12 @@ enum ModelTurnEnvelope {
         #[serde(default)]
         choices: Vec<String>,
     },
+    Plan {
+        summary: String,
+        steps: Vec<PlanStep>,
+        #[serde(default)]
+        assumptions: Vec<String>,
+    },
 }
 
 pub fn parse_model_turn_output(raw: &str) -> ModelTurnOutput {
@@ -99,6 +119,15 @@ pub fn parse_model_turn_output(raw: &str) -> ModelTurnOutput {
         {
             ModelTurnOutput::Clarification { question, choices }
         }
+        Ok(ModelTurnEnvelope::Plan {
+            summary,
+            steps,
+            assumptions,
+        }) if valid_plan(&summary, &steps, &assumptions) => ModelTurnOutput::Plan {
+            summary,
+            steps,
+            assumptions,
+        },
         _ => ModelTurnOutput::Answer {
             text: raw.trim().to_string(),
         },
@@ -114,6 +143,35 @@ fn valid_choices(choices: &[String]) -> bool {
         && choices.iter().all(|choice| {
             !choice.trim().is_empty() && choice.chars().count() <= MAX_CLARIFICATION_CHOICE_CHARS
         })
+}
+
+fn valid_plan(summary: &str, steps: &[PlanStep], assumptions: &[String]) -> bool {
+    !summary.trim().is_empty()
+        && summary.chars().count() <= 2_000
+        && !steps.is_empty()
+        && steps.len() <= MAX_PLAN_STEPS
+        && steps.iter().all(|step| {
+            !step.action_id.is_empty()
+                && step.action_id.len() <= 64
+                && step
+                    .action_id
+                    .bytes()
+                    .all(|byte| byte.is_ascii_alphanumeric() || b"._:-".contains(&byte))
+                && !step.description.trim().is_empty()
+                && step.description.chars().count() <= 1_000
+                && !step.verification.trim().is_empty()
+                && step.verification.chars().count() <= 1_000
+        })
+        && steps
+            .iter()
+            .map(|step| step.action_id.as_str())
+            .collect::<std::collections::HashSet<_>>()
+            .len()
+            == steps.len()
+        && assumptions.len() <= MAX_PLAN_ASSUMPTIONS
+        && assumptions
+            .iter()
+            .all(|assumption| !assumption.trim().is_empty() && assumption.chars().count() <= 500)
 }
 
 fn strip_markdown_fence(raw: &str) -> &str {
@@ -179,6 +237,30 @@ mod tests {
                 text: r#"{"type":"clarification","question":" "}"#.into()
             }
         );
+    }
+
+    #[test]
+    fn parses_bounded_plan_with_unique_action_ids_and_verification() {
+        assert_eq!(
+            parse_model_turn_output(
+                r#"{"type":"plan","summary":"Open a page","steps":[{"action_id":"a1","description":"Open the requested page","verification":"Confirm the active URL"}],"assumptions":["Use the current browser profile"]}"#
+            ),
+            ModelTurnOutput::Plan {
+                summary: "Open a page".into(),
+                steps: vec![PlanStep {
+                    action_id: "a1".into(),
+                    description: "Open the requested page".into(),
+                    verification: "Confirm the active URL".into(),
+                }],
+                assumptions: vec!["Use the current browser profile".into()],
+            }
+        );
+        assert!(matches!(
+            parse_model_turn_output(
+                r#"{"type":"plan","summary":"Open a page","steps":[{"action_id":"a1","description":"open","verification":"check"},{"action_id":"a1","description":"again","verification":"check"}]}"#
+            ),
+            ModelTurnOutput::Answer { .. }
+        ));
     }
 
     #[test]

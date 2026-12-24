@@ -102,6 +102,101 @@ pub enum MemoryPrivacy {
     RemoteAllowed,
 }
 
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum ExecutionState {
+    Planned,
+    Started,
+    Succeeded,
+    Failed,
+    Denied,
+    Unknown,
+}
+
+impl ExecutionState {
+    fn as_str(self) -> &'static str {
+        match self {
+            Self::Planned => "planned",
+            Self::Started => "started",
+            Self::Succeeded => "succeeded",
+            Self::Failed => "failed",
+            Self::Denied => "denied",
+            Self::Unknown => "unknown",
+        }
+    }
+
+    fn parse(value: &str) -> Result<Self> {
+        match value {
+            "planned" => Ok(Self::Planned),
+            "started" => Ok(Self::Started),
+            "succeeded" => Ok(Self::Succeeded),
+            "failed" => Ok(Self::Failed),
+            "denied" => Ok(Self::Denied),
+            "unknown" => Ok(Self::Unknown),
+            _ => bail!("unknown execution state: {value}"),
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum ExecutionSource {
+    Loran,
+    Host,
+}
+
+impl ExecutionSource {
+    fn as_str(self) -> &'static str {
+        match self {
+            Self::Loran => "loran",
+            Self::Host => "host",
+        }
+    }
+
+    fn parse(value: &str) -> Result<Self> {
+        match value {
+            "loran" => Ok(Self::Loran),
+            "host" => Ok(Self::Host),
+            _ => bail!("unknown execution source: {value}"),
+        }
+    }
+}
+
+#[derive(Clone, Debug, Deserialize, PartialEq)]
+pub struct ExecutionEventInput {
+    pub event_id: String,
+    pub task_id: String,
+    pub action_id: String,
+    pub source_sequence: u64,
+    pub state: ExecutionState,
+    pub summary: String,
+    pub evidence_ref: Option<String>,
+    pub importance: f32,
+}
+
+#[derive(Clone, Debug, Serialize, PartialEq)]
+pub struct ExecutionEventRecord {
+    pub event_id: String,
+    pub task_id: String,
+    pub action_id: String,
+    pub source: ExecutionSource,
+    pub source_sequence: u64,
+    pub state: ExecutionState,
+    pub summary: String,
+    pub evidence_ref: Option<String>,
+    pub importance: f32,
+    pub received_at_unix_ms: i64,
+}
+
+#[derive(Clone, Debug, Serialize, PartialEq, Eq)]
+pub struct TaskContextRecord {
+    pub task_id: String,
+    pub objective: String,
+    pub latest_request: String,
+    pub platform_id: Option<String>,
+    pub platform_version: Option<String>,
+}
+
 impl MemoryPrivacy {
     fn as_str(self) -> &'static str {
         match self {
@@ -277,7 +372,37 @@ impl MemoryStore {
              CREATE INDEX IF NOT EXISTS memory_scope_recent
                  ON memory_items(environment_id, layer, owner_id, created_at DESC);
              CREATE INDEX IF NOT EXISTS memory_scope_kind
-                 ON memory_items(environment_id, layer, owner_id, kind);",
+                 ON memory_items(environment_id, layer, owner_id, kind);
+             CREATE TABLE IF NOT EXISTS execution_events (
+                 environment_id TEXT NOT NULL,
+                 owner_id TEXT NOT NULL,
+                 event_id TEXT NOT NULL,
+                 source TEXT NOT NULL CHECK(source IN ('loran', 'host')),
+                 task_id TEXT NOT NULL,
+                 action_id TEXT NOT NULL,
+                 source_sequence INTEGER NOT NULL CHECK(source_sequence >= 0),
+                 state TEXT NOT NULL CHECK(state IN ('planned', 'started', 'succeeded', 'failed', 'denied', 'unknown')),
+                 summary TEXT NOT NULL,
+                 evidence_ref TEXT,
+                 importance REAL NOT NULL CHECK(importance >= 0.0 AND importance <= 1.0),
+                 privacy TEXT NOT NULL CHECK(privacy IN ('local_only', 'remote_allowed')),
+                 received_at_unix_ms INTEGER NOT NULL,
+                 PRIMARY KEY(environment_id, owner_id, source, event_id),
+                 UNIQUE(environment_id, owner_id, source, task_id, action_id, source_sequence)
+             );
+             CREATE INDEX IF NOT EXISTS execution_scope_recent
+                 ON execution_events(environment_id, owner_id, task_id, received_at_unix_ms DESC);
+             CREATE TABLE IF NOT EXISTS task_contexts (
+                 environment_id TEXT NOT NULL,
+                 owner_id TEXT NOT NULL,
+                 task_id TEXT NOT NULL,
+                 objective TEXT NOT NULL,
+                 latest_request TEXT NOT NULL,
+                 platform_id TEXT,
+                 platform_version TEXT,
+                 privacy TEXT NOT NULL CHECK(privacy IN ('local_only', 'remote_allowed')),
+                 PRIMARY KEY(environment_id, owner_id, task_id)
+             );",
         )?;
         Ok(Self {
             connection,
@@ -349,6 +474,374 @@ impl MemoryStore {
             index.insert(id, input.content.trim(), input.privacy);
         }
         Ok(id)
+    }
+
+    pub fn record_execution_event(
+        &mut self,
+        environment_id: &str,
+        owner_id: &str,
+        source: ExecutionSource,
+        input: &ExecutionEventInput,
+        privacy: MemoryPrivacy,
+    ) -> Result<bool> {
+        validate_scope_id("environment_id", environment_id)?;
+        validate_scope_id("owner_id", owner_id)?;
+        validate_scope_id("event_id", &input.event_id)?;
+        validate_scope_id("task_id", &input.task_id)?;
+        validate_scope_id("action_id", &input.action_id)?;
+        ensure!(
+            (1..=i64::MAX as u64).contains(&input.source_sequence),
+            "execution source_sequence must be greater than zero and within the supported range"
+        );
+        ensure!(
+            input.summary.len() <= 16_000 && !input.summary.trim().is_empty(),
+            "execution summary must be 1..16000 bytes"
+        );
+        ensure!(
+            input.importance.is_finite() && (0.0..=1.0).contains(&input.importance),
+            "execution importance must be between 0 and 1"
+        );
+        if let Some(evidence_ref) = &input.evidence_ref {
+            ensure!(
+                !evidence_ref.trim().is_empty()
+                    && evidence_ref.len() <= 512
+                    && !evidence_ref.chars().any(char::is_control),
+                "execution evidence_ref must be 1..512 bytes without control characters"
+            );
+        }
+        ensure!(
+            source != ExecutionSource::Loran || input.state == ExecutionState::Planned,
+            "Loran may only record planned execution events"
+        );
+        ensure!(
+            source != ExecutionSource::Host || input.state != ExecutionState::Planned,
+            "host execution events cannot claim Loran plan state"
+        );
+        ensure!(
+            input.state != ExecutionState::Succeeded || input.evidence_ref.is_some(),
+            "successful host execution requires an evidence_ref"
+        );
+
+        let inserted = self.connection.execute(
+            "INSERT OR IGNORE INTO execution_events(
+                environment_id, owner_id, event_id, source, task_id, action_id,
+                source_sequence, state, summary, evidence_ref, importance, privacy, received_at_unix_ms
+             ) VALUES(?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)",
+            params![
+                environment_id,
+                owner_id,
+                input.event_id,
+                source.as_str(),
+                input.task_id,
+                input.action_id,
+                input.source_sequence as i64,
+                input.state.as_str(),
+                input.summary.trim(),
+                input.evidence_ref,
+                input.importance,
+                privacy.as_str(),
+                unix_now_ms(),
+            ],
+        )?;
+        if inserted == 1 {
+            return Ok(true);
+        }
+
+        let prior = self.connection.query_row(
+            "SELECT task_id, action_id, source_sequence, state, summary, evidence_ref, importance
+             FROM execution_events
+             WHERE environment_id = ?1 AND owner_id = ?2 AND source = ?3 AND event_id = ?4",
+            params![environment_id, owner_id, source.as_str(), input.event_id],
+            |row| {
+                Ok((
+                    row.get::<_, String>(0)?,
+                    row.get::<_, String>(1)?,
+                    row.get::<_, i64>(2)?,
+                    row.get::<_, String>(3)?,
+                    row.get::<_, String>(4)?,
+                    row.get::<_, Option<String>>(5)?,
+                    row.get::<_, f32>(6)?,
+                ))
+            },
+        ).optional()?;
+        let Some((task_id, action_id, source_sequence, state, summary, evidence_ref, importance)) =
+            prior
+        else {
+            bail!("execution source_sequence was reused with a different event_id")
+        };
+        ensure!(
+            task_id == input.task_id
+                && action_id == input.action_id
+                && source_sequence == input.source_sequence as i64
+                && state == input.state.as_str()
+                && summary == input.summary.trim()
+                && evidence_ref == input.evidence_ref
+                && importance == input.importance,
+            "execution event_id was replayed with a different payload"
+        );
+        Ok(false)
+    }
+
+    pub fn next_execution_sequence(
+        &self,
+        environment_id: &str,
+        owner_id: &str,
+        source: ExecutionSource,
+        task_id: &str,
+        action_id: &str,
+    ) -> Result<u64> {
+        validate_scope_id("environment_id", environment_id)?;
+        validate_scope_id("owner_id", owner_id)?;
+        validate_scope_id("task_id", task_id)?;
+        validate_scope_id("action_id", action_id)?;
+        let current: i64 = self.connection.query_row(
+            "SELECT COALESCE(MAX(source_sequence), 0)
+             FROM execution_events
+             WHERE environment_id = ?1 AND owner_id = ?2 AND source = ?3
+               AND task_id = ?4 AND action_id = ?5",
+            params![
+                environment_id,
+                owner_id,
+                source.as_str(),
+                task_id,
+                action_id
+            ],
+            |row| row.get(0),
+        )?;
+        ensure!(current < i64::MAX, "execution source_sequence is exhausted");
+        Ok((current + 1) as u64)
+    }
+
+    pub fn recent_execution_events(
+        &self,
+        environment_id: &str,
+        owner_id: &str,
+        task_id: Option<&str>,
+        boundary: RecallBoundary,
+        limit: usize,
+    ) -> Result<Vec<ExecutionEventRecord>> {
+        validate_scope_id("environment_id", environment_id)?;
+        validate_scope_id("owner_id", owner_id)?;
+        if let Some(task_id) = task_id {
+            validate_scope_id("task_id", task_id)?;
+        }
+        ensure!(
+            limit > 0 && limit <= 32,
+            "execution event limit must be 1..32"
+        );
+        let include_local = boundary == RecallBoundary::Local;
+        let mut statement = self.connection.prepare(
+            "WITH ranked AS (
+                 SELECT event_id, source, task_id, action_id, state, summary, evidence_ref,
+                        importance, received_at_unix_ms, privacy,
+                        source_sequence, ROW_NUMBER() OVER (
+                            PARTITION BY task_id, action_id
+                            ORDER BY CASE source WHEN 'host' THEN 1 ELSE 0 END DESC,
+                                     source_sequence DESC, received_at_unix_ms DESC, rowid DESC
+                        ) AS position
+                 FROM execution_events
+                 WHERE environment_id = ?1 AND owner_id = ?2
+                   AND (?3 IS NULL OR task_id = ?3)
+             )
+             SELECT event_id, source, task_id, action_id, state, summary, evidence_ref,
+                    source_sequence, importance, received_at_unix_ms
+             FROM ranked
+             WHERE position = 1 AND (?4 OR privacy = 'remote_allowed')
+             ORDER BY importance DESC, received_at_unix_ms DESC
+             LIMIT ?5",
+        )?;
+        let rows = statement.query_map(
+            params![
+                environment_id,
+                owner_id,
+                task_id,
+                include_local,
+                limit as i64
+            ],
+            |row| {
+                Ok((
+                    row.get::<_, String>(0)?,
+                    row.get::<_, String>(1)?,
+                    row.get::<_, String>(2)?,
+                    row.get::<_, String>(3)?,
+                    row.get::<_, String>(4)?,
+                    row.get::<_, String>(5)?,
+                    row.get::<_, Option<String>>(6)?,
+                    row.get::<_, i64>(7)?,
+                    row.get::<_, f32>(8)?,
+                    row.get::<_, i64>(9)?,
+                ))
+            },
+        )?;
+        let mut events = Vec::new();
+        for row in rows {
+            let (
+                event_id,
+                source,
+                task_id,
+                action_id,
+                state,
+                summary,
+                evidence_ref,
+                source_sequence,
+                importance,
+                received_at_unix_ms,
+            ) = row?;
+            events.push(ExecutionEventRecord {
+                event_id,
+                task_id,
+                action_id,
+                source: ExecutionSource::parse(&source)?,
+                source_sequence: source_sequence as u64,
+                state: ExecutionState::parse(&state)?,
+                summary,
+                evidence_ref,
+                importance,
+                received_at_unix_ms,
+            });
+        }
+        Ok(events)
+    }
+
+    pub fn forget_execution_task(
+        &mut self,
+        environment_id: &str,
+        owner_id: &str,
+        task_id: &str,
+    ) -> Result<usize> {
+        validate_scope_id("environment_id", environment_id)?;
+        validate_scope_id("owner_id", owner_id)?;
+        validate_scope_id("task_id", task_id)?;
+        let events_deleted = self.connection.execute(
+            "DELETE FROM execution_events
+             WHERE environment_id = ?1 AND owner_id = ?2 AND task_id = ?3",
+            params![environment_id, owner_id, task_id],
+        )?;
+        let context_deleted = self.connection.execute(
+            "DELETE FROM task_contexts
+             WHERE environment_id = ?1 AND owner_id = ?2 AND task_id = ?3",
+            params![environment_id, owner_id, task_id],
+        )?;
+        Ok(events_deleted + context_deleted)
+    }
+
+    /// Persists the task objective and pins its platform policy version.
+    pub fn update_task_context(
+        &mut self,
+        environment_id: &str,
+        owner_id: &str,
+        task_id: &str,
+        request: &str,
+        platform: Option<(&str, &str)>,
+        privacy: MemoryPrivacy,
+    ) -> Result<()> {
+        validate_scope_id("environment_id", environment_id)?;
+        validate_scope_id("owner_id", owner_id)?;
+        validate_scope_id("task_id", task_id)?;
+        ensure!(
+            !request.trim().is_empty() && request.len() <= 20_000,
+            "task request must be 1..20000 bytes"
+        );
+        let existing = self
+            .connection
+            .query_row(
+                "SELECT objective, platform_id, platform_version, privacy FROM task_contexts
+             WHERE environment_id = ?1 AND owner_id = ?2 AND task_id = ?3",
+                params![environment_id, owner_id, task_id],
+                |row| {
+                    Ok((
+                        row.get::<_, String>(0)?,
+                        row.get::<_, Option<String>>(1)?,
+                        row.get::<_, Option<String>>(2)?,
+                        row.get::<_, String>(3)?,
+                    ))
+                },
+            )
+            .optional()?;
+        match existing {
+            None => {
+                let (platform_id, platform_version) = platform
+                    .map(|(platform_id, version)| {
+                        (Some(platform_id.to_string()), Some(version.to_string()))
+                    })
+                    .unwrap_or((None, None));
+                self.connection.execute(
+                    "INSERT INTO task_contexts(
+                        environment_id, owner_id, task_id, objective, latest_request,
+                        platform_id, platform_version, privacy
+                     ) VALUES(?1, ?2, ?3, ?4, ?4, ?5, ?6, ?7)",
+                    params![
+                        environment_id,
+                        owner_id,
+                        task_id,
+                        request.trim(),
+                        platform_id,
+                        platform_version,
+                        privacy.as_str()
+                    ],
+                )?;
+                Ok(())
+            }
+            Some((_, prior_platform, prior_version, prior_privacy)) => {
+                let requested_platform = platform.map(|(platform_id, _)| platform_id);
+                let requested_version = platform.map(|(_, version)| version);
+                ensure!(
+                    prior_platform.as_deref() == requested_platform
+                        && prior_version.as_deref() == requested_version,
+                    "platform policy version changed during task continuation"
+                );
+                let retained_privacy =
+                    if prior_privacy == "local_only" || privacy == MemoryPrivacy::LocalOnly {
+                        "local_only"
+                    } else {
+                        "remote_allowed"
+                    };
+                self.connection.execute(
+                    "UPDATE task_contexts SET latest_request = ?4, privacy = ?5
+                     WHERE environment_id = ?1 AND owner_id = ?2 AND task_id = ?3",
+                    params![
+                        environment_id,
+                        owner_id,
+                        task_id,
+                        request.trim(),
+                        retained_privacy
+                    ],
+                )?;
+                Ok(())
+            }
+        }
+    }
+
+    pub fn task_context(
+        &self,
+        environment_id: &str,
+        owner_id: &str,
+        task_id: &str,
+        boundary: RecallBoundary,
+    ) -> Result<Option<TaskContextRecord>> {
+        validate_scope_id("environment_id", environment_id)?;
+        validate_scope_id("owner_id", owner_id)?;
+        validate_scope_id("task_id", task_id)?;
+        let include_local = boundary == RecallBoundary::Local;
+        self.connection
+            .query_row(
+                "SELECT task_id, objective, latest_request, platform_id, platform_version
+                 FROM task_contexts
+                 WHERE environment_id = ?1 AND owner_id = ?2 AND task_id = ?3
+                   AND (?4 OR privacy = 'remote_allowed')",
+                params![environment_id, owner_id, task_id, include_local],
+                |row| {
+                    Ok(TaskContextRecord {
+                        task_id: row.get(0)?,
+                        objective: row.get(1)?,
+                        latest_request: row.get(2)?,
+                        platform_id: row.get(3)?,
+                        platform_version: row.get(4)?,
+                    })
+                },
+            )
+            .optional()
+            .map_err(Into::into)
     }
 
     pub fn recall(
@@ -1030,6 +1523,13 @@ fn unix_now() -> i64 {
         .unwrap_or_default()
 }
 
+fn unix_now_ms() -> i64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|duration| duration.as_millis().min(i64::MAX as u128) as i64)
+        .unwrap_or_default()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1043,6 +1543,260 @@ mod tests {
             importance: 0.5,
             privacy,
         }
+    }
+
+    fn execution_event(
+        event_id: &str,
+        state: ExecutionState,
+        summary: &str,
+        evidence_ref: Option<&str>,
+        importance: f32,
+    ) -> ExecutionEventInput {
+        ExecutionEventInput {
+            event_id: event_id.into(),
+            task_id: "task-1".into(),
+            action_id: "action-1".into(),
+            source_sequence: 1,
+            state,
+            summary: summary.into(),
+            evidence_ref: evidence_ref.map(str::to_string),
+            importance,
+        }
+    }
+
+    #[test]
+    fn execution_ledger_deduplicates_and_enforces_owner_and_privacy_scope() -> Result<()> {
+        let mut store = MemoryStore::in_memory()?;
+        let planned = execution_event(
+            "plan-1",
+            ExecutionState::Planned,
+            "Abrir a página",
+            None,
+            0.5,
+        );
+        assert!(store.record_execution_event(
+            "lab",
+            "marcos",
+            ExecutionSource::Loran,
+            &planned,
+            MemoryPrivacy::RemoteAllowed,
+        )?);
+        let succeeded = execution_event(
+            "host-1",
+            ExecutionState::Succeeded,
+            "A página foi aberta e confirmada pelo host",
+            Some("host://actions/host-1"),
+            0.9,
+        );
+        assert!(store.record_execution_event(
+            "lab",
+            "marcos",
+            ExecutionSource::Host,
+            &succeeded,
+            MemoryPrivacy::LocalOnly,
+        )?);
+        assert!(!store.record_execution_event(
+            "lab",
+            "marcos",
+            ExecutionSource::Host,
+            &succeeded,
+            MemoryPrivacy::LocalOnly,
+        )?);
+
+        let local = store.recent_execution_events(
+            "lab",
+            "marcos",
+            Some("task-1"),
+            RecallBoundary::Local,
+            8,
+        )?;
+        assert_eq!(local.len(), 1);
+        assert_eq!(local[0].state, ExecutionState::Succeeded);
+        assert_eq!(local[0].source, ExecutionSource::Host);
+        assert_eq!(local[0].source_sequence, 1);
+        assert_eq!(
+            local[0].evidence_ref.as_deref(),
+            Some("host://actions/host-1")
+        );
+
+        let remote = store.recent_execution_events(
+            "lab",
+            "marcos",
+            Some("task-1"),
+            RecallBoundary::Remote,
+            8,
+        )?;
+        assert!(
+            remote.is_empty(),
+            "remote recall cannot fall back to stale planned state"
+        );
+        let other_owner =
+            store.recent_execution_events("lab", "another-user", None, RecallBoundary::Local, 8)?;
+        assert!(other_owner.is_empty());
+        Ok(())
+    }
+
+    #[test]
+    fn execution_ledger_rejects_event_id_and_sequence_collisions() -> Result<()> {
+        let mut store = MemoryStore::in_memory()?;
+        let first = execution_event(
+            "host-1",
+            ExecutionState::Started,
+            "Host started action",
+            None,
+            0.7,
+        );
+        store.record_execution_event(
+            "lab",
+            "marcos",
+            ExecutionSource::Host,
+            &first,
+            MemoryPrivacy::LocalOnly,
+        )?;
+
+        let mut changed_replay = first.clone();
+        changed_replay.summary = "Different payload under the same event ID".into();
+        assert!(
+            store
+                .record_execution_event(
+                    "lab",
+                    "marcos",
+                    ExecutionSource::Host,
+                    &changed_replay,
+                    MemoryPrivacy::LocalOnly,
+                )
+                .is_err()
+        );
+
+        let mut sequence_collision = first;
+        sequence_collision.event_id = "host-2".into();
+        assert!(
+            store
+                .record_execution_event(
+                    "lab",
+                    "marcos",
+                    ExecutionSource::Host,
+                    &sequence_collision,
+                    MemoryPrivacy::LocalOnly,
+                )
+                .is_err()
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn task_context_resumes_objective_and_pins_platform_privately() -> Result<()> {
+        let mut store = MemoryStore::in_memory()?;
+        store.update_task_context(
+            "lab",
+            "marcos",
+            "task-1",
+            "Open the requested web page",
+            Some(("aivyn", "2026-12-24.1")),
+            MemoryPrivacy::LocalOnly,
+        )?;
+        store.update_task_context(
+            "lab",
+            "marcos",
+            "task-1",
+            "Continue",
+            Some(("aivyn", "2026-12-24.1")),
+            MemoryPrivacy::RemoteAllowed,
+        )?;
+        let local = store
+            .task_context("lab", "marcos", "task-1", RecallBoundary::Local)?
+            .expect("local task context");
+        assert_eq!(local.objective, "Open the requested web page");
+        assert_eq!(local.latest_request, "Continue");
+        assert!(
+            store
+                .task_context("lab", "marcos", "task-1", RecallBoundary::Remote)?
+                .is_none()
+        );
+        assert!(
+            store
+                .update_task_context(
+                    "lab",
+                    "marcos",
+                    "task-1",
+                    "Continue",
+                    Some(("aivyn", "2026-12-25.1")),
+                    MemoryPrivacy::LocalOnly,
+                )
+                .is_err()
+        );
+        assert!(
+            store
+                .update_task_context(
+                    "lab",
+                    "marcos",
+                    "task-1",
+                    "Continue",
+                    None,
+                    MemoryPrivacy::LocalOnly,
+                )
+                .is_err()
+        );
+        assert_eq!(store.forget_execution_task("lab", "marcos", "task-1")?, 1);
+        store.update_task_context(
+            "lab",
+            "marcos",
+            "task-1",
+            "A new task",
+            Some(("aivyn", "2026-12-25.1")),
+            MemoryPrivacy::LocalOnly,
+        )?;
+        Ok(())
+    }
+
+    #[test]
+    fn execution_ledger_survives_database_reopen_and_can_be_forgotten() -> Result<()> {
+        let path = std::env::temp_dir().join(format!(
+            "loran-execution-ledger-{}-{}.sqlite3",
+            std::process::id(),
+            unix_now_ms()
+        ));
+        {
+            let mut store = MemoryStore::open(&path)?;
+            let event = execution_event(
+                "host-1",
+                ExecutionState::Unknown,
+                "A solicitação expirou; o efeito precisa ser verificado",
+                None,
+                1.0,
+            );
+            store.record_execution_event(
+                "lab",
+                "marcos",
+                ExecutionSource::Host,
+                &event,
+                MemoryPrivacy::LocalOnly,
+            )?;
+        }
+        {
+            let mut store = MemoryStore::open(&path)?;
+            let events = store.recent_execution_events(
+                "lab",
+                "marcos",
+                Some("task-1"),
+                RecallBoundary::Local,
+                8,
+            )?;
+            assert_eq!(events.len(), 1);
+            assert_eq!(events[0].state, ExecutionState::Unknown);
+            assert!(events[0].evidence_ref.is_none());
+            assert_eq!(store.forget_execution_task("lab", "marcos", "task-1")?, 1);
+            assert!(
+                store
+                    .recent_execution_events("lab", "marcos", None, RecallBoundary::Local, 8,)?
+                    .is_empty()
+            );
+        }
+        for suffix in ["", "-wal", "-shm"] {
+            let candidate = std::path::PathBuf::from(format!("{}{suffix}", path.display()));
+            let _ = std::fs::remove_file(candidate);
+        }
+        Ok(())
     }
 
     #[test]

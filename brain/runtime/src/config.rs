@@ -11,6 +11,7 @@ pub struct RuntimeConfig {
     pub embedding_model_dir: PathBuf,
     pub privacy_mode: PrivacyMode,
     pub chat_memory_mode: ChatMemoryMode,
+    pub task_memory_mode: TaskMemoryMode,
     pub model: Option<ModelBinding>,
 }
 
@@ -41,6 +42,30 @@ impl ChatMemoryMode {
             "off" => Ok(Self::Off),
             "user_episodes" => Ok(Self::UserEpisodes),
             _ => bail!("BRAIN_CHAT_MEMORY_MODE must be off or user_episodes, got {value}"),
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum TaskMemoryMode {
+    Off,
+    HostEvents,
+}
+
+impl TaskMemoryMode {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Off => "off",
+            Self::HostEvents => "host_events",
+        }
+    }
+
+    fn parse(value: &str) -> Result<Self> {
+        match value {
+            "off" => Ok(Self::Off),
+            "host_events" => Ok(Self::HostEvents),
+            _ => bail!("BRAIN_TASK_MEMORY_MODE must be off or host_events, got {value}"),
         }
     }
 }
@@ -76,6 +101,9 @@ impl RuntimeConfig {
         let chat_memory_mode = ChatMemoryMode::parse(
             &env::var("BRAIN_CHAT_MEMORY_MODE").unwrap_or_else(|_| "off".into()),
         )?;
+        let task_memory_mode = TaskMemoryMode::parse(
+            &env::var("BRAIN_TASK_MEMORY_MODE").unwrap_or_else(|_| "off".into()),
+        )?;
         let provider = env::var("BRAIN_MODEL_PROVIDER")
             .ok()
             .filter(|value| !value.trim().is_empty());
@@ -106,8 +134,19 @@ impl RuntimeConfig {
                 None
             }
             (Some(provider), Some(model_id)) => {
-                if !matches!(provider.as_str(), "nvidia" | "openai_compatible" | "local") {
-                    bail!("BRAIN_MODEL_PROVIDER must be nvidia, openai_compatible, or local");
+                if !matches!(
+                    provider.as_str(),
+                    "nvidia"
+                        | "openai"
+                        | "anthropic"
+                        | "gemini"
+                        | "deepseek"
+                        | "openai_compatible"
+                        | "local"
+                ) {
+                    bail!(
+                        "BRAIN_MODEL_PROVIDER must be nvidia, openai, anthropic, gemini, deepseek, openai_compatible, or local"
+                    );
                 }
                 if privacy_mode == PrivacyMode::LocalOnly && provider != "local" {
                     bail!("remote model provider is blocked by BRAIN_PRIVACY_MODE=local_only");
@@ -115,13 +154,25 @@ impl RuntimeConfig {
                 if provider != "local" && !api_key_configured {
                     bail!("BRAIN_MODEL_API_KEY is required for the configured remote model");
                 }
-                let base_url = base_url.or_else(|| {
-                    if provider == "nvidia" {
-                        Some("https://integrate.api.nvidia.com/v1".to_string())
-                    } else {
-                        None
+                let base_url = base_url.or_else(|| match provider.as_str() {
+                    "nvidia" => Some("https://integrate.api.nvidia.com/v1".to_string()),
+                    "openai" => Some("https://api.openai.com/v1".to_string()),
+                    "anthropic" => Some("https://api.anthropic.com".to_string()),
+                    "gemini" => {
+                        Some("https://generativelanguage.googleapis.com/v1beta/openai".to_string())
                     }
+                    "deepseek" => Some("https://api.deepseek.com".to_string()),
+                    _ => None,
                 });
+                if provider == "local" {
+                    let endpoint = base_url
+                        .as_deref()
+                        .context("BRAIN_MODEL_BASE_URL is required for a local model server")?;
+                    ensure!(
+                        is_loopback_http_endpoint(endpoint),
+                        "local model endpoint must use loopback"
+                    );
+                }
                 Some(ModelBinding {
                     provider,
                     model_id,
@@ -140,9 +191,38 @@ impl RuntimeConfig {
             embedding_model_dir,
             privacy_mode,
             chat_memory_mode,
+            task_memory_mode,
             model,
         })
     }
+}
+
+fn is_loopback_http_endpoint(endpoint: &str) -> bool {
+    let Some((scheme, authority_and_path)) = endpoint.split_once("://") else {
+        return false;
+    };
+    if scheme != "http" {
+        return false;
+    }
+    let authority = authority_and_path
+        .split(['/', '?', '#'])
+        .next()
+        .unwrap_or_default();
+    if authority.is_empty() || authority.contains('@') {
+        return false;
+    }
+    let host = if let Some(bracketed) = authority.strip_prefix('[') {
+        let Some((host, _)) = bracketed.split_once(']') else {
+            return false;
+        };
+        host
+    } else {
+        authority.split(':').next().unwrap_or_default()
+    };
+    matches!(
+        host.to_ascii_lowercase().as_str(),
+        "localhost" | "127.0.0.1" | "::1"
+    )
 }
 
 pub fn validate_id(name: &str, value: &str) -> Result<()> {
@@ -167,7 +247,7 @@ pub fn ensure_parent(path: &std::path::Path) -> Result<()> {
 
 #[cfg(test)]
 mod tests {
-    use super::ChatMemoryMode;
+    use super::{ChatMemoryMode, TaskMemoryMode, is_loopback_http_endpoint};
 
     #[test]
     fn chat_memory_mode_is_explicit_and_off_is_the_default_value() {
@@ -177,5 +257,22 @@ mod tests {
             ChatMemoryMode::UserEpisodes
         );
         assert!(ChatMemoryMode::parse("always_think").is_err());
+        assert_eq!(TaskMemoryMode::parse("off").unwrap(), TaskMemoryMode::Off);
+        assert_eq!(
+            TaskMemoryMode::parse("host_events").unwrap(),
+            TaskMemoryMode::HostEvents
+        );
+        assert!(TaskMemoryMode::parse("automatic").is_err());
+    }
+
+    #[test]
+    fn local_inference_endpoint_requires_an_exact_loopback_host() {
+        assert!(is_loopback_http_endpoint("http://localhost:11434/v1"));
+        assert!(is_loopback_http_endpoint("http://127.0.0.1:11434/v1"));
+        assert!(is_loopback_http_endpoint("http://[::1]:11434/v1"));
+        assert!(!is_loopback_http_endpoint("http://localhost.attacker/v1"));
+        assert!(!is_loopback_http_endpoint("http://127.0.0.1.attacker/v1"));
+        assert!(!is_loopback_http_endpoint("https://localhost/v1"));
+        assert!(!is_loopback_http_endpoint("http://user@localhost/v1"));
     }
 }

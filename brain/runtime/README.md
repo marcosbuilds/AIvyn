@@ -1,23 +1,35 @@
-# Loran 0.1.5
+# Loran 0.1.6
 
-**Estado:** protótipo Rust de pesquisa, isolado do produto. `brain/vynbrain/`
-continua sendo o runtime canônico do laboratório; nenhum serviço de produção
+**Estado:** runtime Rust experimental de laboratório, isolado do produto.
+`brain/vynbrain/` continua sendo o runtime canônico; nenhum serviço de produção
 importa este pacote.
 
-Loran recupera memórias localmente por busca semântica e lexical. Usa um
-encoder multilingual MiniLM congelado, HNSW, BM25 por escopo e fusão de ranks
-recíprocos (RRF, constante 60), com persistência SQLite. Não gera texto e não
-inclui pesos Loran treinados.
+Loran recupera memórias por busca semântica e lexical, mantém objetivos e
+eventos de execução em SQLite por ambiente e proprietário e expõe planos e
+evidências pelo contrato NDJSON `brain-session-event-v3`. O encoder multilingual
+MiniLM é congelado. Loran não tem pesos próprios de modelo de linguagem.
 
-Loran é a identidade estável do Brain; o modelo configurado por ambiente é um
-backend substituível de geração de linguagem. A sessão usa o contrato de saída
-`brain-session-event-v2`, expõe `brain_model_id` como `loran` e mantém o
-identificador do backend separado para diagnóstico. Consumidores do v1 devem
-validar a versão antes de processar os eventos. O manifesto também usa
-`brain-model-v2` para declarar a identidade estável e os limites de progresso.
-Eventos de progresso refletem fases observadas. Chamadas síncronas do provedor
-não emitem pulsos periódicos nem afirmam progresso interno que o runtime não
-consegue observar.
+Loran controla a memória, o formato do plano, a política de perguntas, a
+privacidade e as regras de evidência. O backend configurado ainda gera o texto
+de raciocínio e a resposta. `solver` e `humanizer` são políticas compiladas e
+compactas; não são agentes treinados separados nem chamadas adicionais ao
+provedor. A identidade `brain_model_id=loran` fica separada do `model_id` do
+backend. Eventos de progresso reportam fases observadas; chamadas opacas não
+emitem pulsos inventados.
+
+Com `BRAIN_TASK_MEMORY_MODE=host_events`, o runtime persiste o objetivo,
+solicitações recentes, passos propostos e estados informados pelo host. Após
+reiniciar, o consumidor envia o mesmo `task_id` para recuperar esse estado. Um
+plano não significa que uma ação aconteceu. Um evento `succeeded` exige uma
+referência de evidência, fornecida pelo host. Os eventos podem ser consultados
+com `task-events` e removidos com `forget-task`.
+
+Cada mensagem pode incluir `platform_context` com `platform_id`, `version`,
+instruções e skills. O runtime limita o tamanho e fixa a versão ao `task_id`
+quando a memória de tarefa está ativa. O host ainda autentica `owner` e decide
+aprovações e ações; o runtime NDJSON local não fornece autenticação de rede.
+Uma API hospedada continua sendo trabalho futuro, usando o mesmo contrato com
+identidade de tenant e chaves do provedor mantidas no servidor.
 
 O namespace geral é compartilhado apenas dentro do mesmo ambiente. Memória
 pessoal também é limitada por proprietário; o host precisa autenticar a pessoa
@@ -46,21 +58,58 @@ A partir da raiz do repositório, inspecione o modelo compilado:
 local\runtime\brain-loran\build\release\brain.exe model
 ```
 
-Para abrir uma sessão de chat, configure o provedor no ambiente do processo e
-depois inicie o binário:
+O runtime aceita GPT, Claude, Gemini, DeepSeek e NVIDIA, além de servidores
+locais com API compatível. Claude usa a Messages API; os demais usam o formato
+OpenAI Chat Completions. O modo `local` restringe o endpoint ao loopback e não
+encaminha `BRAIN_MODEL_API_KEY`. Exemplo com servidor local compatível:
 
 ```powershell
-$env:BRAIN_MODEL_PROVIDER = "nvidia"
-$env:BRAIN_MODEL_ID = "nvidia/nemotron-3-ultra-550b-a55b"
-$env:BRAIN_MODEL_DEVELOPER = "NVIDIA Corporation"
-$env:BRAIN_MODEL_API_KEY = "<chave configurada localmente>"
-$env:BRAIN_PRIVACY_MODE = "remote_allowed"
+$env:BRAIN_MODEL_PROVIDER = "local"
+$env:BRAIN_MODEL_ID = "qwen-model-id"
+$env:BRAIN_MODEL_BASE_URL = "http://127.0.0.1:11434/v1"
+$env:BRAIN_PRIVACY_MODE = "local_only"
+$env:BRAIN_TASK_MEMORY_MODE = "host_events"
 local\runtime\brain-loran\build\release\brain.exe chat local owner
 ```
 
-A chave é lida apenas do ambiente e não é salva pelo runtime. Limpe a variável
-depois da execução. O encoder precisa estar no caminho fixado mostrado por
-`brain doctor`; o binário não baixa os pesos automaticamente.
+Para provedores remotos, use `BRAIN_PRIVACY_MODE=remote_allowed` e coloque a
+chave em `BRAIN_MODEL_API_KEY` no processo. O runtime não a grava. O encoder
+precisa estar no caminho fixado mostrado por `brain doctor`; o binário não baixa
+os pesos automaticamente.
+
+## Evidência desta versão
+
+`cargo test` passou 41 testes. Um smoke controlado iniciou duas sessões em
+processos separados com um backend falso local: Loran propôs uma ação, o
+segundo processo gravou o evento de sucesso do host, recuperou o objetivo
+original e respondeu usando a evidência. O banco terminou com dois eventos
+para a tarefa. Isso verifica o contrato de retomada, não a qualidade de um
+modelo de linguagem.
+
+Uma chamada real ao Gemini `gemini-3.5-flash-lite` respondeu que Loran é a
+identidade do Brain e separou o backend corretamente: 381 tokens de entrada e
+52 de saída. É um smoke de integração, não um benchmark de qualidade. O gate
+seguinte está no manifesto: 300 cenários independentes, três execuções cada,
+comparação cega com baselines e zero alegações falsas de conclusão, vazamentos
+de escopo ou efeitos duplicados.
+
+O comando `session` aceita um evento JSON por linha. Exemplo da primeira etapa:
+
+```powershell
+@'
+{"type":"user_message","task_id":"task-demo","text":"Abra a página solicitada no navegador.","platform_context":{"platform_id":"aivyn","version":"lab.1","instructions":"Use o navegador isolado da plataforma.","skills":[]}}
+{"type":"end_session"}
+'@ | local\runtime\brain-loran\build\release\brain.exe session lab owner session-1
+```
+
+O host executa o plano e, ao retomar o processo, envia um `host_execution_event`
+com o mesmo `task_id`, `action_id`, `source_sequence` crescente e evidência se
+teve sucesso. Para inspecionar e apagar a continuidade:
+
+```powershell
+local\runtime\brain-loran\build\release\brain.exe task-events lab owner task-demo local
+local\runtime\brain-loran\build\release\brain.exe forget-task lab owner task-demo
+```
 
 ## Avaliação de recuperação
 
