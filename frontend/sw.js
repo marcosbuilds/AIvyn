@@ -33,6 +33,7 @@ const ASSETS = [
   "/moments/word-highlight/moment.css",
   "/manifest.webmanifest",
   "/assets/brand/symbol/network-icon.png",
+  "/assets/brand/symbol/network-icon-256.webp",
   "/assets/brand/symbol/network-icon-720.webp",
   "/assets/brand/wordmark/AIvyn-primary-dark.svg?v=20261214-1",
   "/assets/brand/wordmark/AIvyn-primary-light.svg?v=20261214-2",
