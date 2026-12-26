@@ -13,18 +13,26 @@ pode incluir esses especialistas por trás de uma única API; eles continuam
 componentes separados da política neural. O runtime executa as decisões e
 aplica memória, permissões, privacidade, limites e persistência.
 
-Hoje não há pesos treinados de Loran. O protótipo Rust usa receitas de esforço
-fixas e chama o mesmo backend de linguagem em vários papéis; isso demonstra um
-fluxo programado, não uma política neural treinada. O MiniLM local é um encoder
-pré-treinado usado na recuperação de memória, não o modelo Loran. O experimento
-MSC antigo de atribuição de memória foi arquivado separadamente e não é
-apresentado como Loran.
+Há um checkpoint experimental Loran v1 treinado e exportado para ONNX em estado
+local. Sua auditoria identificou um atalho de capacidade que empata com uma regra
+fixa; ainda não há ganho comprovado dos pesos em coordenação de tarefas reais.
+Dois checkpoints de desenvolvimento v2 foram treinados com correções reais.
+Cada um escolheu a mesma estratégia em todo o domínio de entradas variáveis
+do ensaio. Veja os [resultados com Codex](experiments/loran_codex/MXC_RESULTS.md)
+e os [limites do modelo](experiments/loran_model/RESULTS.md). O protótipo Rust usa
+receitas de esforço fixas e chama o mesmo backend de linguagem em vários papéis;
+isso demonstra um fluxo programado. O MiniLM local é um encoder pré-treinado
+usado na recuperação de memória, não o modelo Loran. O experimento MSC antigo
+de atribuição de memória foi arquivado separadamente e não é apresentado como Loran.
 
 O contrato proposto de observação e ação está em
 [`loran/policy-contract.schema.json`](loran/policy-contract.schema.json). Ele
 representa agentes, resultados, memória, perguntas, avisos e limites de ambiente
 por campos tipados e referências opacas, sem entregar texto bruto à política.
-Ainda não há inferência nem pesos executáveis de Loran.
+A inferência experimental está em `experiments/loran_model/`; ela não está
+integrada ao runtime canônico. O [piloto Codex](experiments/loran_codex/PROTOCOL.md)
+avalia a execução em cópias de código real. A [rodada v2](experiments/loran_codex/DEVELOPMENT.md)
+separa treino, validação e avaliação de novas tarefas.
 
 ## Componentes
 

@@ -106,4 +106,5 @@ class NVIDIAClient:
             "model": payload.get("model", self.model),
             "tool_calls": tool_calls,
             "finish_reason": choices[0].get("finish_reason"),
+            "usage": payload.get("usage") if isinstance(payload.get("usage"), dict) else None,
         }

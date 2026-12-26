@@ -58,5 +58,9 @@ class LocalQwenClient:
         content = message.get("content")
         if not isinstance(content, str):
             raise LocalAIUnavailable("local model returned an invalid message")
-        return {"content": content, "model": payload.get("model", self.model)}
+        return {
+            "content": content,
+            "model": payload.get("model", self.model),
+            "usage": payload.get("usage") if isinstance(payload.get("usage"), dict) else None,
+        }
 

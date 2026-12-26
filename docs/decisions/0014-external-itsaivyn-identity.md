@@ -43,6 +43,11 @@ pelo frontend AIvyn.
   caminho só em desenvolvimento. O fluxo OAuth de início, callback e troca de
   sessão está implementado com o contrato local do projeto itsaivyn. Client de
   produção, publicação e validação de domínio seguem pendentes.
+- Divergência observada no cliente Windows: a janela mantém a opção de e-mail
+  visível também em `Release`, com Turnstile obrigatório. Esse caminho não está
+  alinhado a esta decisão; a decisão permanece vigente até ser alterada
+  explicitamente. Resolver a exposição Windows antes de declarar a entrada
+  desktop alinhada ou publicada.
 - A restauração de sessão termina antes de mostrar os métodos de login. Se o
   servidor não responder, a tela oferece nova tentativa sem afirmar que a
   pessoa saiu da conta.

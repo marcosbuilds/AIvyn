@@ -1,3 +1,6 @@
+import { installMarkdownNavigation, renderMarkdown } from "./markdown.js";
+import { initializeLibrary, showLibrary } from "./library.js?v=20261224-3";
+
 const $ = (selector) => document.querySelector(selector);
 const $$ = (selector) => [...document.querySelectorAll(selector)];
 const configuredOrigins = Array.isArray(window.AIVYN_CONFIG?.apiOrigins)
@@ -45,6 +48,13 @@ const state = {
   pairingDeviceId: "",
   pairingBusy: false,
   chat: [],
+  usage: null,
+  agents: [],
+  agentTab: "recent",
+  agentExamplesOpen: false,
+  agentEditingId: "",
+  agentDialogReturnFocus: "#create-agent",
+  accountMenuOpen: false,
   hasOlderMessages: false,
   conversationId: null,
   conversations: [],
@@ -112,7 +122,8 @@ async function apiFetch(path, options = {}) {
 }
 
 function responseMessage(payload, fallback) {
-  return payload?.error?.message || payload?.detail || payload?.message || fallback;
+  const detail = payload?.detail;
+  return payload?.error?.message || (typeof detail === "string" ? detail : detail?.message) || payload?.message || fallback;
 }
 
 function pairingErrorMessage(code) {
@@ -550,28 +561,260 @@ function applyIdentityCallbackMessage() {
 
 function routeName() { return location.hash.replace(/^#/, "") || "home"; }
 function selectRoute(route = routeName()) {
-  const valid = ["home", "conversations", "activity", "accounts", "memory", "devices", "settings"].includes(route) ? route : "home";
+  const valid = ["home", "conversations", "agents", "memory", "devices", "settings", "library"].includes(route) ? route : "home";
   $$("[data-view]").forEach((view) => view.classList.toggle("is-active", view.dataset.view === valid));
   $$(`[data-route]`).forEach((link) => { if (link.dataset.route === valid) link.setAttribute("aria-current", "page"); else link.removeAttribute("aria-current"); });
   if (location.hash !== `#${valid}`) history.replaceState(null, "", `#${valid}`);
-  const routeTitles = { home: "Conversa", conversations: "Histórico", activity: "Atividade", accounts: "Contas", memory: "Memória", devices: "Dispositivos", settings: "Configurações" };
+  const routeTitles = { home: "Conversa", conversations: "Histórico", agents: "Agentes", memory: "Memória", devices: "Dispositivos", settings: "Configurações", library: "Biblioteca" };
   if (!$("#workspace-screen")?.hidden) document.title = `AIvyn · ${routeTitles[valid]}`;
   if (valid === "conversations") loadConversations();
+  if (valid === "agents") renderAgents();
   if (valid === "devices") loadDevices();
   if (valid === "memory") loadMemory();
+  if (valid === "library") showLibrary();
 }
 
 function accountName() { return state.account?.display_name || localPart(state.account?.email) || "Conta AIvyn"; }
 function renderAccountChrome() {
-  const nameTarget = $("#account-name"); const emailTarget = $("#account-email"); const avatarTarget = $("#account-initial"); const settingsEmail = $("#settings-email"); const settingsProfile = $("#settings-profile");
-  if (nameTarget) nameTarget.textContent = accountName(); if (emailTarget) emailTarget.textContent = state.account?.email || ""; if (settingsEmail) settingsEmail.textContent = state.account?.email || "—";
-  if (avatarTarget) avatarTarget.textContent = accountName().trim().slice(0, 1).toLocaleUpperCase("pt-BR");
+  const name = accountName();
+  const initial = name.trim().slice(0, 1).toLocaleUpperCase("pt-BR");
+  const nameTarget = $("#account-name"); const menuName = $("#account-menu-name"); const avatarTarget = $("#account-initial"); const menuAvatar = $("#account-menu-initial"); const workspaceAvatar = $("#agents-workspace-avatar"); const settingsEmail = $("#settings-email"); const settingsProfile = $("#settings-profile");
+  if (nameTarget) nameTarget.textContent = name;
+  if (menuName) menuName.textContent = name;
+  if (avatarTarget) avatarTarget.textContent = initial;
+  if (menuAvatar) menuAvatar.textContent = initial;
+  if (workspaceAvatar) workspaceAvatar.textContent = initial;
+  if (settingsEmail) settingsEmail.textContent = state.account?.email || "—";
   const loginMethod = state.account?.profile?.login_method === "itsaivyn_oidc" ? "Acesso via itsaivyn" : "Acesso com e-mail AIvyn";
-  const details = [accountName(), loginMethod]; if (settingsProfile) settingsProfile.textContent = details.join(" · ");
+  if (settingsProfile) settingsProfile.textContent = `${name} · ${loginMethod}`;
+  state.agents = loadAgentDrafts();
+  updateAgentCount();
+}
+
+const agentExamples = [
+  { name: "Revisor de propostas", purpose: "Revise propostas, aponte ambiguidades e sugira melhorias mantendo o tom original." },
+  { name: "Planejador de projetos", purpose: "Transforme um objetivo em etapas, dependências e próximos passos claros." },
+  { name: "Organizador de estudos", purpose: "Divida um tema em sessões de estudo e prepare perguntas para revisar o conteúdo." },
+];
+
+function agentStorageKey() {
+  const accountKey = state.account?.user_id || state.account?.email || "guest";
+  return `aivyn.agent-drafts.v1.${encodeURIComponent(accountKey)}`;
+}
+
+function loadAgentDrafts() {
+  try {
+    const value = JSON.parse(localStorage.getItem(agentStorageKey()) || "[]");
+    return Array.isArray(value) ? value.filter((item) => item && typeof item.id === "string" && typeof item.name === "string" && typeof item.purpose === "string").slice(0, 100) : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveAgentDrafts() {
+  try {
+    localStorage.setItem(agentStorageKey(), JSON.stringify(state.agents.slice(0, 100)));
+    return true;
+  } catch {
+    showToast("Não foi possível salvar o rascunho neste dispositivo.");
+    return false;
+  }
+}
+
+function updateAgentCount() {
+  const count = $("#agent-created-count");
+  if (count) count.textContent = String(state.agents.length);
+}
+
+function renderAgents() {
+  const list = $("#agents-list");
+  const empty = $("#agents-empty");
+  const examples = $("#agent-examples");
+  if (!list || !empty || !examples) return;
+  const query = $("#agent-search-input")?.value.trim().toLocaleLowerCase("pt-BR") || "";
+  const createdTab = state.agentTab === "created";
+  $("#agent-tab-recent")?.setAttribute("aria-selected", String(!createdTab));
+  $("#agent-tab-created")?.setAttribute("aria-selected", String(createdTab));
+  $("#agent-list-panel")?.setAttribute("aria-labelledby", createdTab ? "agent-tab-created" : "agent-tab-recent");
+  examples.hidden = !state.agentExamplesOpen;
+  if (state.agentExamplesOpen) {
+    list.hidden = true;
+    empty.hidden = true;
+    renderAgentExamples(query);
+    return;
+  }
+  examples.replaceChildren();
+  const filtered = createdTab
+    ? state.agents.filter((agent) => `${agent.name} ${agent.purpose}`.toLocaleLowerCase("pt-BR").includes(query))
+    : [];
+  list.replaceChildren();
+  filtered.forEach((agent) => {
+    const item = document.createElement("article");
+    item.className = "agent-draft-row";
+    const copy = document.createElement("div");
+    copy.className = "agent-draft-copy";
+    const heading = document.createElement("h2");
+    heading.textContent = agent.name;
+    const purpose = document.createElement("p");
+    purpose.textContent = agent.purpose;
+    const status = document.createElement("span");
+    status.className = "agent-draft-status";
+    status.textContent = "Rascunho";
+    copy.append(heading, purpose, status);
+    const actions = document.createElement("div");
+    actions.className = "agent-draft-actions";
+    actions.dataset.aivynCornerGroup = "row";
+    const edit = document.createElement("button");
+    edit.type = "button";
+    edit.textContent = "Editar";
+    edit.addEventListener("click", () => openAgentDialog(agent));
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.className = "agent-draft-remove";
+    remove.textContent = "Remover";
+    remove.setAttribute("aria-label", `Remover rascunho ${agent.name}`);
+    remove.addEventListener("click", () => {
+      state.agents = state.agents.filter((entry) => entry.id !== agent.id);
+      saveAgentDrafts();
+      updateAgentCount();
+      renderAgents();
+    });
+    actions.append(edit, remove);
+    edit.dataset.aivynCornerItem = "";
+    remove.dataset.aivynCornerItem = "";
+    item.append(copy, actions);
+    list.append(item);
+  });
+  const hasMatches = filtered.length > 0;
+  list.hidden = !hasMatches;
+  empty.hidden = hasMatches;
+  if (createdTab && state.agents.length && !hasMatches) {
+    $("#agents-empty-title").textContent = query ? "Nenhum agente encontrado" : "Nenhum agente criado";
+    $("#agents-empty-copy").textContent = query ? "Tente outro termo de busca." : "Crie um rascunho ou comece com um exemplo.";
+  } else {
+    $("#agents-empty-title").textContent = "Nenhum agente usado recentemente";
+    $("#agents-empty-copy").textContent = query ? "Não há agentes recentes com esse nome." : "Crie um rascunho ou comece com um exemplo.";
+  }
+  if (query) $("#agents-empty-title").textContent = "Nenhum agente encontrado";
+}
+
+function renderAgentExamples(query = "") {
+  const container = $("#agent-examples");
+  if (!container) return;
+  container.replaceChildren();
+  const matches = agentExamples.filter((item) => `${item.name} ${item.purpose}`.toLocaleLowerCase("pt-BR").includes(query));
+  if (!matches.length) {
+    const empty = document.createElement("p");
+    empty.className = "agent-examples-empty";
+    empty.textContent = "Nenhum exemplo corresponde à busca.";
+    container.append(empty);
+    return;
+  }
+  matches.forEach((example) => {
+    const card = document.createElement("article");
+    card.className = "agent-example-row";
+    const heading = document.createElement("h2");
+    heading.textContent = example.name;
+    const purpose = document.createElement("p");
+    purpose.textContent = example.purpose;
+    const use = document.createElement("button");
+    use.type = "button";
+    use.textContent = "Usar exemplo";
+    use.addEventListener("click", () => openAgentDialog(example));
+    card.append(heading, purpose, use);
+    container.append(card);
+  });
+}
+
+function openAgentDialog(agent = null) {
+  const dialog = $("#agent-dialog");
+  if (!dialog) return;
+  state.agentEditingId = agent?.id || "";
+  $("#agent-dialog-title").textContent = agent ? "Editar rascunho" : "Criar agente";
+  $("#agent-name-input").value = agent?.name || "";
+  $("#agent-purpose-input").value = agent?.purpose || "";
+  if (!dialog.open) dialog.showModal();
+  window.requestAnimationFrame(() => $("#agent-name-input")?.focus());
+}
+
+function closeAgentDialog() {
+  const dialog = $("#agent-dialog");
+  state.agentDialogReturnFocus = "#create-agent";
+  if (dialog?.open) dialog.close();
+  else $("#create-agent")?.focus();
+}
+
+function formatTokens(value) {
+  return new Intl.NumberFormat("pt-BR").format(Math.max(0, Number(value) || 0));
+}
+
+function formatUsageReset(value) {
+  if (!value) return "Recomeça no próximo uso";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "Horário de renovação indisponível";
+  return `Renova ${date.toLocaleString("pt-BR", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })}`;
+}
+
+function renderUsage(snapshot) {
+  state.usage = snapshot;
+  const windows = snapshot?.windows || {};
+  const five = windows.five_hour;
+  const weekly = windows.weekly;
+  if (!five || !weekly) return;
+  const ratio = (window) => Math.min(1, Math.max(0, window.used_tokens / Math.max(1, window.limit_tokens)));
+  const maxUsed = Math.max(ratio(five), ratio(weekly));
+  const circle = $("#usage-progress");
+  if (circle) circle.style.strokeDashoffset = String(44 * maxUsed);
+  const meter = $("#usage-meter");
+  const limiting = ratio(five) >= ratio(weekly) ? five : weekly;
+  const meterLabel = `Uso do plano grátis: ${formatTokens(limiting.used_tokens)} de ${formatTokens(limiting.limit_tokens)} tokens`;
+  if (meter) { meter.setAttribute("aria-label", meterLabel); meter.title = meterLabel; }
+  $("#usage-five-hour").textContent = `${formatTokens(five.used_tokens)} / ${formatTokens(five.limit_tokens)}`;
+  $("#usage-weekly").textContent = `${formatTokens(weekly.used_tokens)} / ${formatTokens(weekly.limit_tokens)}`;
+  $("#usage-five-hour-reset").textContent = formatUsageReset(five.reset_at);
+  $("#usage-weekly-reset").textContent = formatUsageReset(weekly.reset_at);
+  $("#usage-five-hour-bar").style.transform = `scaleX(${ratio(five)})`;
+  $("#usage-weekly-bar").style.transform = `scaleX(${ratio(weekly)})`;
+  $("#usage-refresh-state").textContent = snapshot?.estimated ? "Estimativa" : "Atualizado";
+}
+
+async function loadUsage() {
+  try {
+    const response = await apiFetch("/api/ai/usage", { headers: authHeaders(), cache: "no-store" });
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(responseMessage(payload, "Uso indisponível"));
+    renderUsage(payload);
+  } catch {
+    $("#usage-refresh-state").textContent = "Indisponível";
+    const meter = $("#usage-meter");
+    if (meter) meter.setAttribute("aria-label", "Uso do plano grátis indisponível");
+  }
+}
+
+function openAccountMenu() {
+  const trigger = $("#account-trigger");
+  const menu = $("#account-menu");
+  if (!trigger || !menu) return;
+  state.accountMenuOpen = true;
+  menu.hidden = false;
+  trigger.setAttribute("aria-expanded", "true");
+  menu.focus();
+  loadUsage();
+}
+
+function closeAccountMenu(restoreFocus = false) {
+  const trigger = $("#account-trigger");
+  const menu = $("#account-menu");
+  if (!menu || menu.hidden) return;
+  state.accountMenuOpen = false;
+  menu.hidden = true;
+  trigger?.setAttribute("aria-expanded", "false");
+  if (restoreFocus) trigger?.focus();
 }
 
 function renderChat() {
   const container = $("#chat-messages"); container.replaceChildren();
+  installMarkdownNavigation(container);
   if (!state.chat.length) {
     const empty = document.createElement("div"); empty.className = "chat-empty";
     empty.textContent = "O que você quer resolver?";
@@ -582,16 +825,25 @@ function renderChat() {
   }
   state.chat.forEach((message) => {
     const item = document.createElement("article"); item.className = `chat-message ${message.role}`;
-    const content = document.createElement("div"); content.className = "message-content"; content.textContent = message.content; item.append(content);
-    if (message.role === "user" && message.message_id) {
-      const actions = document.createElement("div"); actions.className = "message-actions";
-      const alreadySaved = message.memorySaved || state.memoryMessageIds.has(message.message_id);
-      const save = document.createElement("button"); save.type = "button"; save.textContent = alreadySaved ? "Salvo na memória" : "Salvar na memória"; save.disabled = alreadySaved || state.memoryPreference === "never" || !(message.conversation_id || state.conversationId);
-      save.addEventListener("click", () => saveMessageMemory(message)); actions.append(save);
-      if (["pending", "failed", "unknown"].includes(message.state)) {
-        const check = document.createElement("button"); check.type = "button"; check.textContent = message.state === "unknown" ? "Consultar confirmação" : "Verificar envio"; check.addEventListener("click", () => verifyMessageDelivery(message)); actions.append(check);
-      }
-      if (actions.childElementCount) item.append(actions);
+    const content = document.createElement("div"); content.className = "message-content";
+    const sharedContextMarker = "\n\n[Contexto local compartilhado após confirmação]\n";
+    const sharedContextIndex = message.role === "user" ? String(message.content || "").indexOf(sharedContextMarker) : -1;
+    if (sharedContextIndex >= 0) {
+      renderMarkdown(content, message.content.slice(0, sharedContextIndex));
+      const context = document.createElement("details"); context.className = "message-shared-local-context";
+      const summary = document.createElement("summary"); summary.textContent = "Trecho local enviado após confirmação";
+      const excerpt = document.createElement("div"); excerpt.className = "message-shared-local-context-content";
+      renderMarkdown(excerpt, message.content.slice(sharedContextIndex + sharedContextMarker.length));
+      context.append(summary, excerpt); content.append(context);
+    } else {
+      renderMarkdown(content, message.content);
+    }
+    item.append(content);
+    window.aivynWindows?.renderMessageAttachments?.(item, message.attachments);
+    if (message.role === "user" && message.message_id && ["pending", "unknown"].includes(message.state)) {
+      const actions = document.createElement("div"); actions.className = "message-actions"; actions.dataset.aivynCornerGroup = "row";
+      const check = document.createElement("button"); check.type = "button"; check.dataset.aivynCornerItem = ""; check.textContent = message.state === "unknown" ? "Consultar confirmação" : "Verificar envio"; check.addEventListener("click", () => verifyMessageDelivery(message)); actions.append(check);
+      item.append(actions);
     }
     container.append(item);
   });
@@ -605,29 +857,58 @@ async function loadHome() {
     if (!response.ok) throw new Error("status unavailable");
     const status = await response.json();
     const ready = Boolean(status.available || status.selected);
-    $("#ai-state").textContent = ready ? "PRONTA" : "AGUARDANDO";
+    $("#ai-state").textContent = ready ? "PRONTA" : "INDISPONÍVEL";
   } catch {
     $("#ai-state").textContent = "INDISPONÍVEL";
   }
 }
 
 async function sendChat(event) {
-  event.preventDefault(); if ($("#chat-send")?.disabled) return; const input = $("#chat-input"); const content = input.value.trim(); if (!content) return; input.value = ""; input.style.height = "";
-  const message = { role: "user", content, message_id: crypto.randomUUID(), conversation_id: state.conversationId, state: "pending" };
+  event.preventDefault(); if ($("#chat-send")?.disabled) return;
+  const input = $("#chat-input"); const typedContent = input.value.trim();
+  const windows = window.aivynWindows;
+  const attachments = windows?.peekPendingAttachments?.() || windows?.consumePendingAttachments?.() || [];
+  if (!typedContent && attachments.length) { showToast("Os arquivos ficam neste computador. Escreva o que você quer fazer com eles."); return; }
+  if (!typedContent) return;
+  let modelContent = typedContent;
+  let localContextApproved = false;
+  if (attachments.length && windows?.prepareLocalAttachmentContext) {
+    const prepared = await windows.prepareLocalAttachmentContext(typedContent, attachments);
+    if (!prepared) return;
+    modelContent = prepared.message || typedContent;
+    localContextApproved = prepared.localContextApproved === true;
+    windows.consumePendingAttachments?.();
+  }
+  const localAttachments = attachments.map(({ local_file, ...attachment }) => attachment);
+  input.value = ""; input.style.height = "";
+  const message = { role: "user", content: localContextApproved ? modelContent : typedContent, modelContent, local_context_approved: localContextApproved, attachments: localAttachments, project_id: state.conversationId ? null : windows?.getCurrentWorkProjectId?.() || null, message_id: crypto.randomUUID(), conversation_id: state.conversationId, state: "pending" };
+  windows?.rememberLocalAttachments?.(message.message_id, attachments);
   state.chat.push(message); renderChat(); await postChatMessage(message);
 }
 
 async function postChatMessage(message) {
   const status = $("#chat-status"); status.textContent = "Enviando…"; setButtonBusy($("#chat-send"), true);
   try {
-    const response = await apiFetch("/api/ai/chat", { method: "POST", headers: { ...authHeaders(), "Content-Type": "application/json" }, body: JSON.stringify({ message_id: message.message_id, conversation_id: message.conversation_id || state.conversationId, message: message.content, max_tokens: 512 }) });
+    const response = await apiFetch("/api/ai/chat", { method: "POST", headers: { ...authHeaders(), "Content-Type": "application/json" }, body: JSON.stringify({ message_id: message.message_id, conversation_id: message.conversation_id || state.conversationId, message: message.modelContent || message.content, local_context_approved: message.local_context_approved === true, max_tokens: 512 }) });
     const payload = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(responseMessage(payload, "Vyn não conseguiu responder agora."));
+    if (!response.ok) {
+      const error = new Error(responseMessage(payload, "Vyn não conseguiu responder agora."));
+      error.status = response.status;
+      error.code = payload?.detail?.code || payload?.error?.code || "";
+      error.resetAt = payload?.detail?.reset_at || "";
+      throw error;
+    }
+    if (!message.conversation_id && message.project_id) window.aivynWindows?.associateConversationProject?.(payload.conversation_id, message.project_id);
     state.conversationId = payload.conversation_id; status.textContent = "";
-    await loadConversation(state.conversationId); await loadConversations({ render: false });
+    await loadConversation(state.conversationId); await loadConversations();
+    await loadUsage();
   } catch (error) {
-    message.state = "pending";
-    status.textContent = `${error.message || "Não foi possível confirmar o envio."} Você pode verificar o mesmo envio sem repetir a ação.`;
+    const quotaReached = error?.code === "usage_limit_reached";
+    message.state = quotaReached ? "failed" : "pending";
+    status.textContent = quotaReached
+      ? `${error.message || "Limite de uso atingido."}${error.resetAt ? ` Renova ${formatUsageReset(error.resetAt).replace(/^Renova\s*/, "")}.` : ""}`
+      : `${error.message || "Não foi possível confirmar o envio."} Você pode verificar o mesmo envio sem repetir a ação.`;
+    if (quotaReached) await loadUsage();
   } finally { setButtonBusy($("#chat-send"), false); renderChat(); }
 }
 
@@ -635,7 +916,7 @@ async function loadConversation(conversationId) {
   const response = await apiFetch(`/api/conversations/${encodeURIComponent(conversationId)}`, { headers: authHeaders(), cache: "no-store" });
   const payload = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(responseMessage(payload, "Não foi possível carregar a conversa."));
-  state.conversationId = payload.conversation_id; state.chat = payload.messages || []; state.hasOlderMessages = Boolean(payload.has_more); renderChat(); return payload;
+  state.conversationId = payload.conversation_id; syncConversationSelection(); window.aivynWindows?.markConversationRead?.(payload.conversation_id); window.aivynWindows?.setCurrentConversation?.(payload.conversation_id); state.chat = window.aivynWindows?.mergeLocalAttachments?.(payload.messages || []) || payload.messages || []; state.hasOlderMessages = Boolean(payload.has_more); renderChat(); return payload;
 }
 
 async function loadOlderMessages() {
@@ -644,23 +925,34 @@ async function loadOlderMessages() {
   try {
     const response = await apiFetch(`/api/conversations/${encodeURIComponent(state.conversationId)}?before=${encodeURIComponent(first.message_id)}`, { headers: authHeaders(), cache: "no-store" });
     const payload = await response.json().catch(() => ({})); if (!response.ok) throw new Error(responseMessage(payload, "Não foi possível carregar as mensagens."));
-    state.chat = [...(payload.messages || []), ...state.chat]; state.hasOlderMessages = Boolean(payload.has_more); renderChat(); container.scrollTop = container.scrollHeight - oldHeight + oldTop;
+    const older = window.aivynWindows?.mergeLocalAttachments?.(payload.messages || []) || payload.messages || [];
+    state.chat = [...older, ...state.chat]; state.hasOlderMessages = Boolean(payload.has_more); renderChat(); container.scrollTop = container.scrollHeight - oldHeight + oldTop;
   } catch (error) { showToast(error.message || "Não foi possível carregar as mensagens."); }
+}
+
+function syncConversationSelection() {
+  $$(".conversation-open[data-conversation-id]").forEach((button) => {
+    button.setAttribute("aria-current", String(button.dataset.conversationId === state.conversationId));
+  });
 }
 
 function renderConversations() {
   const list = $("#conversation-list"); if (!list) return; list.replaceChildren();
   const more = $("#load-more-conversations"); if (more) more.hidden = !state.hasMoreConversations;
-  if (!state.conversations.length) { list.append(emptyPanel("focus", "Nenhuma conversa salva", "As conversas ficam aqui para você retomar ou apagar.")); return; }
+  if (!state.conversations.length) { list.append(emptyPanel("focus", "Nenhuma conversa salva", "As conversas ficam aqui para você retomar ou apagar.")); window.aivynWindows?.refreshSidebarConversations?.(); return; }
   state.conversations.forEach((conversation) => {
     const row = document.createElement("article"); row.className = "conversation-row";
     const open = document.createElement("button"); open.type = "button"; open.className = "conversation-open"; open.setAttribute("aria-current", String(conversation.conversation_id === state.conversationId));
-    const title = document.createElement("strong"); title.textContent = conversation.title || "Conversa";
+    open.dataset.conversationId = conversation.conversation_id;
+    const visibleTitle = window.aivynWindows?.getConversationTitle?.(conversation.conversation_id, conversation.title || "Conversa") || conversation.title || "Conversa";
+    open.title = visibleTitle;
+    const title = document.createElement("strong"); title.textContent = visibleTitle; title.dataset.defaultTitle = conversation.title || "Conversa";
     const details = document.createElement("small"); details.textContent = `${conversation.message_count} mensagens · ${new Date(conversation.updated_at).toLocaleDateString("pt-BR")}`;
     open.append(title, details); open.addEventListener("click", async () => { try { await loadConversation(conversation.conversation_id); location.hash = "home"; } catch (error) { showToast(error.message); } });
     const remove = document.createElement("button"); remove.type = "button"; remove.className = "conversation-delete"; remove.textContent = "Apagar"; remove.addEventListener("click", () => deleteConversation(conversation));
     row.append(open, remove); list.append(row);
   });
+  window.aivynWindows?.refreshSidebarConversations?.();
 }
 
 async function loadConversations({ openLatest = false, render = true, reset = true } = {}) {
@@ -683,7 +975,6 @@ async function loadConversations({ openLatest = false, render = true, reset = tr
 async function loadMoreConversations() { await loadConversations({ reset: false }); }
 
 async function deleteConversation(conversation) {
-  if (!window.confirm("Apagar esta conversa e as mensagens dela? Essa ação não pode ser desfeita.")) return;
   try {
     const response = await apiFetch(`/api/conversations/${encodeURIComponent(conversation.conversation_id)}`, { method: "DELETE", headers: authHeaders() });
     const payload = await response.json().catch(() => ({})); if (!response.ok) throw new Error(responseMessage(payload, "Não foi possível apagar a conversa."));
@@ -692,12 +983,38 @@ async function deleteConversation(conversation) {
   } catch (error) { showToast(error.message || "Não foi possível apagar a conversa."); }
 }
 
+window.aivynConversationActions = {
+  async open(conversationId) {
+    await loadConversation(conversationId);
+    location.hash = "home";
+    return true;
+  },
+  async branch(conversationId) {
+    const response = await apiFetch(`/api/conversations/${encodeURIComponent(conversationId)}/branch`, { method: "POST", headers: authHeaders() });
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(responseMessage(payload, "Não foi possível criar uma ramificação."));
+    await loadConversations();
+    await loadConversation(payload.conversation_id);
+    location.hash = "home";
+    return true;
+  },
+  openInNewWindow(conversationId) {
+    return Boolean(window.aivynWindows?.openConversationInNewWindow?.(conversationId));
+  },
+  async delete(conversationId) {
+    const conversation = state.conversations.find(item => item.conversation_id === conversationId);
+    if (!conversation) throw new Error("Não encontrei essa conversa na lista atual.");
+    await deleteConversation(conversation);
+    return true;
+  }
+};
+
 async function verifyMessageDelivery(message) {
   try {
     const response = await apiFetch(`/api/conversations/by-message/${encodeURIComponent(message.message_id)}`, { headers: authHeaders(), cache: "no-store" });
     const payload = await response.json().catch(() => ({})); if (!response.ok) throw new Error(responseMessage(payload, "Não encontrei o envio. Se quiser tentar de novo, envie uma nova mensagem."));
     if (payload.state === "pending") { showToast("A mensagem ainda está sendo processada."); return; }
-    state.conversationId = payload.conversation_id; await loadConversation(payload.conversation_id); await loadConversations({ render: false });
+    state.conversationId = payload.conversation_id; await loadConversation(payload.conversation_id); await loadConversations();
     if (payload.state === "unknown") showToast("O PC ainda não confirmou a ação. Confira o computador antes de pedir de novo.");
     else if (payload.state === "failed") showToast("A mensagem não foi concluída e não foi repetida.");
     else showToast("Resposta salva no histórico.");
@@ -730,9 +1047,9 @@ async function loadMemory({ reset = true } = {}) {
       const card = document.createElement("article"); card.className = "memory-entry";
       const body = document.createElement("p"); body.textContent = entry.content;
       const status = document.createElement("small"); status.textContent = entry.consented_at ? "Confirmada" : "Aguardando sua confirmação";
-      const actions = document.createElement("div"); actions.className = "memory-actions";
-      if (!entry.consented_at && state.memoryPreference !== "never") { const confirm = document.createElement("button"); confirm.type = "button"; confirm.textContent = "Confirmar"; confirm.addEventListener("click", () => confirmMemory(entry.id)); actions.append(confirm); }
-      const remove = document.createElement("button"); remove.type = "button"; remove.textContent = "Apagar"; remove.addEventListener("click", () => deleteMemory(entry.id)); actions.append(remove);
+      const actions = document.createElement("div"); actions.className = "memory-actions"; actions.dataset.aivynCornerGroup = "row";
+      if (!entry.consented_at && state.memoryPreference !== "never") { const confirm = document.createElement("button"); confirm.type = "button"; confirm.dataset.aivynCornerItem = ""; confirm.textContent = "Confirmar"; confirm.addEventListener("click", () => confirmMemory(entry.id)); actions.append(confirm); }
+      const remove = document.createElement("button"); remove.type = "button"; remove.dataset.aivynCornerItem = ""; remove.textContent = "Apagar"; remove.addEventListener("click", () => deleteMemory(entry.id)); actions.append(remove);
       card.append(body, status, actions); list.append(card);
     });
     renderChat();
@@ -756,7 +1073,7 @@ async function deleteMemory(memoryId) {
   catch (error) { showToast(error.message || "Não foi possível apagar."); }
 }
 
-function startNewConversation() { state.conversationId = null; state.chat = []; state.hasOlderMessages = false; $("#chat-status").textContent = ""; renderChat(); location.hash = "home"; $("#chat-input")?.focus(); }
+function startNewConversation() { state.conversationId = null; syncConversationSelection(); window.aivynWindows?.setCurrentConversation?.(null); state.chat = []; state.hasOlderMessages = false; $("#chat-status").textContent = ""; renderChat(); location.hash = "home"; $("#chat-input")?.focus(); }
 
 async function loadDevices() {
   const list = $("#device-list");
@@ -913,7 +1230,7 @@ async function resumeDevice() { if (sessionStorage.getItem("aivyn.deviceOwner") 
 
 async function logout() { try { await apiFetch("/api/auth/logout", { method: "POST", headers: authHeaders() }); } catch { /* a sessão local ainda pode ser encerrada */ } if (state.socket) state.socket.close(); clearAccountSession(); state.chat = []; state.conversationId = null; state.conversations = []; setLoginVisible(true); showAccountPicker(); showToast("Você saiu da conta AIvyn."); }
 
-async function openWorkspace() { renderAccountChrome(); setLoginVisible(false); setConnectionState("loading"); selectRoute(); setBodyReady(); await Promise.allSettled([loadHome(), loadDevices(), loadMemory(), loadConversations({ openLatest: true }), resumeDevice()]); }
+async function openWorkspace() { renderAccountChrome(); setLoginVisible(false); setConnectionState("loading"); selectRoute(); setBodyReady(); await Promise.allSettled([loadHome(), loadDevices(), loadMemory(), loadConversations({ openLatest: true }), loadUsage(), resumeDevice()]); }
 
 $("#email-next")?.addEventListener("click", continueFromEmail);
 $("#confirm-back")?.addEventListener("click", () => setLoginStep("email"));
@@ -936,11 +1253,67 @@ $("#new-conversation")?.addEventListener("click", startNewConversation);
 $("#new-conversation-history")?.addEventListener("click", startNewConversation);
 $("#logout-button")?.addEventListener("click", logout);
 $("#settings-logout")?.addEventListener("click", logout);
+$("#account-trigger")?.addEventListener("click", () => $("#account-menu")?.hidden ? openAccountMenu() : closeAccountMenu());
+$("#account-menu-logout")?.addEventListener("click", () => { closeAccountMenu(); logout(); });
+$("#account-profile-link")?.addEventListener("click", () => closeAccountMenu());
+$("#create-agent")?.addEventListener("click", () => openAgentDialog());
+$("#create-agent-empty")?.addEventListener("click", () => openAgentDialog());
+$("#explore-agent-examples")?.addEventListener("click", () => { state.agentExamplesOpen = true; renderAgents(); });
+$("#agent-tab-recent")?.addEventListener("click", () => { state.agentTab = "recent"; state.agentExamplesOpen = false; renderAgents(); });
+$("#agent-tab-created")?.addEventListener("click", () => { state.agentTab = "created"; state.agentExamplesOpen = false; renderAgents(); });
+$("#agent-search-input")?.addEventListener("input", () => renderAgents());
+$("#agent-dialog-close")?.addEventListener("click", closeAgentDialog);
+$("#agent-dialog-cancel")?.addEventListener("click", closeAgentDialog);
+$("#agent-dialog")?.addEventListener("close", () => {
+  state.agentEditingId = "";
+  window.requestAnimationFrame(() => $(state.agentDialogReturnFocus)?.focus());
+});
+$("#agent-form")?.addEventListener("submit", (event) => {
+  event.preventDefault();
+  const name = $("#agent-name-input").value.trim();
+  const purpose = $("#agent-purpose-input").value.trim();
+  if (!name || !purpose) return;
+  const existing = state.agents.find((item) => item.id === state.agentEditingId);
+  if (existing) {
+    existing.name = name;
+    existing.purpose = purpose;
+    existing.updatedAt = new Date().toISOString();
+  } else {
+    state.agents.unshift({ id: crypto.randomUUID(), name, purpose, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(), state: "draft" });
+  }
+  if (!saveAgentDrafts()) return;
+  updateAgentCount();
+  state.agentTab = "created";
+  state.agentExamplesOpen = false;
+  $("#agent-search-input").value = "";
+  state.agentDialogReturnFocus = "#agent-tab-created";
+  $("#agent-dialog")?.close();
+  renderAgents();
+});
 $("#pair-button")?.addEventListener("click", () => $("#pairing-code").value.replace(/[^0-9A-Z]/gi, "").length === 10 ? startPairing() : discoverPc());
 $("#pair-reset")?.addEventListener("click", () => { $("#pairing-code").value = ""; setPairStatus("Conexão cancelada. Você pode tentar novamente."); });
 $("#pairing-code")?.addEventListener("input", (event) => { event.target.value = formatPairingCode(event.target.value); });
-$$("[data-route]").forEach((link) => link.addEventListener("click", () => selectRoute(link.dataset.route)));
+$$(`[data-route]`).forEach((link) => link.addEventListener("click", () => { closeAccountMenu(); selectRoute(link.dataset.route); }));
 window.addEventListener("hashchange", () => selectRoute());
+initializeLibrary();
+document.addEventListener("pointerdown", (event) => {
+  const menu = $("#account-menu");
+  if (state.accountMenuOpen && menu && !menu.contains(event.target) && !$("#account-trigger")?.contains(event.target)) closeAccountMenu();
+});
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && state.accountMenuOpen) {
+    event.preventDefault();
+    closeAccountMenu(true);
+  }
+  if ((event.target === $("#agent-tab-recent") || event.target === $("#agent-tab-created")) && ["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) {
+    event.preventDefault();
+    const tabs = [$("#agent-tab-recent"), $("#agent-tab-created")];
+    const active = tabs.indexOf(event.target);
+    const next = event.key === "Home" ? 0 : event.key === "End" ? 1 : (active + (event.key === "ArrowRight" ? 1 : tabs.length - 1)) % tabs.length;
+    tabs[next]?.focus();
+    tabs[next]?.click();
+  }
+});
 $("#chat-input")?.addEventListener("input", (event) => { event.target.style.height = "auto"; event.target.style.height = `${Math.min(event.target.scrollHeight, 140)}px`; });
 
 (async () => {

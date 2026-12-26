@@ -174,6 +174,62 @@ def _media_key(vk_code: int) -> tuple[bool, str]:
     return True, labels[vk_code]
 
 
+def _approve_desktop_action(request: dict) -> bool:
+    """Require a local, default-deny decision before any desktop side effect."""
+    action = request.get("action", "")
+    process = (request.get("process") or "").strip().lower()
+    app_labels = {
+        "spotify.exe": "Spotify",
+        "chrome.exe": "Google Chrome",
+        "msedge.exe": "Microsoft Edge",
+        "code.exe": "Visual Studio Code",
+        "explorer.exe": "Explorador de Arquivos",
+        "windowsterminal.exe": "Terminal do Windows",
+        "wt.exe": "Terminal do Windows",
+        "discord.exe": "Discord",
+        "notion.exe": "Notion",
+        "steam.exe": "Steam",
+        "docker desktop.exe": "Docker Desktop",
+    }
+    actions = {
+        "focus_app": ("focar", False),
+        "open_app": ("abrir ou focar", False),
+        "close_app": ("fechar", True),
+        "minimize_app": ("minimizar", False),
+        "suspend_display": ("suspender os monitores", False),
+        "lock_pc": ("bloquear o computador", True),
+        "restart_pc": ("reiniciar o computador", True),
+        "shutdown_pc": ("desligar o computador", True),
+        "open_spotify": ("abrir o Spotify", False),
+        "open_spotify_library": ("abrir a biblioteca do Spotify", False),
+        "media_previous": ("voltar uma faixa", False),
+        "media_play_pause": ("alternar reprodução de mídia", False),
+        "media_next": ("avançar uma faixa", False),
+    }
+    details = actions.get(action)
+    if not details:
+        return False
+
+    operation, high_impact = details
+    if action in {"focus_app", "open_app", "close_app", "minimize_app"}:
+        if process not in app_labels:
+            return False
+        operation = f"{operation} {app_labels[process]}"
+
+    if os.name != "nt":
+        return False
+
+    severity = "Ação com impacto no computador." if high_impact else "A solicitação precisa ser aprovada no PC."
+    flags = 0x00000004 | 0x00000100 | 0x00001000 | (0x00000030 if high_impact else 0x00000020)
+    answer = ctypes.windll.user32.MessageBoxW(
+        0,
+        f"A Vyn pediu para {operation}.\n\n{severity}\n\nPermitir esta ação agora?",
+        "AIvyn — confirmar ação local",
+        flags,
+    )
+    return answer == 6
+
+
 def _execute_action(action: str, process: str | None) -> tuple[bool, str]:
     if os.name != "nt":
         return False, "ações locais disponíveis somente no Windows"
@@ -323,15 +379,23 @@ async def run(args: argparse.Namespace) -> None:
                 elif message.get("type") == "pairing_request":
                     asyncio.create_task(approve_request(message))
                 elif message.get("type") == "desktop_action":
-                    ok, result_message = await asyncio.to_thread(
-                        _execute_action, message.get("action", ""), message.get("process")
-                    )
+                    approved = await asyncio.to_thread(_approve_desktop_action, message)
+                    if approved:
+                        ok, result_message = await asyncio.to_thread(
+                            _execute_action, message.get("action", ""), message.get("process")
+                        )
+                        result_state = "complete" if ok else "failed"
+                    else:
+                        ok = False
+                        result_message = "A ação foi negada ou não pôde ser aprovada neste computador."
+                        result_state = "denied"
                     await send(
                         {
                             "type": "action_result",
                             "request_id": message.get("request_id", ""),
                             "ok": ok,
                             "message": result_message,
+                            "state": result_state,
                         }
                     )
                 elif message.get("type") == "pairing_approved":

@@ -1,43 +1,51 @@
 # Questões em aberto
 
-Não transformar estes itens em decisões sem evidência ou validação.
+Esta lista contém perguntas sem resposta aprovada. Não reabra decisões aceitas
+sem evidência ou necessidade de revisão.
 
 ## Produto
 
-- Qual é a primeira tarefa de alto valor que prova continuidade sem PC?
-- Como a Vyn deve se apresentar na primeira sessão sem parecer um chatbot genérico?
-- Qual modelo de assinatura e quais limites são sustentáveis?
-- Qual o nível de personalização da memória que o usuário entende e controla?
+- Qual tarefa real demonstra continuidade útil sem depender de um PC?
+- Qual modelo de assinatura e quais limites de uso são sustentáveis?
+- Que controles de memória as pessoas precisam para entender e corrigir
+  personalização?
 
 ## Experiência e clientes
 
-- PWA primeiro ou aplicativos nativos desde o começo?
-- Quais recursos devem funcionar offline?
-- Como apresentar atividade e aprovação sem poluir o chat?
+- Quais funções móveis justificam clientes Android e iOS além do frontend web?
+- Como mostrar atividade, bloqueios e aprovações sem esconder evidências nem
+  sobrecarregar a conversa?
+- Qual tarefa curta valida a experiência de conta e retomada entre dispositivos?
 
 ## Arquitetura
 
-- Banco principal e estratégia multi-tenant.
-- Armazenamento de arquivos e índices.
-- Modelo de fila e execução persistente.
-- Estratégia de sincronização e conflitos.
-- Gestão de chaves e criptografia ponta a ponta, quando tecnicamente compatível.
-- Provedor e roteamento de modelos.
+- Qual serviço de PostgreSQL e qual estratégia de migração atendem à operação?
+- Que modelo de fila e estado persistente é necessário para tarefas longas?
+- Como sincronizar projetos e arquivos entre dispositivos sem enviar conteúdo
+  sem consentimento?
+- Qual modelo será padrão de produção e que retenção cada provedor aplica?
 
 ## Desktop e navegador
 
-- Protocolo final do agente.
-- Implementação de visualização, mouse e teclado.
-- Browser local ou remoto.
-- Política de atualização e perfis.
-- Sistemas operacionais suportados.
+- Qual ajuste alinha o login por e-mail ainda visível no Windows `Release` à
+  decisão 0014, que define itsaivyn como entrada de identidade do produto?
+- Como unificar permissões de arquivos, navegador e ações de desktop num
+  broker nativo?
+- Qual tarefa de navegador deve servir como primeiro fluxo integrado ao modelo?
+- Que sistemas operacionais e canais de atualização serão suportados?
 
-## Comunicação
+## Comunicação e integrações
 
-- Provedor de e-mail e plano de migração/portabilidade.
-- Políticas de retenção e abuso.
-- Serviços externos prioritários e permissões disponíveis.
+- Qual provedor pode sustentar uma caixa postal própria com entrega e
+  recebimento reais?
+- Quais serviços externos têm uma tarefa útil, API oficial e escopos adequados?
 
 ## Validação
 
-Cada resposta deve virar uma decisão registrada, um experimento ou uma tarefa com responsável e critério de conclusão.
+- Que avaliação independente em português mede recuperação, abstenção,
+  isolamento e qualidade das respostas do Brain?
+- Quais testes negativos e evidências de usuário são necessários para cada
+  capacidade antes da publicação?
+
+Registre respostas em uma decisão, experimento ou tarefa com responsável e
+critério de conclusão.

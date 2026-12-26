@@ -4,57 +4,43 @@ AI that helps you Visualize Your Mind.
 
 ![Ilustração em aquarela sobre continuidade entre computador, telefone e caderno](docs/brand/illustrations/aivyn-workspace-continuity.png)
 
-aivyn aproxima dispositivos e capacidades por uma conexão autorizada. O PC decide se aprova cada novo dispositivo. O backend tem raiz de deploy no ACLClouds; o frontend é estático e tem destino Netlify conforme `agents.md`.
+aivyn é um projeto de inteligência pessoal com clientes web e Windows, um
+backend de desenvolvimento e um laboratório de pesquisa separado. Este
+repositório descreve o código local; ele não confirma o que está publicado.
 
-## Estrutura
+## Componentes
 
-- `agents.md` — regras do projeto e critérios de verificação.
-- `backend/` — raiz independente do servidor ACLClouds. Contém `main.py`, dependências, gateway, integrações, estado de execução e testes.
-- `frontend/` — raiz independente do site/PWA Netlify. Contém as superfícies
-  `index.html`, `account/`, `app/` e `help/`, além de assets, manifest e
-  configuração da origem do backend.
-- `app/` — fontes dos clientes Windows, Android e iOS, agente local e scripts.
-- `brain/` — laboratório experimental do Brain para Vyn; o pacote Python ativo
-  fica em `brain/vynbrain/` e o legado textual foi separado em
-  `brain/experiments/baselines/v04/`. Não é raiz de deploy nem está conectado
-  ao fluxo de produção. A auditoria de conversão está em
-  `brain/docs/architecture/v04-migration-audit.md`.
-  O diretório brain/runtime contém um protótipo Rust inativo; o runtime canônico continua em brain/vynbrain/.
-- `local/` — estado de máquina ignorado pelo Git: modelos, runtimes, caches,
-  logs, bancos, prévias e arquivos preservados.
-- `shared/` — contratos mínimos realmente universais entre backend e app.
-- `docs/` — decisões de arquitetura que não pertencem a um deploy específico.
+- `frontend/`: aplicação web estática. O destino definido pelo workspace é
+  Netlify.
+- `backend/`: API FastAPI e gateway. A raiz de deploy definida é ACLClouds.
+- `app/`: cliente Windows, agente local e scripts. Android e iOS são áreas
+  reservadas.
+- `brain/`: laboratório experimental da Vyn. `vynbrain/` é o runtime Python
+  canônico; `runtime/` é um protótipo Rust separado. Nenhum está integrado ao
+  caminho de produção.
+- `shared/`: contratos pequenos compartilhados entre backend e app.
+- `docs/`: estado observado, decisões, arquitetura, produto, segurança e
+  operação.
+- `local/`: arquivos locais ignorados pelo Git. Nunca use como origem de deploy.
 
-Os assets oficiais de marca ficam separados por símbolo circular, wordmark e
-mascote em `frontend/assets/brand/`; as fontes originais recebidas são
-preservadas em `docs/brand/assets/`.
+## Onde procurar
 
-## Deploys
+- [Mapa da documentação](docs/README.md)
+- [Estado atual do checkout](docs/architecture/current-state.md)
+- [Arquitetura do produto](docs/architecture/overview.md)
+- [Escopo e capacidades](docs/product/scope.md)
+- [Decisões vigentes e históricas](docs/decisions/README.md)
+- [Build e publicação](docs/operations/deployment.md)
+- [Cliente Windows](app/windows/README.md)
+- [Brain Lab](brain/README.md)
 
-Cada pacote tem a própria história de publicação:
-
-```text
-backend/deploys/YYYY-MM-DD/zips/aivyn-backend-YYYY-MM-DD.zip
-frontend/deploys/YYYY-MM-DD/zips/aivyn-frontend-YYYY-MM-DD.zip
-```
-
-O ZIP do backend é extraído diretamente na raiz do servidor ACLClouds e iniciado com:
-
-```text
-python main.py
-```
-
-O destino atual do frontend é Netlify. Os registros e guias de Cloudflare em
-`docs/operations/` registram uma topologia anterior; não mudam o alvo definido
-em `agents.md`. O `frontend/config.js` aponta para a API canônica e o backend
-aceita as origens permitidas por `AIVYN_ALLOWED_ORIGINS`.
-
-O histórico de conversa é fonteado pelo backend e fica no banco ativo até a
-pessoa apagá-lo. Memória pessoal é separada e exige confirmação explícita. A
-implementação local usa SQLite e não está pronta para produção sem PostgreSQL,
-volume persistente e plano testado de backup/restauração.
+O estado local, alterações ainda não commitadas e estado publicado são coisas
+diferentes. Consulte o registro datado antes de tratar uma capacidade como
+disponível em produção.
 
 ## Desenvolvimento local
+
+Os scripts de inicialização ficam em `app/scripts/`:
 
 ```powershell
 app\scripts\bootstrap.ps1
@@ -62,34 +48,20 @@ app\scripts\start-orbit.ps1
 app\scripts\start-desktop-agent.ps1
 ```
 
-Para manter a prévia web local com conta isolada, siga
-`backend/scripts/start_local_login_sandbox.ps1`. Não use o banco de sandbox para
-deploy.
-
-Para a IA local opcional, use `app\scripts\install-local-ai.ps1` e `app\scripts\start-local-ai.ps1`. Os arquivos baixados ficam em `local/` e não entram nos ZIPs de publicação.
-
-Para verificar o Brain, execute a suíte a partir de `brain/` usando
-`..\backend\.venv\Scripts\python.exe -m unittest discover -s tests -v`.
-O contrato de integração e os limites atuais ficam em
-`docs/architecture/brain-integration.md`; experimentos sintéticos e sua
-transcrição ficam em `brain/experiments/e25/`, `brain/experiments/e26/` e
-`brain/experiments/e27/`; a regressão do parser de estilo está em
-`brain/experiments/e28-style-paraphrase-regression.md`.
-
-O terminal local do Brain é iniciado por `app\scripts\start-brain-lab.ps1`.
-Ele envia o pacote preparado pelo Brain ao cliente NVIDIA configurado no
-backend e só abre o Chrome com perfil isolado quando uma tarefa pede navegação.
-VynCore alfa fica restrito à atribuição experimental de persona; não gera
-respostas de conversa. Os detalhes e limites estão em `brain/lab/README.md`.
-
 ## Verificação
+
+Os comandos documentados pelo projeto são:
 
 ```powershell
 Set-Location backend
 .\.venv\Scripts\python.exe -m pytest -q
+
+Set-Location ..\brain
+..\backend\.venv\Scripts\python.exe -m unittest discover -s tests -v
+
+Set-Location ..
+& D:\dotnet\dotnet.exe build app\windows\Aivyn.Windows.csproj
 ```
 
-Para o Brain, execute a partir de `brain/` com `..\backend\.venv\Scripts\python.exe -m unittest discover -s tests -v`.
-Para compilar o cliente Windows, use `dotnet build app\windows\Aivyn.Windows.csproj`.
-
-
+Os resultados da última revisão e os limites de cada verificação ficam em
+[estado atual](docs/architecture/current-state.md).

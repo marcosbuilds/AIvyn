@@ -1,5 +1,9 @@
 # Visão de arquitetura
 
+**Estado:** arquitetura lógica desejada, não mapa de capacidades presentes. A
+implementação e as lacunas verificadas estão em
+[estado atual](current-state.md).
+
 ## Princípio
 
 Uma experiência unificada, com separação clara entre identidade, memória, coordenação, conectores e executores.

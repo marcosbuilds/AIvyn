@@ -1,5 +1,9 @@
 # Memória pessoal
 
+**Estado:** o primeiro bloco registra implementação local observada em
+13/12/2026. As categorias e controles seguintes são conceitos de produto, não
+garantia de capacidade; confira o [estado atual](current-state.md).
+
 ## Comportamento implementado em 2026-12-13
 
 - O histórico da conversa é armazenado pelo backend, com proprietário derivado

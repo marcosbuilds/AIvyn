@@ -1,7 +1,7 @@
 /* Opposing diagonal corners distinguish controls from paper surfaces. */
 :root {
   --aivyn-button-corners: 3px 18px 3px 18px;
-  --aivyn-field-corners: 18px 3px 18px 3px;
+  --aivyn-field-corners: 3px 18px 3px 18px;
 }
 
 body.watercolor-home :is(.primary-action, .nav-login) { border-radius: var(--aivyn-button-corners) !important; }

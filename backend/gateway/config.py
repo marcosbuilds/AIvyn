@@ -64,6 +64,8 @@ LOCAL_AI_MODEL = os.getenv(
 )
 NVIDIA_API_URL = os.getenv("ORBIT_NVIDIA_API_URL", "https://integrate.api.nvidia.com/v1").rstrip("/")
 NVIDIA_MODEL = os.getenv("ORBIT_NVIDIA_MODEL", "nvidia/nemotron-3-ultra-550b-a55b")
+FREE_PLAN_FIVE_HOUR_TOKEN_LIMIT = int(os.getenv("AIVYN_FREE_5H_TOKEN_LIMIT", "20000"))
+FREE_PLAN_WEEKLY_TOKEN_LIMIT = int(os.getenv("AIVYN_FREE_WEEKLY_TOKEN_LIMIT", "100000"))
 
 
 def allowed_origins() -> list[str]:

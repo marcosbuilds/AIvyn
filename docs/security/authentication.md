@@ -25,10 +25,11 @@ client secret in `config.js`.
 
 ## Local preview
 
-`localhost` and `127.0.0.1` keep a separate test-only login against the backend
-sandbox and the independent itsaivyn service at port 4180. Native AIvyn login is
-only shown in local development; the preferred local route exercises the same
-OIDC client and account chooser as production. The dev server requires
+On the web frontend, `localhost` and `127.0.0.1` keep a separate test-only
+login against the backend sandbox and the independent itsaivyn service at port
+4180. The web UI shows native AIvyn login only in local development; the
+preferred local route exercises the same OIDC client and account chooser as
+production. The dev server requires
 `AIVYN_ENV=development` and
 `AIVYN_ALLOW_INSECURE_TURNSTILE=true` for its local Turnstile bypass. Never use
 these settings in staging or production. The browser receives an `HttpOnly`
@@ -36,9 +37,15 @@ session cookie from the backend and keeps no account bearer in `localStorage` or
 `sessionStorage`; its password stays in the ignored local credentials file and
 its database stays under `local/data/local-test/`.
 
+The Windows WPF client has a separate unresolved discrepancy: it still shows
+email/password sign-in in `Release`, guarded by Turnstile. This does not match
+decision 0014, which makes itsaivyn the product's identity entry point. Keep
+the Windows path marked as unresolved until the product decision and code
+agree.
+
 The backend still exposes direct `/api/auth/login` and `/api/auth/signup`
-routes for native AIvyn accounts. Local login uses a development-only bypass;
-the published login uses Cloudflare Turnstile and the backend verifies its
-token. Signup remains blocked outside development until email verification is
-ready. The account session belongs to AIvyn; choosing an itsaivyn identity does
-not merge or share passwords.
+routes for native AIvyn accounts. Direct login bypasses Turnstile only in an
+explicitly allowed local development environment; elsewhere the backend
+requires and verifies a Turnstile token. Signup remains blocked outside
+development until email verification is ready. The account session belongs to
+AIvyn; choosing an itsaivyn identity does not merge or share passwords.

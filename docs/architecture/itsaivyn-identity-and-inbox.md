@@ -38,9 +38,11 @@ HttpOnly de curta duração por uma sessão própria.
   validados no ambiente que será publicado.
 - O backend verifica issuer exato e `email_verified=true`; a sessão é
   restaurada antes de apresentar métodos de autenticação.
-- O frontend deste projeto usa uma ponte em `/account/`, sem formulário de
-  cadastro ou senha. O preview local também expõe a opção legada de conta
-  nativa AIvyn, separada da identidade itsaivyn.
+- O frontend web deste projeto usa uma ponte em `/account/`, sem formulário de
+  cadastro ou senha. Seu preview local também expõe a opção legada de conta
+  nativa AIvyn. O cliente Windows ainda apresenta e-mail/senha em `Release`,
+  embora a decisão 0014 defina itsaivyn como entrada de identidade; isso é uma
+  divergência pendente, não uma mudança da decisão.
 
 ## Notificações e caixa postal
 

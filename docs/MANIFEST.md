@@ -1,6 +1,8 @@
 # Manifesto da documentação
 
-Hashes SHA-256 calculados em 2026-12-22 para todos os documentos Markdown desta pasta, exceto este manifesto.
+Snapshot histórico de hashes SHA-256 calculado em 22/12/2026. As edições desde
+essa data não foram recalculadas; este arquivo não certifica a versão atual da
+documentação.
 
 - architecture/accounts.md — SHA-256 a72d9292ee0c0c7f9531aa92a8dab16211e3595e0f690b576649817047c1c3ae
 - architecture/brain-integration.md — SHA-256 90deee844a2bf0f586b4f30554e411d8cee4a655afe88aeb4fc31a5cef49af4e

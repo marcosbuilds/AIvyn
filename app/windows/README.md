@@ -40,19 +40,21 @@ Na área autenticada, o Windows aplica uma camada visual local sobre a mesma
 interface e os mesmos fluxos do site. Essa camada unifica o canvas, organiza a
 janela e a conversa e mantém as mudanças fora do deploy web. As escolhas de
 aprovação, modelo e raciocínio ficam salvas no perfil local do app; a API atual
-não recebe essas preferências. Anexos e resumo permanecem indisponíveis. O
-VynCore é um artefato experimental do Brain que não gera respostas de conversa;
-se selecionado, o app bloqueia o envio e informa que o modelo ainda não está
-disponível para chat.
+não recebe essas preferências. O app mostra anexos escolhidos localmente e pode
+inserir um trecho de texto revisado na mensagem; não envia os bytes originais
+nem metadados de anexos à API. Resumo de conversa ainda não está disponível.
 
 `AIVYN_APP_URL` e `AIVYN_API_ORIGIN` permitem apontar o build local para outros
-endereços de desenvolvimento. O seletor lista `Padrão` e `VynCore`; o chat
-atual não disponibiliza uma lista de modelos integrada. As preferências de modelo,
-velocidade e raciocínio ficam locais e ainda não são enviadas à API.
+endereços de desenvolvimento. O seletor atual mostra `Padrão`; a API ainda não
+recebe a escolha de modelo, velocidade ou raciocínio. Essas preferências ficam
+locais ao app.
 
 Builds `Release` usam a superfície e a API publicadas por padrão. O login direto
 por e-mail acompanha o bypass local de verificação somente no `Debug`, com a API
-em loopback; builds `Release` mantêm a verificação humana obrigatória.
+em loopback; builds `Release` mantêm a verificação humana obrigatória. A opção
+por e-mail continua visível em `Release`, o que diverge da decisão 0014 de usar
+itsaivyn como entrada de identidade do produto. Trate isso como pendência de
+produto, não como exceção aprovada pela presença de Turnstile.
 
 ## Navegador integrado
 
@@ -80,6 +82,25 @@ expõe essa superfície para o runtime final consumir o mesmo navegador quando o
 modelo for compilado e instalado. A interface permanece dentro do app: não
 importa o pacote de laboratório, abre portas ou aponta para outro checkout.
 Campos de senha continuam sob controle manual da pessoa.
+
+O projeto inclui `skills/` no build e na publicação do Windows. As skills de
+uso do computador, navegador interno, arquivos locais e comandos definem
+limites e capacidades pretendidas; o manifesto marca essa integração como
+parcial. Elas ainda não são carregadas pelo modelo de conversa. O navegador
+também ainda não recebe tarefas do modelo: a observação e as ações DOM estão
+disponíveis pela interface C#, mas não há captura visual nem controle do cursor
+nativo. O agente de desktop conectado ao serviço pede uma confirmação nativa
+para cada ação de aplicativo ou sistema, sempre com “Não” como opção padrão.
+
+O modo de aprovação de arquivos vale para esta janela. “Solicitar aprovação”
+confirma cada leitura/extração; “Aprovar por mim” permite leituras comuns,
+mantendo confirmação para conteúdo sensível e extrações ZIP; “Acesso completo”
+dispensa confirmações comuns para arquivos anexados e extrações locais depois
+da confirmação nativa. Os arquivos permanecem no PC. Um trecho só vai ao modelo
+remoto depois que a pessoa revisa e confirma o texto exibido na conversa.
+Nome, tipo, tamanho e marcadores de anexos ficam no `localStorage` do WebView2;
+não são enviados à API, mas não há limpeza específica por conversa. O prazo
+desses metadados locais ainda não foi definido.
 
 ## Retorno do navegador
 

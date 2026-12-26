@@ -138,6 +138,36 @@ def init_db() -> None:
                 ip_address TEXT,
                 created_at TEXT NOT NULL
             );
+            CREATE TABLE IF NOT EXISTS usage_windows (
+                window_id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_id TEXT NOT NULL,
+                window_kind TEXT NOT NULL CHECK (window_kind IN ('five_hour', 'weekly')),
+                starts_at TEXT NOT NULL,
+                ends_at TEXT NOT NULL,
+                used_tokens INTEGER NOT NULL DEFAULT 0 CHECK (used_tokens >= 0),
+                estimated_tokens INTEGER NOT NULL DEFAULT 0 CHECK (estimated_tokens >= 0),
+                reserved_tokens INTEGER NOT NULL DEFAULT 0 CHECK (reserved_tokens >= 0),
+                is_current INTEGER NOT NULL DEFAULT 1 CHECK (is_current IN (0, 1)),
+                FOREIGN KEY(user_id) REFERENCES users(user_id)
+            );
+            CREATE UNIQUE INDEX IF NOT EXISTS idx_usage_current_window
+                ON usage_windows(user_id, window_kind) WHERE is_current = 1;
+            CREATE TABLE IF NOT EXISTS usage_reservations (
+                reservation_id TEXT PRIMARY KEY,
+                user_id TEXT NOT NULL,
+                five_hour_window_id INTEGER NOT NULL,
+                weekly_window_id INTEGER NOT NULL,
+                reserved_tokens INTEGER NOT NULL CHECK (reserved_tokens > 0),
+                created_at TEXT NOT NULL,
+                expires_at TEXT NOT NULL,
+                status TEXT NOT NULL DEFAULT 'reserved'
+                    CHECK (status IN ('reserved', 'settled', 'released', 'expired')),
+                FOREIGN KEY(user_id) REFERENCES users(user_id),
+                FOREIGN KEY(five_hour_window_id) REFERENCES usage_windows(window_id),
+                FOREIGN KEY(weekly_window_id) REFERENCES usage_windows(window_id)
+            );
+            CREATE INDEX IF NOT EXISTS idx_usage_reservations_active
+                ON usage_reservations(user_id, status, expires_at);
             """
         )
         columns = {
@@ -158,6 +188,12 @@ def init_db() -> None:
         }
         if "profile_json" not in columns:
             connection.execute("ALTER TABLE users ADD COLUMN profile_json TEXT NOT NULL DEFAULT '{}'")
+        usage_columns = {
+            row[1]
+            for row in connection.execute("PRAGMA table_info(usage_windows)").fetchall()
+        }
+        if "estimated_tokens" not in usage_columns:
+            connection.execute("ALTER TABLE usage_windows ADD COLUMN estimated_tokens INTEGER NOT NULL DEFAULT 0")
         connection.execute("CREATE INDEX IF NOT EXISTS idx_devices_user ON devices(user_id, revoked_at)")
 
 

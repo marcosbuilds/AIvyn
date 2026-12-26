@@ -4,6 +4,38 @@
              Focusable="True"
              PreviewKeyDown="BrowserWorkspace_PreviewKeyDown"
              AutomationProperties.Name="Navegador integrado">
+  <UserControl.Resources>
+    <Style x:Key="BrowserQuietButton" TargetType="{x:Type Button}">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="{x:Type Button}">
+            <Border x:Name="ButtonChrome"
+                    Background="{TemplateBinding Background}"
+                    BorderBrush="{TemplateBinding BorderBrush}"
+                    BorderThickness="{TemplateBinding BorderThickness}"
+                    CornerRadius="6"
+                    Padding="{TemplateBinding Padding}">
+              <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                                RecognizesAccessKey="True" />
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsKeyboardFocused" Value="True">
+                <Setter TargetName="ButtonChrome" Property="BorderBrush" Value="#D48A6D" />
+              </Trigger>
+              <Trigger Property="IsEnabled" Value="False">
+                <Setter TargetName="ButtonChrome" Property="Opacity" Value="0.42" />
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+  </UserControl.Resources>
   <Border Background="#11100F" BorderBrush="#3A332D" BorderThickness="1,0,0,0">
     <Grid>
       <Grid.RowDefinitions>
@@ -66,10 +98,6 @@
                           <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Border>
                         <ControlTemplate.Triggers>
-                          <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="ChatTabBorder" Property="Background" Value="#211E1A" />
-                            <Setter TargetName="ChatTabBorder" Property="BorderBrush" Value="#423A33" />
-                          </Trigger>
                           <Trigger Property="IsKeyboardFocused" Value="True">
                             <Setter TargetName="ChatTabBorder" Property="BorderBrush" Value="#D48A6D" />
                           </Trigger>
@@ -114,10 +142,6 @@
                           <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Border>
                         <ControlTemplate.Triggers>
-                          <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="NewTabBorder" Property="Background" Value="#292420" />
-                            <Setter TargetName="NewTabBorder" Property="BorderBrush" Value="#51463C" />
-                          </Trigger>
                           <Trigger Property="IsKeyboardFocused" Value="True">
                             <Setter TargetName="NewTabBorder" Property="BorderBrush" Value="#D48A6D" />
                           </Trigger>
@@ -259,6 +283,22 @@
                              IsHitTestVisible="False" />
                 </Grid>
               </Border>
+              <StackPanel x:Name="FrequentSitesSection" Margin="0,24,0,0" Visibility="Collapsed">
+                <TextBlock Text="Mais acessados"
+                           Margin="2,0,0,8"
+                           Foreground="#E6E0D6"
+                           FontSize="13"
+                           FontWeight="SemiBold" />
+                <ScrollViewer HorizontalScrollBarVisibility="Auto"
+                              VerticalScrollBarVisibility="Disabled"
+                              PanningMode="HorizontalOnly">
+                  <ItemsControl x:Name="FrequentSitesItems">
+                    <ItemsControl.ItemsPanel>
+                      <ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                  </ItemsControl>
+                </ScrollViewer>
+              </StackPanel>
               <StackPanel x:Name="ContinueSection" Margin="0,28,0,0">
                 <Grid Margin="2,0,0,10">
                   <Grid.ColumnDefinitions>
@@ -280,39 +320,9 @@
                           BorderThickness="1"
                           Cursor="Hand"
                           FocusVisualStyle="{x:Null}"
+                          Style="{StaticResource BrowserQuietButton}"
                           Click="ClearHistoryButton_Click"
                           AutomationProperties.Name="Limpar histórico recente do navegador">
-                    <Button.Style>
-                      <Style TargetType="{x:Type Button}">
-                        <Setter Property="FontSize" Value="11" />
-                        <Setter Property="Template">
-                          <Setter.Value>
-                            <ControlTemplate TargetType="{x:Type Button}">
-                              <Border x:Name="ClearHistoryBorder"
-                                      Background="{TemplateBinding Background}"
-                                      BorderBrush="{TemplateBinding BorderBrush}"
-                                      BorderThickness="{TemplateBinding BorderThickness}"
-                                      CornerRadius="6"
-                                      Padding="{TemplateBinding Padding}">
-                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
-                              </Border>
-                              <ControlTemplate.Triggers>
-                                <Trigger Property="IsMouseOver" Value="True">
-                                  <Setter TargetName="ClearHistoryBorder" Property="Background" Value="#211E1A" />
-                                  <Setter TargetName="ClearHistoryBorder" Property="BorderBrush" Value="#423A33" />
-                                </Trigger>
-                                <Trigger Property="IsKeyboardFocused" Value="True">
-                                  <Setter TargetName="ClearHistoryBorder" Property="BorderBrush" Value="#D48A6D" />
-                                </Trigger>
-                                <Trigger Property="IsEnabled" Value="False">
-                                  <Setter TargetName="ClearHistoryBorder" Property="Opacity" Value="0.45" />
-                                </Trigger>
-                              </ControlTemplate.Triggers>
-                            </ControlTemplate>
-                          </Setter.Value>
-                        </Setter>
-                      </Style>
-                    </Button.Style>
                   </Button>
                 </Grid>
                 <ItemsControl x:Name="HistoryItems">

@@ -42,6 +42,8 @@ def init_db() -> None:
                 user_id TEXT NOT NULL,
                 role TEXT NOT NULL CHECK(role IN ('user', 'assistant')),
                 content TEXT NOT NULL,
+                attachments_json TEXT NOT NULL DEFAULT '[]',
+                local_context_approved INTEGER NOT NULL DEFAULT 0,
                 state TEXT NOT NULL DEFAULT 'complete',
                 response_json TEXT,
                 created_at TEXT NOT NULL,
@@ -54,6 +56,15 @@ def init_db() -> None:
                 ON conversation_messages(user_id, conversation_id, created_at);
             """
         )
+        columns = {row["name"] for row in connection.execute("PRAGMA table_info(conversation_messages)")}
+        if "attachments_json" not in columns:
+            connection.execute(
+                "ALTER TABLE conversation_messages ADD COLUMN attachments_json TEXT NOT NULL DEFAULT '[]'"
+            )
+        if "local_context_approved" not in columns:
+            connection.execute(
+                "ALTER TABLE conversation_messages ADD COLUMN local_context_approved INTEGER NOT NULL DEFAULT 0"
+            )
 
 
 class TurnAlreadyExists(Exception):
@@ -67,7 +78,13 @@ class ConversationNotFound(Exception):
 
 
 def begin_turn(
-    *, user_id: str, conversation_id: str | None, message_id: str, content: str
+    *,
+    user_id: str,
+    conversation_id: str | None,
+    message_id: str,
+    content: str,
+    attachments: list[dict[str, Any]] | None = None,
+    local_context_approved: bool = False,
 ) -> tuple[str, list[dict[str, str]]]:
     """Atomically reserve a user turn and return server-owned model history."""
     connection = _connect()
@@ -105,10 +122,11 @@ def begin_turn(
                 (now, conversation_id, user_id),
             )
 
+        safe_attachments = attachments or []
         connection.execute(
-            "INSERT INTO conversation_messages(message_id, conversation_id, user_id, role, content, state, created_at) "
-            "VALUES (?, ?, ?, 'user', ?, 'pending', ?)",
-            (message_id, conversation_id, user_id, content, now),
+            "INSERT INTO conversation_messages(message_id, conversation_id, user_id, role, content, attachments_json, local_context_approved, state, created_at) "
+            "VALUES (?, ?, ?, 'user', ?, ?, ?, 'pending', ?)",
+            (message_id, conversation_id, user_id, content, json.dumps(safe_attachments, ensure_ascii=False), int(local_context_approved), now),
         )
         rows = connection.execute(
             "SELECT role, content FROM conversation_messages "
@@ -116,7 +134,11 @@ def begin_turn(
             "ORDER BY created_at DESC, rowid DESC LIMIT 20",
             (user_id, conversation_id, message_id),
         ).fetchall()
-        messages = [{"role": row["role"], "content": row["content"]} for row in reversed(rows)]
+        messages = []
+        for row in reversed(rows):
+            # File bytes and extracted text stay on the user's computer.
+            # Only an excerpt the user explicitly pasted into `content` is model context.
+            messages.append({"role": row["role"], "content": row["content"]})
         connection.commit()
         return conversation_id, messages
     except Exception:
@@ -239,7 +261,7 @@ def get_conversation(
         cursor_filter = "AND rowid < ?" if before_rowid is not None else ""
         parameters: tuple[Any, ...] = (user_id, conversation_id, before_rowid, limit + 1) if before_rowid is not None else (user_id, conversation_id, limit + 1)
         rows = connection.execute(
-            "SELECT message_id, role, content, state, created_at FROM conversation_messages "
+            "SELECT message_id, role, content, attachments_json, local_context_approved, state, created_at FROM conversation_messages "
             f"WHERE user_id = ? AND conversation_id = ? {cursor_filter} ORDER BY rowid DESC LIMIT ?",
             parameters,
         ).fetchall()
@@ -247,7 +269,28 @@ def get_conversation(
     page_limit = max(1, min(limit, 500))
     result["message_count"] = int(total)
     result["has_more"] = len(rows) > page_limit
-    result["messages"] = [dict(row) for row in reversed(rows[:page_limit])]
+    messages = []
+    for row in reversed(rows[:page_limit]):
+        message = dict(row)
+        try:
+            attachments = json.loads(message.pop("attachments_json") or "[]")
+        except json.JSONDecodeError:
+            attachments = []
+            message.pop("attachments_json", None)
+        if not isinstance(attachments, list):
+            attachments = []
+        message["attachments"] = [
+            {
+                "name": item.get("name", "arquivo"),
+                "media_type": item.get("media_type", "application/octet-stream"),
+                "size_bytes": item.get("size_bytes", 0),
+            }
+            for item in attachments
+            if isinstance(item, dict)
+        ]
+        message["local_context_approved"] = bool(message.get("local_context_approved", 0))
+        messages.append(message)
+    result["messages"] = messages
     return result
 
 
@@ -281,6 +324,53 @@ def delete_conversation(*, user_id: str, conversation_id: str) -> bool:
         )
         connection.commit()
         return cursor.rowcount > 0
+    except Exception:
+        if connection.in_transaction:
+            connection.rollback()
+        raise
+    finally:
+        connection.close()
+
+
+def create_branch(*, user_id: str, conversation_id: str) -> dict[str, str] | None:
+    connection = _connect()
+    try:
+        connection.execute("BEGIN IMMEDIATE")
+        source = connection.execute(
+            "SELECT title FROM conversations WHERE user_id = ? AND conversation_id = ?",
+            (user_id, conversation_id),
+        ).fetchone()
+        if source is None:
+            connection.rollback()
+            return None
+        now = _now()
+        branch_id = str(uuid.uuid4())
+        title = f"{source['title']} (ramificação)"[:128]
+        connection.execute(
+            "INSERT INTO conversations(conversation_id, user_id, title, created_at, updated_at) VALUES (?, ?, ?, ?, ?)",
+            (branch_id, user_id, title, now, now),
+        )
+        rows = connection.execute(
+            "SELECT role, content, attachments_json, created_at FROM conversation_messages "
+            "WHERE user_id = ? AND conversation_id = ? AND state = 'complete' ORDER BY rowid ASC",
+            (user_id, conversation_id),
+        ).fetchall()
+        for row in rows:
+            connection.execute(
+                "INSERT INTO conversation_messages(message_id, conversation_id, user_id, role, content, attachments_json, state, created_at) "
+                "VALUES (?, ?, ?, ?, ?, ?, 'complete', ?)",
+                (
+                    str(uuid.uuid4()),
+                    branch_id,
+                    user_id,
+                    row["role"],
+                    row["content"],
+                    row["attachments_json"] or "[]",
+                    row["created_at"],
+                ),
+            )
+        connection.commit()
+        return {"conversation_id": branch_id, "title": title}
     except Exception:
         if connection.in_transaction:
             connection.rollback()

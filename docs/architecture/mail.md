@@ -1,5 +1,9 @@
 # E-mail e caixa postal
 
+**Estado:** proposta de produto e requisitos. Este checkout não implementa
+caixa postal, inbox nem conectores de e-mail; consulte o
+[estado atual](current-state.md).
+
 ## Separação de conceitos
 
 - Conta aivyn: identidade e autenticação na plataforma, com login limitado ao

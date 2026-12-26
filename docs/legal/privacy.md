@@ -2,7 +2,7 @@
 
 **Status:** texto de trabalho para revisão jurídica.  
 **Produto:** aivyn.  
-**Última revisão:** 2026-12-14.
+**Última revisão:** 2026-12-24.
 
 ## Em uma frase
 
@@ -53,7 +53,16 @@ No cliente Windows, o navegador manual mantém localmente até 40 endereços
 recentes e até oito abas abertas no perfil do usuário. A ação `Limpar histórico`
 apaga somente a lista recente; abas salvas, cookies e outros dados dos sites
 permanecem no perfil WebView2 até serem removidos. Os endereços ficam em texto
-legível no perfil local, e o workspace não os envia ao backend.
+legível no perfil local; esse estado de navegação não é enviado ao backend.
+
+Arquivos escolhidos ou extraídos pelo cliente Windows permanecem no
+computador. O app pode ler localmente formatos de texto permitidos, mas só o
+trecho revisado e confirmado entra na mensagem, que fica no histórico ativo da
+conversa e pode ser enviada ao provedor de IA configurado. A interface guarda
+nome, tipo, tamanho e marcadores dos anexos no `localStorage` do WebView2; não
+os envia à API e ainda não oferece limpeza específica por conversa. O prazo
+desses metadados locais não foi definido. Veja o [limite de dados do
+workspace](../architecture/local-workspace-data-boundary.md).
 
 A consulta e a exclusão de conversas/memórias estão disponíveis no app local.
 Exportação, pausa da captura, expurgo de cópias de backup e prazo de logs ainda

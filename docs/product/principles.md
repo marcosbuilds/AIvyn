@@ -1,5 +1,9 @@
 # Princípios de produto
 
+Estes princípios orientam decisões e revisão de produto. Não são uma lista de
+funções implementadas; consulte [capacidades](capabilities.md) para o estado do
+checkout.
+
 1. **Vyn é a principal:** existe uma experiência conversacional e operacional unificada.
 2. **Usuário primeiro:** a plataforma funciona sem PC e sem navegador dedicado.
 3. **Continuidade acima de fragmentação:** evitar múltiplos produtos, logins e marcas sem necessidade real.

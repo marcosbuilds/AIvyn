@@ -7,7 +7,7 @@ $Host.UI.RawUI.WindowTitle = 'AIvyn Brain Lab - NVIDIA'
 $workspaceRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 $pythonCandidates = @(
   (Join-Path $workspaceRoot 'backend\.venv\Scripts\python.exe'),
-  (Join-Path $workspaceRoot 'local\runtime\vyncore-training-venv\Scripts\python.exe')
+  (Join-Path $workspaceRoot 'local\runtime\brain-research-venv\Scripts\python.exe')
 )
 $pythonPath = $pythonCandidates | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
 if ([string]::IsNullOrWhiteSpace($pythonPath)) {

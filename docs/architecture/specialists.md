@@ -1,5 +1,9 @@
 # Especialistas internos
 
+**Estado:** taxonomia e contrato conceituais. Os papéis experimentais do Brain
+não estão integrados ao produto; o estado observado está em
+[integração do Brain](brain-integration.md).
+
 ## Papel
 
 Vyn é a inteligência principal. Especialistas são competências internas acionadas sob demanda para tarefas que se beneficiem de conhecimento, ferramentas ou validação específica.

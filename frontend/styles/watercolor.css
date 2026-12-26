@@ -11,7 +11,7 @@
   --wc-line: rgb(241 233 220 / 20%);
   --wc-paper-line: rgb(38 30 24 / 22%);
   --wc-wrap: min(1160px, calc(100% - 48px));
-  --wc-radius: 0 18px 18px 18px;
+  --wc-radius: 0 18px 0 18px;
 }
 
 html { background: var(--wc-canvas); scrollbar-color: var(--wc-rust) rgb(25 23 20 / 55%); scrollbar-width: thin; }
@@ -247,7 +247,7 @@ body.watercolor-login::before, body.watercolor-login::after { display: none; }
   gap: 11px;
   padding: 10px 13px;
   border: 1px solid rgb(241 233 220 / 14%);
-  border-radius: 16px 16px 0 16px;
+  border-radius: 0 16px 0 16px;
   background: rgb(241 233 220 / 5%);
 }
 .watercolor-login .account-row:hover { border-color: rgb(210 139 97 / 72%); background: rgb(185 116 80 / 12%); transform: none; }

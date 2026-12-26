@@ -4,7 +4,7 @@
              StartupUri="MainWindow.xaml"
              ShutdownMode="OnLastWindowClose">
   <Application.Resources>
-    <SolidColorBrush x:Key="CanvasBrush" Color="#141210" />
+    <SolidColorBrush x:Key="CanvasBrush" Color="#171614" />
     <SolidColorBrush x:Key="BoneBrush" Color="#F4EBDD" />
     <SolidColorBrush x:Key="MutedBoneBrush" Color="#B9B2A6" />
     <SolidColorBrush x:Key="OxideBrush" Color="#D48A6D" />
@@ -70,10 +70,10 @@
       <Setter Property="Foreground" Value="{StaticResource BoneBrush}" />
       <Setter Property="Background" Value="Transparent" />
       <Setter Property="BorderThickness" Value="0" />
-      <Setter Property="Width" Value="30" />
-      <Setter Property="Height" Value="32" />
-      <Setter Property="Margin" Value="0,0,3,0" />
-      <Setter Property="Padding" Value="6" />
+      <Setter Property="Width" Value="28" />
+      <Setter Property="Height" Value="30" />
+      <Setter Property="Margin" Value="0,0,2,0" />
+      <Setter Property="Padding" Value="5" />
       <Setter Property="FocusVisualStyle" Value="{x:Null}" />
       <Setter Property="Cursor" Value="Hand" />
       <Setter Property="Template">
@@ -83,7 +83,7 @@
                     Background="{TemplateBinding Background}"
                     BorderBrush="Transparent"
                     BorderThickness="1"
-                    CornerRadius="9">
+                    CornerRadius="8">
               <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
             </Border>
             <ControlTemplate.Triggers>
@@ -95,6 +95,43 @@
           </ControlTemplate>
         </Setter.Value>
       </Setter>
+    </Style>
+
+    <Style x:Key="WindowCaptionButton" TargetType="{x:Type Button}">
+      <Setter Property="Width" Value="46" />
+      <Setter Property="Height" Value="44" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="Foreground" Value="{StaticResource BoneBrush}" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+      <Setter Property="Cursor" Value="Hand" />
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="{x:Type Button}">
+            <Border x:Name="CaptionButtonChrome"
+                    Background="{TemplateBinding Background}"
+                    BorderBrush="{TemplateBinding BorderBrush}"
+                    BorderThickness="{TemplateBinding BorderThickness}">
+              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="CaptionButtonChrome" Property="Background" Value="#302A24" /></Trigger>
+              <Trigger Property="IsPressed" Value="True"><Setter TargetName="CaptionButtonChrome" Property="Background" Value="#3A3028" /></Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="CaptionButtonChrome" Property="BorderBrush" Value="{StaticResource OxideBrush}" /></Trigger>
+              <Trigger Property="IsEnabled" Value="False"><Setter TargetName="CaptionButtonChrome" Property="Opacity" Value="0.45" /></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <Style x:Key="WindowCaptionCloseButton" TargetType="{x:Type Button}" BasedOn="{StaticResource WindowCaptionButton}">
+      <Style.Triggers>
+        <Trigger Property="IsMouseOver" Value="True"><Setter Property="Background" Value="#A24938" /><Setter Property="Foreground" Value="#FFF4E8" /></Trigger>
+        <Trigger Property="IsPressed" Value="True"><Setter Property="Background" Value="#823B2E" /></Trigger>
+      </Style.Triggers>
     </Style>
 
     <Style x:Key="BrowserToolbarButton" TargetType="{x:Type Button}">

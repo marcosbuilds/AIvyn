@@ -1,0 +1,33 @@
+{
+  "product": "AIvyn",
+  "schema_version": 1,
+  "skills_version": "0.1.0",
+  "runtime_integration": "partial",
+  "default_approval": "ask_on_pc",
+  "skills": [
+    {
+      "id": "computer-use",
+      "file": "computer-use/SKILL.md",
+      "status": "reference",
+      "capabilities": ["allowlisted_desktop_actions"]
+    },
+    {
+      "id": "internal-browser",
+      "file": "internal-browser/SKILL.md",
+      "status": "reference",
+      "capabilities": ["tabs", "observe_page", "click_observed_element", "fill_non_sensitive_control", "scroll", "page_hover"]
+    },
+    {
+      "id": "local-files",
+      "file": "local-files/SKILL.md",
+      "status": "reference",
+      "capabilities": ["read_user_selected_text", "extract_zip_into_scoped_folder"]
+    },
+    {
+      "id": "local-commands",
+      "file": "local-commands/SKILL.md",
+      "status": "reference",
+      "capabilities": ["allowlisted_desktop_actions"]
+    }
+  ]
+}

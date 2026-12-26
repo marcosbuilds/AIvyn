@@ -9,21 +9,24 @@ login.
 
 ## Fluxo implementado no checkout
 
-Os passos abaixo descrevem a implementação atual do app Windows. A decisão
-0014 define itsaivyn como serviço de identidade independente e o AIvyn como
-cliente OAuth. O contrato OAuth está implementado para o fluxo web local, mas o
-WPF ainda usa autenticação direta do backend e não foi migrado nesta etapa.
+Os passos abaixo descrevem o checkout Windows. O botão itsaivyn abre o fluxo
+web externo e retorna um código de uso único ao app. A janela também apresenta
+login por e-mail; esse caminho continua no build `Release` e exige Turnstile.
+Isso diverge da decisão 0014, que define itsaivyn como entrada de identidade
+do produto. Trate a divergência como pendência de produto antes de publicar.
+Produção e publicação do provedor não foram verificadas.
 
 1. A janela abre sem título, com minimizar, maximizar e fechar no canto superior,
    sem rolagem nas interfaces iniciais e com limites de tamanho definidos.
 2. A tela inicial mostra o símbolo da aivyn sem mascote, em uma placa com o
    background aquarela, e o botão `Começar`.
-3. A tela de login oferece `Continuar com itsaivyn` ou e-mail, com o mesmo
-   padrão de botões do site: cantos alternados, borda Bone discreta e hover Oxide.
-4. E-mail aceita apenas `@itsaivyn.com`, pede a senha e deixa o desafio real
-   Turnstile como a última etapa.
-5. O login direto usa `POST /api/auth/login`, envia o token Turnstile e os dois hosts configurados no
-   site, sem gravar a senha.
+3. A tela de login oferece `Continuar com itsaivyn` e `Continuar com e-mail`,
+   com o mesmo padrão visual do site. A segunda opção permanece exposta em
+   `Release`; isso ainda não foi reconciliado com a decisão 0014.
+4. E-mail aceita apenas `@itsaivyn.com`, pede a senha e exige Turnstile fora do
+   bypass explicitamente habilitado para desenvolvimento local.
+5. O login direto envia e-mail, senha e token Turnstile em
+   `POST /api/auth/login`; o app não persiste a senha.
 6. O caminho itsaivyn abre o navegador com uma `return_uri` loopback e um
    `state`; o retorno deve carregar um código único, nunca um token de sessão.
 
@@ -50,17 +53,23 @@ configura o widget público no cliente Windows. Sem segredo, o backend falha
 fechado fora de desenvolvimento explicitamente habilitado por
 `AIVYN_ENV=development` e `AIVYN_ALLOW_INSECURE_TURNSTILE=true`.
 
-## Próxima etapa de identidade
+## Gate de identidade em produção
 
-Migrar o cliente Windows para iniciar a autenticação no serviço itsaivyn usando
-o contrato OAuth já definido e retornar ao app por callback loopback protegido
-por `state`. O backend AIvyn valida o resultado e emite sua sessão própria. O
-callback de uso único já existente protege uma troca interna de sessão AIvyn;
-ele não substitui o OAuth do provedor.
+Antes de tratar o fluxo como pronto, confirmar no ambiente publicado o client
+itsaivyn, o retorno pelo navegador, o vínculo de sessão AIvyn e o domínio
+canônico. O código local já usa callback loopback protegido por `state` e troca
+atômica do código no backend. O caminho de e-mail/senha não muda a decisão
+0014: itsaivyn continua sendo o proprietário da identidade do produto.
 
 ## Workspace de navegador
 
-A janela Windows oferece navegação manual em um painel WebView2 com abas e perfil próprio, separado da sessão autenticada. IBrowserWorkspaceController expõe a superfície local para navegação e observação de controles. O Brain Lab ainda não consome esse contrato; a implementação do painel e seus limites estão em [windows-browser-workspace.md](windows-browser-workspace.md).
+A janela Windows oferece navegação manual em um painel WebView2 com abas e
+perfil próprio, separado da sessão autenticada. `IBrowserWorkspaceController`
+expõe a superfície local para navegação e observação de controles. O Brain Lab
+não consome esse contrato. Projetos, workspaces, leitura de arquivos e extração
+de ZIP estão descritos em [dados locais](local-workspace-data-boundary.md).
+O painel e seus limites estão em
+[workspace do navegador](windows-browser-workspace.md).
 
 ## Assets e publicação
 

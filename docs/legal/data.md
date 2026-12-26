@@ -34,3 +34,13 @@ em backups, replicação, dados já enviados à NVIDIA durante uma solicitação
 registros operacionais ainda sem prazo definido. Esses limites precisam ser
 resolvidos antes da publicação. Os demais prazos continuam propostos e precisam
 ser ajustados a risco, contrato, legislação e capacidade operacional real.
+
+## Arquivos no cliente Windows
+
+Os arquivos escolhidos e extraídos permanecem no PC. Nome, tipo, tamanho e
+marcadores dos anexos ficam no `localStorage` do WebView2, sem envio atual à
+API; não há limpeza específica por conversa, então a retenção local precisa de
+definição. Um trecho de texto só vai ao histórico da conversa e ao provedor
+configurado após revisão e confirmação. Bytes originais, caminhos locais e
+conteúdo de ZIP não são enviados por esse fluxo. Consulte o [limite de dados do
+workspace](../architecture/local-workspace-data-boundary.md).

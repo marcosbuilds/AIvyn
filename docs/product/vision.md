@@ -1,5 +1,8 @@
 # Visão do produto
 
+**Estado:** direção desejada, não inventário de capacidades presentes. Compare
+com [capacidades do checkout](capabilities.md) e o [estado atual](../architecture/current-state.md).
+
 ## Definição
 
 aivyn é uma plataforma de inteligência pessoal. Vyn acompanha a pessoa entre

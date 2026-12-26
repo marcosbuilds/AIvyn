@@ -1,5 +1,8 @@
 # Plano de ecossistemas aivyn
 
+**Estado:** proposta sem cronograma aprovado. As fases são trabalho futuro e
+não comprovam integração; compare com o [estado atual](../architecture/current-state.md).
+
 ## Direção
 
 O produto é `aivyn` — `AI that helps you Visualize Your Mind.` O próximo ciclo

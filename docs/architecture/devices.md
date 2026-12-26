@@ -1,5 +1,9 @@
 # Dispositivos e continuidade
 
+Este documento define requisitos de arquitetura para dispositivos e aprovação.
+Não confirma clientes móveis nem integração completa; veja o
+[estado do checkout](current-state.md).
+
 ## Tipos
 
 - Navegador web.

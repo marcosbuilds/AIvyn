@@ -1,121 +1,118 @@
-# Estado observado no projeto aivyn
+# Estado atual do checkout
 
-**Base:** checkout local, código e documentação revisados em 2026-12-22.
-**Propósito:** registrar a diferença entre o ponto de partida e a visão do produto.  
-**Não é:** auditoria de segurança independente, garantia de deploy ou certificação de prontidão.
+**Revisado em:** 24/12/2026.
+**Escopo:** código presente no checkout, incluindo alterações ainda não commitadas.
+**Não confirma:** publicação, operação em produção ou auditoria independente.
 
-## Estrutura observada
+Este registro separa implementação local, integração entre componentes e estado
+publicado. A versão disponível nos provedores não foi verificada nesta revisão.
 
-- `frontend/`: aplicação web estática/PWA; destino Netlify conforme `agents.md`.
-- `backend/`: FastAPI e gateway com WebSocket, estado SQLite e integrações de IA/memória.
-- `app/`: clientes Windows/Android/iOS, agente local e scripts de operação.
-- brain/: runtime Python experimental ativo em vynbrain/, laboratório e baseline preservado; runtime Rust separado continua inativo. Nenhum deles está integrado à produção.
-- `local/`: estado de máquina ignorado pelo Git, separado do código.
-- `shared/`: contratos compartilhados.
-- `docs/decisions/`: ADRs do estágio Orbit.
+## Componentes presentes
 
-`agents.md` define o backend como raiz de deploy ACLClouds e o frontend como
-raiz estática Netlify. Guias Cloudflare preservados em `docs/operations/`
-registram topologia e tentativas anteriores. Este estado local não comprova
-qual versão está publicada nos provedores.
+- `frontend/`: aplicação web estática com áreas pública, autenticada e de ajuda.
+  A Biblioteca grava arquivos no IndexedDB do navegador; não sincroniza esse
+  conteúdo com o backend.
+- `backend/`: API FastAPI, gateway WebSocket, autenticação, dispositivos,
+  conversas, memória e integrações de modelo. A persistência local usa SQLite.
+- `app/windows/`: cliente WPF com WebView2, sessão local protegida por DPAPI,
+  navegador manual com perfil separado e suporte local a projetos e workspaces.
+- `app/agent/`: agente Python pareado com o gateway. As ações locais usam uma
+  lista fechada e pedem confirmação no PC.
+- `app/android/` e `app/ios/`: diretórios reservados, sem clientes nativos
+  implementados.
+- `brain/vynbrain/`: runtime Python experimental canônico do laboratório. Não é
+  importado pelo backend nem pelos clientes.
+- `brain/runtime/`: protótipo Rust de pesquisa, incluindo Loran 0.1.2 e um
+  protocolo experimental de sessão. Continua separado de `vynbrain/` e da
+  produção.
+- `shared/`: contratos compartilhados de baixo acoplamento.
 
-## Capacidades observadas
+## Implementado no checkout local
 
-- Pareamento de dispositivo por identidade criptográfica e aprovação.
-- Agente Windows conectado ao gateway.
-- Superfície limitada de controle desktop por allowlist.
-- Integrações iniciais de IA e memória pessoal com confirmação explícita.
-- Persistência local de conversas com listagem, leitura e exclusão por conta.
+O conjunto inspecionado inclui alterações não commitadas. Elas adicionam ou
+ampliam os seguintes fluxos locais:
 
-## Estado atual da migração aivyn
+- O WebView Windows mantém projetos escolhidos pela pessoa e cria um workspace
+  por conversa. O host pode selecionar arquivos, ler formatos de texto
+  permitidos e extrair ZIPs em uma nova pasta delimitada.
+- O envio de texto extraído exige revisão e ação explícita. O backend recebe o
+  trecho aprovado como mensagem, mas não os bytes do arquivo. A API aceita
+  metadados limitados de anexo; o cliente de chat inspecionado não os inclui na
+  requisição atual. Nomes, tipos, tamanhos e marcadores dos anexos são guardados
+  no `localStorage` do WebView2; não foi encontrada rotina específica de
+  limpeza nem um controle correspondente na interface.
+- A Biblioteca web mantém itens e arquivos no armazenamento local do navegador.
+- O backend expõe uso por conta em janelas de cinco horas e sete dias, reserva
+  orçamento por turno e permite ramificar uma conversa existente.
+- O agente local solicita confirmação no PC antes de executar uma ação de sua
+  allowlist. Isso não transforma o navegador do Windows em ferramenta chamada
+  pelo modelo.
 
-- O backend ainda tem User, sessão, perfil e endpoints legados de login e
-  cadastro diretos para o sandbox local. O fluxo OIDC de início, callback e
-  troca de sessão existe atrás de configuração server-side e usa o contrato
-  local do projeto independente itsaivyn. O serviço local oferece seletor de
-  contas, cadastro, login e recuperação; client, domínios, e-mail verificado e
-  publicação de produção ainda não foram confirmados. A decisão 0014 mantém
-  itsaivyn como dono da identidade e AIvyn como cliente.
-- O frontend tem superfícies pública, app autenticado e ajuda. `/account/` e
-  `/account/recovery/` são páginas de encaminhamento, não formulários de
-  identidade. O PC não é requisito para entrar no app.
-- O cadastro direto existente usa identificador, senha, nome opcional,
-  localidade e preferência de memória. Ele é legado; a UI de produção encaminha
-  para itsaivyn. A conta de demonstração local vive em banco separado.
-- O app guarda somente o identificador da conta salva no seletor local. As
-  áreas de conversa, histórico, memória, dispositivos e configurações continuam
-  sob autenticação de backend. Atividade e
-  conexões externas aparecem como indisponíveis, pois não têm APIs de dados.
-  A sessão local do cliente Windows é protegida por DPAPI; preferências de
-  aparência/modelo ficam no perfil da aplicação e não são enviadas à API.
-- Mensagens anteriores vêm do backend, que deriva o owner da sessão. O browser
-  envia somente a nova mensagem, um identificador idempotente e o identificador
-  da conversa. O contexto local usa as últimas 20 mensagens; o histórico da UI
-  carrega páginas de 100 e mantém as demais no servidor.
-- Conversas ficam em SQLite ativo até a pessoa apagá-las. Memória pessoal não é
-  escrita automaticamente: registros novos exigem confirmação e registros
-  antigos sem consentimento ficam fora da recuperação até revisão.
-- `memory_preference="never"` bloqueia salvar e recuperar memória pessoal.
-  `automatic` é compatibilidade de perfil e não autoriza gravação automática.
-- O modelo NVIDIA recebe a mensagem atual sem histórico nem memória pessoal; o
-  modelo local pode receber histórico e memórias confirmadas. Essa fronteira
-  descreve o roteador local; retenção do provedor externo não foi auditada.
-- Turnos na mesma conversa são serializados por lock em memória do processo
-  para ler o contexto após o turno anterior. Isso não coordena múltiplos workers;
-  SQLite e execução local continuam protótipo.
-- Ações do PC sem confirmação em tempo são salvas como `unknown`; a tela não as
-  apresenta como concluídas nem as reenvia ao consultar o status.
-- O kit AIvyn v1 separa wordmark, símbolo circular e mascote: a wordmark `AIvyn`
-  usa SVGs oficiais, o símbolo circular anterior permanece intacto, e Vyn é o
-  personagem em V sem boca. Os arquivos web ficam em `frontend/assets/brand/`.
-- As superfícies ativas usam o WebP transparente do Vyn e o símbolo circular
-  para favicon e identidade da IA. O HTML e o service worker não referenciam
-  modelos 3D. Arquivos 3D antigos foram preservados em
-  `local/archives/mascot/web/` e não fazem parte do preview.
+Esses pontos descrevem o checkout desta revisão. Ainda precisam de integração,
+revisão e publicação próprias antes de serem tratados como funções disponíveis
+em produção.
 
-## Lacunas para a próxima etapa
+## Fronteiras e limites observados
 
-- A caixa postal `@itsaivyn.com` ainda não está provisionada; o endereço de login não deve ser apresentado como caixa postal funcional.
-- Verificação de propriedade do domínio, recuperação de conta, MFA/passkeys e
-  rotação operacional de segredos ainda precisam de endurecimento antes de beta
-  público. O login já possui uma limitação básica de tentativas por origem
-  observada diretamente pelo serviço.
-- A memória atual continua sendo recuperação local leve por FTS/vetores
-  determinísticos; isso não comprova memória semântica avançada.
-- A persistência de conversa/memória usa SQLite local de desenvolvimento. Não
-  publicar até migrar para PostgreSQL, confirmar volume persistente e aprovar e
-  testar backup, restauração e exclusão de cópias.
-- Excluir conversa remove as mensagens ativas, mas não uma memória pessoal
-  confirmada separadamente. Excluir memória remove o registro e seu índice FTS.
-  Backups de produção e conteúdo já transmitido a modelo externo estão fora do
-  escopo da exclusão local e ainda precisam de política.
-- O controle de PC pelo app depende de conexão do agente, aprovação no PC e
-  device selecionado; não é controle remoto visual completo.
-- `status`, `download`, `mail` e integrações de modelos externos continuam
-  planejados, não implementados como serviços de produção.
-- O cliente Windows tem navegação manual em um perfil WebView2 separado. A automação do Brain opera só no laboratório isolado, não consome o contrato do Windows e não está integrada ao produto de produção.
-- O workspace de navegador Windows salva localmente histórico recente e abas
-  restauráveis em `%LOCALAPPDATA%\Aivyn\Browser\workspace-state.json`. A lista
-  recente pode ser limpa; até oito abas e dados de sites permanecem no perfil
-  local. Esse estado não é sincronizado com o backend.
-- Visualização remota completa, mouse e teclado pelo celular não estão comprovados pela superfície atual de ações.
-- Caixa postal `@itsaivyn.com`, sincronização multi-dispositivo de memória e controle completo de contas externas não estão implementados no snapshot analisado.
-- Os efeitos de movimento atuais são uma camada provisória de apresentação: a
-  Web Audio só toca depois de interação do navegador, e o respeito a
-  `prefers-reduced-motion` permanece obrigatório.
+- O fluxo itsaivyn tem contrato OAuth/OIDC local e retorno desktop com código
+  de uso único. Client de produção, configuração de domínio, publicação e
+  jornada real no provedor não foram confirmados.
+- Há uma divergência de identidade no cliente Windows: a janela WPF ainda
+  apresenta login por e-mail e o caminho continua compilado em `Release`, com
+  Turnstile obrigatório. A decisão 0014 define itsaivyn como entrada de
+  identidade do produto. Resolver essa divergência antes de declarar a entrada
+  Windows alinhada ou publicada; não houve mudança da decisão nesta revisão.
+- O backend persiste conversas e dados locais em SQLite. Migração para
+  PostgreSQL, volume persistente e ensaio de backup/restauração continuam como
+  gates antes de uso com contas reais.
+- A Biblioteca do frontend e os workspaces do Windows são locais. Não existe
+  sincronização geral de arquivos entre dispositivos.
+- O cliente Windows navega manualmente em WebView2. O modelo não consome o
+  contrato do navegador nem tem acesso geral ao disco, terminal ou aplicativos
+  locais.
+- O agente de desktop aceita ações allowlisted e exige confirmação local. Não
+  oferece shell arbitrário.
+- O Brain Lab e Loran não estão integrados ao backend de produção. A métrica
+  do benchmark Loran descreve recuperação em inglês, não qualidade de resposta
+  nem desempenho em português.
+- Caixa postal, inbox, conectores de e-mail, controle remoto visual completo e
+  clientes nativos Android/iOS seguem fora do produto implementado.
 
-## Nota sobre memória atual
+## Verificações desta revisão
 
-O armazenamento usa SQLite, FTS5 quando disponível e vetores determinísticos compactos baseados em tokens. O próprio código descreve essa abordagem como recuperação leve local, não como embedding semântico produzido por provedor. Não apresentar essa implementação como memória semântica avançada.
+| Verificação local | Resultado |
+|---|---|
+| Backend: `python -m pytest -q` em `backend/` | 54 testes passaram; 3 avisos de depreciação |
+| Brain Python: `unittest discover -s tests -v` | 262 testes passaram |
+| Baseline Brain v0.4: suíte isolada | 38 testes passaram |
+| Build Windows: `dotnet build app/windows/Aivyn.Windows.csproj` | Compilação concluída, 0 avisos e 0 erros |
+| Sintaxe JavaScript | 4 arquivos verificados com `node --check` |
 
-## Nota sobre verificação
+Os contadores acima correspondem aos comandos executados em 24/12/2026. O
+registro E32 ainda cita 310 testes em uma rodada de 22/12; esse total não foi
+reproduzido pelo comando atual e seu escopo não foi reconciliado.
 
-Em 22/12/2026, passaram 49 testes do backend (com três avisos de depreciação de dependências/framework), 310 testes do Brain, a compilação Release do cliente Windows e as verificações de sintaxe JavaScript do frontend. Nenhuma versão foi publicada. Esta rodada não fez inspeção visual da aplicação; a prontidão de deploy, o isolamento negativo multiusuário e a persistência de produção continuam sem comprovação.
+Não foram feitos testes ponta a ponta com provedor publicado. O plano Windows
+registra uma inspeção visual maximizada e ainda lista verificações compactas e
+controles pendentes. O build e as suítes locais não comprovam isolamento
+completo, prontidão de deploy ou comportamento em produção.
 
-## Próximas ações técnicas recomendadas
+## Propostas e próximos gates
 
-1. Endurecer recuperação, verificação de domínio, rate limits e sessão antes do beta.
-2. Criar testes negativos de isolamento e de seleção de device no fluxo de chat.
-3. Fazer threat model para sessão, memória, agente, navegador e conectores.
-4. Implementar a primeira tarefa útil da conversa sem depender de IA local instalada.
-5. Manter o controle desktop atual como capability opcional, evoluindo sem abrir shell arbitrário.
+Trate estes itens como trabalho futuro até que exista contrato, implementação e
+evidência para o fluxo correspondente:
+
+1. Configurar e verificar o OIDC de produção, domínios e políticas operacionais.
+2. Migrar persistência, retenção e backup antes de publicar dados de contas reais.
+3. Unificar permissões locais num broker nativo para arquivos, navegador e
+   ações desktop. Os modos de acesso a arquivos ainda não são um broker geral.
+4. Avaliar integração do Brain somente com contrato explícito, isolamento e
+   testes de qualidade próprios.
+5. Projetar inbox, conectores externos, distribuição do app e clientes móveis.
+
+## Fontes de detalhe
+
+- [Limite de dados do workspace local](local-workspace-data-boundary.md)
+- [Plano de computer-use para Windows](windows-computer-use-and-ui-plan.md)
+- [Arquitetura do Brain](brain-integration.md)
+- [Deploy e ambientes](../operations/deployment.md)

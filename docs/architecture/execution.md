@@ -1,5 +1,10 @@
 # Execução de tarefas
 
+**Estado:** contrato de comportamento pretendido. O agente atual cobre apenas
+um conjunto limitado de ações locais; consulte
+[capacidades](../product/capabilities.md) antes de tratar os requisitos abaixo
+como implementação existente.
+
 ## Ciclo obrigatório
 
 1. Interpretar a solicitação e resolver ambiguidades relevantes.

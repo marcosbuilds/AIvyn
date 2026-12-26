@@ -23,6 +23,9 @@
   checkouts, enquanto publicação e prontidão de produção seguem pendentes.
 - A interface AIvyn deve oferecer **Continuar com itsaivyn** e encaminhar a
   pessoa para o serviço, sem cadastro ou senha no fluxo AIvyn.
+- O cliente Windows ainda apresenta uma opção de e-mail em `Release`. Esse
+  estado do código diverge da confirmação acima e da decisão 0014; a divergência
+  precisa ser resolvida antes de tratar a entrada desktop como alinhada.
 - Cada página tem sua própria hierarquia e estados; transições devem ser breves
   e respeitar movimento reduzido. O mapa por página está em
   `docs/experience/page-flows.md`.

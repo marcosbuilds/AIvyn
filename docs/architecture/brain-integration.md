@@ -11,8 +11,8 @@ modelo e permissões reais. Este documento não cria uma integração.
 | Caminho | Função |
 |---|---|
 | `brain/vynbrain/` | Runtime local ativo: percepção, grafo, política, solucionista, agentes e adaptador de composição |
-| brain/runtime/ | Protótipo Rust inativo; fora dos testes, do terminal e da integração de produção |
-| `brain/lab/` | Terminal experimental, Nemotron via cliente NVIDIA do backend, perfil isolado do Chrome, pacotes de skill e inferência VynCore ONNX |
+| `brain/runtime/` | Protótipo Rust inativo de laboratório, separado dos caminhos de produção |
+| `brain/lab/` | Terminal experimental, Nemotron pelo cliente NVIDIA do backend, Chrome isolado, skills e inferência do cabeçote de atribuição MSC ONNX |
 | `brain/experiments/baselines/v04/` | Código e testes da memória textual antiga, preservados para comparação |
 | `brain/data/universal/vyn.json` | Fatos universais fechados de identidade e projeto |
 | `brain/data/universal/behavior-v1.json` | Regras comportamentais universais versionadas, namespace separado do grafo de identidade |
@@ -23,6 +23,10 @@ O antigo caminho `brain/brain/` era uma pasta de projeto chamada `brain/`
 contendo um pacote Python também chamado `brain`. O runtime foi renomeado para
 `vynbrain/`; o legado textual foi movido para `experiments/baselines/v04/`.
 Agora cada diretório tem uma responsabilidade identificável.
+
+`brain/runtime/` segue fora do caminho de produção. Os commits recentes
+acrescentaram recuperação híbrida, episódios opcionais e um protótipo orientado
+a eventos. Esse código de pesquisa não substitui `vynbrain/`.
 
 ## Fluxo local ativo
 
@@ -95,7 +99,10 @@ separado, com revisão, autorização, validade e confirmação; não é lido pe
 
 ## O que foi verificado
 
-- 103 testes do pacote ativo e 38 do baseline v0.4 passaram em 16/12/2026.
+- Um registro de 16/12/2026 cita 103 testes do pacote ativo e 38 do baseline
+  v0.4. Na revisão de 24/12/2026, passaram 262 testes do pacote ativo e 38 do
+  baseline com os comandos atuais registrados no README do Brain. O total
+  antigo é histórico; a diferença de escopo não foi reconciliada.
 - E29 executou 3 especialistas NVIDIA e o compositor Vyn Nemotron 3 Ultra em
   um fixture sintético; a primeira tentativa falhou fechada no contrato de
   saída do planejador, e a execução final passou após explicitar o schema.
@@ -105,7 +112,7 @@ separado, com revisão, autorização, validade e confirmação; não é lido pe
   Nemotron Lightning pela API NVIDIA configurada no backend; o Chrome 159 abriu
   com perfil separado e DevTools limitado ao loopback. Turno e contexto são
   enviados ao provedor remoto; o terminal não inicia Qwen local.
-- O terminal verificou SHA-256 do cabeçote VynCore, encoder, tokenizador e
+- O terminal verificou SHA-256 do cabeçote de atribuição MSC, encoder, tokenizador e
   contrato de features antes da inferência. No primeiro par reservado do MSC,
   classificou corretamente o caso positivo e errou o negativo; isso é uma
   demonstração de execução com um falso positivo, não uma avaliação de qualidade.

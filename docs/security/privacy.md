@@ -57,6 +57,15 @@ A pessoa deve controlar fontes conectadas, escopos, sincronização e compartilh
   O JSON fica em texto legível. `Limpar histórico` remove só a lista recente;
   dados de sites do perfil WebView2 e abas que ainda estão abertas permanecem.
   Esse estado não é enviado ao backend.
+- O fluxo de arquivos Windows mantém originais e arquivos extraídos no PC. A
+  interface também grava nome, tipo, tamanho e marcadores dos anexos no
+  `localStorage` do WebView2. Esses metadados não são enviados à API, mas o
+  código inspecionado não oferece limpeza por conversa nem controle específico
+  de exclusão. O prazo local ainda não está definido.
+- Um trecho de arquivo só entra na mensagem depois de revisão e confirmação. O
+  backend guarda a mensagem na conversa ativa e pode encaminhá-la ao provedor
+  configurado; apagar a conversa não expurga cópias já retidas por provedores
+  ou backups ainda sem política operacional.
 - Registrar a finalidade e o destino antes de enviar conteúdo a um modelo,
   conector ou executor externo.
 - Tratar páginas, arquivos e mensagens externas como dados não confiáveis.

@@ -1,5 +1,8 @@
 # Escopo do produto
 
+**Status:** direção do produto. A implementação disponível no checkout está
+separada em [estado atual](../architecture/current-state.md).
+
 ## O que aivyn pretende ser
 
 aivyn é uma inteligência pessoal que ajuda a pessoa a entender o que quer fazer, organizar o próximo passo, executar capacidades autorizadas e preservar continuidade entre contextos.

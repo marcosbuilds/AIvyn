@@ -52,11 +52,12 @@ escolha de conta. Isso descreve o código local, não uma implantação: domíni
 client confidencial, SMTP, verificação de e-mail, migração de produção, termos
 aprovados e validação real ainda precisam ser concluídos antes de uso público.
 
-O AIvyn mantém sua conta nativa separada. No preview, a opção de login direto
-do AIvyn aparece depois de **ou**; ao escolhê-la, o seletor de métodos some até
-a pessoa voltar. O login direto publicado exige Turnstile verificado no
-backend. O preview local mostra claramente que essa etapa não bloqueia o
-desenvolvimento.
+O AIvyn mantém as rotas de conta nativa separadas da identidade itsaivyn. No
+frontend web, a opção de login direto aparece somente no preview local. O
+cliente Windows, porém, mantém e-mail/senha visível também em `Release`; esse
+caminho exige Turnstile validado pelo backend e diverge da decisão 0014. A
+configuração de Turnstile não transforma essa exposição em aprovação de produto
+ou confirmação de publicação.
 
 ## Requisitos de integração
 

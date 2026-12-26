@@ -1,22 +1,41 @@
-# Capacidades e ambientes
+# Capacidades presentes e propostas
 
-| Ambiente | Capacidades pretendidas | Dependências e limites |
+Este documento distingue o que aparece no checkout atual do que continua sendo
+direção de produto. A lista inclui alterações ainda não commitadas e não
+confirma disponibilidade em uma versão publicada.
+
+## Presente no checkout
+
+| Superfície | O que o código oferece | Limite atual |
 |---|---|---|
-| Mobile | Conversar, solicitar tarefas, receber atualizações, aprovar ações e controlar o PC | Políticas do sistema operacional para execução em segundo plano e notificações |
-| Web | Acesso principal à Vyn, memória, arquivos, atividade, contas e configurações | Conexão com a plataforma e sessão autenticada |
-| Desktop | Ações locais, arquivos e aplicativos autorizados, visualização e controle remoto | Agente instalado, dispositivo ligado, pareado e online |
-| Navegador dedicado | Perfis isolados, sessões, navegação e fluxos web permitidos | Navegador gerenciado, permissões por site e compatibilidade dos serviços |
-| Serviços conectados | Operações por APIs oficiais e escopos concedidos | OAuth/credenciais protegidas, escopos, quotas e termos de cada fornecedor |
-| Mail | Receber, enviar, pesquisar e relacionar mensagens ao contexto | Provedor de caixa postal, entrega, antispam, reputação e conformidade |
+| Web | Conversa, histórico, memória, dispositivos, uso de plano, ramificação de conversa e Biblioteca local | Biblioteca fica no navegador; arquivos não sincronizam pelo backend |
+| Windows | Cliente WPF, WebView2, navegação manual, projetos locais, leitura de texto selecionado e extração ZIP | O modelo não chama o navegador nem recebe acesso geral a arquivos |
+| Agente local | Pareamento e ações de desktop de uma lista fechada, com confirmação no PC | Sem shell arbitrário, visão remota completa ou controle geral de mouse e teclado |
+| Brain Lab | Runtime Python experimental, terminal de laboratório e protótipos separados | Sem integração de produção com backend, app ou frontend |
+| Android e iOS | Diretórios reservados | Nenhum cliente nativo implementado |
 
-No checkout atual, navegação manual existe no app Windows. Automação pelo Brain segue no laboratório e não satisfaz ainda a capacidade de produção.
+As funções do Windows e as alterações recentes do backend estão presentes no
+checkout revisado. Consulte [estado atual](../architecture/current-state.md)
+para comandos, resultados e limitações de verificação.
 
-## Capacidades não equivalem a permissões universais
+## Ainda proposto ou não integrado
 
-Uma conta conectada pode permitir leitura sem permitir envio, publicação, exclusão ou alteração. As permissões precisam ser granulares e visíveis.
+- OIDC configurado e verificado no ambiente de produção
+- Persistência de produção com PostgreSQL, backup e restauração testados
+- Broker local que unifique arquivos, navegador e ações do computador
+- Automação de navegador chamada pelo modelo, com aprovação e evidência por ação
+- Acesso remoto visual e controle completo por celular
+- Inbox, caixa postal e conectores para e-mail, calendário ou outros serviços
+- Clientes nativos móveis e distribuição assinada do Windows
+- Integração do Brain, condicionada a contrato, isolamento e avaliação próprios
 
-Criação automatizada de contas em serviços terceiros só pode acontecer quando os termos e mecanismos oficiais permitirem. CAPTCHA, MFA, bloqueios, limites e outras proteções não devem ser contornados.
+Uma conta ou integração conectada não concede permissão universal. Leitura,
+alteração, publicação e exclusão precisam de escopos e confirmações próprios.
+O produto não contorna CAPTCHA, MFA, limites ou controles de serviços externos.
 
-## Critério de lançamento
+## Gate para a experiência principal
 
-Cada capacidade deve ter: requisitos, permissões, riscos, comportamento em falha, evidências de sucesso e testes automatizados ou manuais documentados.
+Antes de apresentar uma capacidade como pronta, registre a fonte de dados, o
+contrato de permissão, estados de carregamento e falha, acessibilidade,
+comportamento compacto e evidência de sucesso. Inclua revogação ou rollback
+quando a ação produzir efeitos persistentes.

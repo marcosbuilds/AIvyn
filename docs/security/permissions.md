@@ -1,5 +1,9 @@
 # Permissões e aprovações
 
+**Estado:** requisitos de segurança, não catálogo de permissões já disponíveis.
+As capacidades locais presentes estão em
+[estado do checkout](../architecture/current-state.md).
+
 ## Princípio
 
 Conectar um serviço ou dispositivo não concede autorização ilimitada.

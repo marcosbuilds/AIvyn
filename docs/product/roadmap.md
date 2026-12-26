@@ -1,70 +1,51 @@
 # Roadmap proposto
 
-A sequência abaixo é uma proposta de dependências. Não representa cronograma fechado nem compromisso de entrega.
+Este roadmap descreve dependências futuras, não um cronograma aprovado. O
+checkout já contém alguns fluxos locais; nenhum deles, por si só, prova
+prontidão de produção.
 
-## Etapa 1 — Fundamento multiusuário
+## Gates antes de um lançamento com contas reais
 
-- Contas, autenticação, recuperação e sessões.
-- Relacionamento entre usuário e dispositivos.
-- Isolamento de dados por usuário em todos os endpoints e tarefas.
-- Web/mobile utilizáveis sem desktop.
-- Telemetria, auditoria e testes de autorização.
+1. Configurar OIDC, domínios e retorno do app no ambiente publicado.
+2. Migrar a persistência SQLite para uma base apropriada, com ownership,
+   backup, restauração e exclusão verificados.
+3. Repetir testes de autorização e isolamento e revisar o modelo de ameaça.
+4. Inspecionar fluxos essenciais em desktop e larguras compactas.
+5. Confirmar termos legais, retenção e contratos dos provedores usados.
 
-**Saída esperada:** uma pessoa cria uma conta, usa Vyn, encerra a sessão e retoma de outro dispositivo sem acesso cruzado a dados.
+## Próximas integrações propostas
 
-## Etapa 2 — Continuidade e memória
+### Continuidade entre plataformas
 
-- Memória por usuário e escopos de sincronização.
-- Origem, data, confiança, contexto e exclusão.
-- Histórico e estado de tarefas.
-- Recuperação contextual e avaliação de precisão.
+Definir sincronização, conflitos, exportação e exclusão para dados escolhidos
+pela pessoa. A Biblioteca web e os workspaces Windows atuais são locais.
 
-**Saída esperada:** Vyn retoma um trabalho com contexto correto e consegue explicar de onde veio uma informação.
+### Computer-use no Windows
 
-## Etapa 3 — Execução desktop e controle móvel
+Unificar aprovações num broker nativo para arquivos, navegador e ações de
+desktop. Começar pelas capacidades já presentes e manter leitura local
+separada de envio de conteúdo ao modelo remoto. Busca ampla, edição arbitrária,
+comandos e automação de navegador pelo modelo continuam pendentes.
 
-- Múltiplos agentes Windows por conta.
-- Seleção explícita do dispositivo-alvo.
-- Ações locais allowlisted e permissões granulares.
-- Visualização ao vivo, mouse, teclado e transferência segura quando implementados.
-- Canal seguro iniciado pelo agente, revogação e interrupção.
+### Brain
 
-**Saída esperada:** o usuário solicita no celular uma ação permitida no PC vinculado e recebe evidência real do resultado.
+Avaliar uma integração somente depois de definir propriedade de dados,
+isolamento, contrato de memória, política de autorização e testes de qualidade.
+O runtime Python e o protótipo Rust permanecem em pesquisa local.
 
-## Etapa 4 — Navegador dedicado
+### Serviços externos e e-mail
 
-- Distribuição controlada baseada em Chromium ou tecnologia validada.
-- Perfis isolados e armazenamento protegido de sessões.
-- Automação via API oficial quando possível e navegador quando permitido.
-- Aprovação para operações sensíveis e trilha de auditoria.
+Escolher primeiro uma API oficial por necessidade concreta. Definir OAuth,
+escopos, revogação, retenção, tratamento de falhas e custos. Inbox e caixa
+postal exigem provedor e operação reais antes de aparecerem como capacidade.
 
-O cliente Windows já oferece navegação manual em perfil WebView2 separado. O agente de navegador do Brain permanece experimental e isolado; a integração automatizada prevista nesta etapa continua aberta.
+### Aplicativos móveis
 
-**Saída esperada:** Vyn executa fluxos web autorizados em perfil isolado sem acessar indiscriminadamente o navegador pessoal.
-
-## Etapa 5 — Integrações e comunicação
-
-- Contas externas por OAuth/API oficial.
-- Caixa postal `@itsaivyn.com` por provedor apropriado.
-- Integração contextual com mensagens, arquivos e agenda.
-- Políticas de envio e ações externas.
-
-Para e-mail, o primeiro corte é: receber no domínio aivyn; importar Gmail,
-iCloud e outros provedores somente por autorização oficial; apresentar tudo em
-uma caixa; e enviar somente por `@itsaivyn.com`. Rascunho, envio, resposta,
-exclusão e regras começam separados e auditáveis.
-
-**Saída esperada:** Vyn consegue conectar dados e executar fluxos suportados entre serviços.
-
-## Etapa 6 — Especialistas e automações complexas
-
-- Competências especializadas acionadas sob demanda.
-- Verificadores independentes.
-- Planejamento multi-etapa e recuperação.
-- Avaliações de qualidade, custo, latência e confiabilidade.
-
-**Saída esperada:** trabalhos complexos são concluídos com controle e evidências sem introduzir uma “fábrica de agentes” desnecessária.
+Decidir quais fluxos precisam de clientes Android e iOS além do frontend web.
+Notificações e controle de PC dependem de contratos do sistema operacional,
+conectividade e aprovação no computador.
 
 ## Regra de avanço
 
-Não avançar uma etapa apenas porque a interface está pronta. Exigir critérios de segurança, testes de regressão, observabilidade e validação com tarefas reais.
+Uma interface pronta não conclui um gate. Avance só com implementação, testes
+relevantes, evidência de sucesso, comportamento de falha e limites documentados.

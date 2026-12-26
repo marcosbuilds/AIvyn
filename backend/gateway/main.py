@@ -27,7 +27,7 @@ from integrations.local_ai.client import LocalAIUnavailable
 from integrations.ai.router import UnifiedAI
 from integrations.memory.store import OrbitMemoryStore, redact, seed_project_memory
 
-from . import config, conversations, db
+from . import config, conversations, db, usage
 from .auth import hash_password, normalize_email, validate_password, verify_password
 from .desktop_commands import parse_desktop_command
 from .system import KNOWN_APPS, snapshot as system_snapshot
@@ -1013,14 +1013,53 @@ async def ai_status(authorization: str | None = Header(default=None)) -> dict[st
     )
 
 
+@app.get("/api/ai/usage")
+async def ai_usage(authorization: str | None = Header(default=None)) -> dict[str, Any]:
+    principal = _principal_from_header(authorization)
+    if principal is None:
+        raise HTTPException(status_code=401, detail="authorized Aivyn session required")
+    user_id = _owned_user_id(principal)
+    return await asyncio.to_thread(usage.snapshot, user_id)
+
+
+def _reserve_token_bound(messages: list[dict[str, str]], max_tokens: int) -> int:
+    # Byte count is a conservative bound for byte-level tokenizers. Add space
+    # for message framing and the server-owned system instruction.
+    prompt_bound = sum(len(str(message.get("content") or "").encode("utf-8")) + 24 for message in messages)
+    return max(1, prompt_bound + 512 + max_tokens)
+
+
+def _reported_token_total(result: dict[str, Any], fallback: int) -> tuple[int, bool]:
+    reported = result.get("usage")
+    if isinstance(reported, dict):
+        total = reported.get("total_tokens")
+        prompt = reported.get("prompt_tokens", reported.get("input_tokens"))
+        completion = reported.get("completion_tokens", reported.get("output_tokens"))
+        if isinstance(total, int) and not isinstance(total, bool) and total >= 0:
+            return total, False
+        if all(isinstance(value, int) and not isinstance(value, bool) and value >= 0 for value in (prompt, completion)):
+            return prompt + completion, False
+    return fallback, True
+
+
 async def _process_ai_chat(request: AIChatRequest, principal: dict[str, Any], user_id: str) -> dict[str, Any]:
     safe_message = redact(request.message).strip()
+    safe_attachments = [
+        {
+            "name": item.name,
+            "media_type": item.media_type,
+            "size_bytes": item.size_bytes,
+        }
+        for item in request.attachments
+    ]
     try:
         conversation_id, server_messages = conversations.begin_turn(
             user_id=user_id,
             conversation_id=request.conversation_id,
             message_id=request.message_id,
             content=safe_message,
+            attachments=safe_attachments,
+            local_context_approved=request.local_context_approved,
         )
     except conversations.TurnAlreadyExists as exc:
         if exc.response is not None:
@@ -1066,7 +1105,10 @@ async def _process_ai_chat(request: AIChatRequest, principal: dict[str, Any], us
         ):
             raise HTTPException(status_code=409, detail="A conversa foi apagada antes de concluir a resposta.")
         return response
+    reservation_id = ""
+    reserved_tokens = _reserve_token_bound(server_messages, request.max_tokens)
     try:
+        reservation_id = await asyncio.to_thread(usage.reserve, user_id, reserved_tokens)
         async with AI_SEMAPHORE:
             result = await asyncio.wait_for(
                 asyncio.to_thread(
@@ -1077,10 +1119,20 @@ async def _process_ai_chat(request: AIChatRequest, principal: dict[str, Any], us
                 ),
                 timeout=125,
             )
+        actual_tokens, estimated = _reported_token_total(result, reserved_tokens)
+        await asyncio.to_thread(usage.settle, reservation_id, actual_tokens, estimated=estimated)
+        reservation_id = ""
+    except usage.QuotaExceeded as exc:
+        conversations.fail_turn(user_id=user_id, message_id=request.message_id)
+        raise HTTPException(status_code=429, detail=exc.as_detail()) from exc
     except LocalAIUnavailable as exc:
+        if reservation_id:
+            await asyncio.to_thread(usage.release, reservation_id)
         conversations.fail_turn(user_id=user_id, message_id=request.message_id)
         raise HTTPException(status_code=503, detail=f"local Qwen server unavailable: {exc}") from exc
     except Exception:
+        if reservation_id:
+            await asyncio.to_thread(usage.release, reservation_id)
         conversations.fail_turn(user_id=user_id, message_id=request.message_id)
         raise
     content = redact(str(result.get("content") or "Vyn não retornou uma resposta."))
@@ -1092,6 +1144,7 @@ async def _process_ai_chat(request: AIChatRequest, principal: dict[str, Any], us
         "provider": result.get("provider"),
         "fallback": bool(result.get("fallback")),
         "memory_used": bool(result.get("memory_used")) and preference != "never",
+        "token_usage": {"total_tokens": actual_tokens, "estimated": estimated},
         "device_id": principal.get("device_id"),
     }
     if not conversations.complete_turn(
@@ -1164,6 +1217,30 @@ async def conversation_message_status(
     result = await asyncio.to_thread(conversations.find_message, user_id=user_id, message_id=normalized_id)
     if result is None:
         raise HTTPException(status_code=404, detail="Mensagem não encontrada.")
+    return result
+
+
+@app.post("/api/conversations/{conversation_id}/branch")
+async def conversation_branch(
+    conversation_id: str,
+    authorization: str | None = Header(default=None),
+) -> dict[str, Any]:
+    principal = _principal_from_header(authorization)
+    if principal is None:
+        raise HTTPException(status_code=401, detail="authorized Aivyn session required")
+    user_id = _owned_user_id(principal)
+    try:
+        normalized_id = str(uuid.UUID(conversation_id))
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail="Conversa não encontrada.") from exc
+    async with _serialize_conversation(user_id, normalized_id):
+        result = await asyncio.to_thread(
+            conversations.create_branch,
+            user_id=user_id,
+            conversation_id=normalized_id,
+        )
+    if result is None:
+        raise HTTPException(status_code=404, detail="Conversa não encontrada.")
     return result
 
 

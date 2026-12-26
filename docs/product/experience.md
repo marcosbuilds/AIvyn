@@ -1,5 +1,8 @@
 # Experiência principal
 
+**Estado:** princípios e fluxos pretendidos para a experiência. Não confirma
+que cada área ou plataforma esteja implementada; consulte o [estado do checkout](../architecture/current-state.md).
+
 ## Casa da Vyn
 
 `app.itsaivyn.com` é a experiência autenticada principal. O usuário deve encontrar Vyn sem navegar por um conjunto de produtos separados.
