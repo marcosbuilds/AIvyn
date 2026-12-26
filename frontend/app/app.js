@@ -335,7 +335,7 @@ async function restoreAccount() {
 
 function routeName() { return location.hash.replace(/^#/, "") || "home"; }
 function selectRoute(route = routeName()) {
-  const valid = ["home", "activity", "accounts", "memory", "devices", "settings"].includes(route) ? route : "home";
+  const valid = ["home", "memory", "devices", "settings"].includes(route) ? route : "home";
   $$("[data-view]").forEach((view) => view.classList.toggle("is-active", view.dataset.view === valid));
   $$(`[data-route]`).forEach((link) => { if (link.dataset.route === valid) link.setAttribute("aria-current", "page"); else link.removeAttribute("aria-current"); });
   if (location.hash !== `#${valid}`) history.replaceState(null, "", `#${valid}`);

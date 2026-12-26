@@ -1,8 +1,11 @@
 (() => {
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("/sw.js").catch(() => {});
+  }
+
   const host = window.location.hostname.toLowerCase();
   const path = window.location.pathname.replace(/\/+$/, "") || "/";
   const surfacePath = {
-    "account.itsaivyn.com": "/account/",
     "app.itsaivyn.com": "/app/",
     "help.itsaivyn.com": "/help/",
   }[host];

@@ -1,0 +1,27 @@
+/* Opposing diagonal corners distinguish controls from paper surfaces. */
+:root {
+  --aivyn-button-corners: 3px 18px 3px 18px;
+  --aivyn-field-corners: 18px 3px 18px 3px;
+}
+
+body.watercolor-home :is(.primary-action, .nav-login) { border-radius: var(--aivyn-button-corners) !important; }
+
+body.watercolor-login button:not(.account-dialog-close),
+body.watercolor-login .button,
+body.watercolor-login .outline-button {
+  border-radius: var(--aivyn-button-corners) !important;
+}
+body.watercolor-login :is(input:not([type="checkbox"]):not([type="radio"]), textarea, select) {
+  border-radius: var(--aivyn-field-corners) !important;
+}
+body.watercolor-login :is(.email-field, .chat-form) { border-radius: var(--aivyn-field-corners) !important; }
+
+body.watercolor-account button:not(.account-dialog-close),
+body.watercolor-account .button {
+  border-radius: var(--aivyn-button-corners) !important;
+}
+body.watercolor-account :is(input:not([type="checkbox"]):not([type="radio"]), textarea, select, .email-input) {
+  border-radius: var(--aivyn-field-corners) !important;
+}
+
+body.watercolor-recovery .button { border-radius: var(--aivyn-button-corners) !important; }

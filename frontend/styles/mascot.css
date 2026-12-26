@@ -47,7 +47,7 @@ body::before {
 .mascot-png-wrap { display: grid; width: 48px; height: 48px; place-items: center; overflow: visible; user-select: none; -webkit-user-select: none; }
 .mascot-button-image { display: block; width: 48px; height: 48px; object-fit: contain; pointer-events: none; user-select: none; -webkit-user-drag: none; -webkit-user-select: none; }
 .back-icon { display: block; width: 16px; height: 16px; flex: 0 0 16px; object-fit: contain; }
-:where(.login-back, .back-picker, .mobile-back, .recovery-back) { gap: 6px; }
+:where(.login-back, .mobile-back, .recovery-back) { gap: 6px; }
 
 @keyframes mascot-blink {
   0%, 100% { filter: none; transform: translateZ(0) rotateX(var(--mascot-look-y, 0deg)) rotateY(var(--mascot-look-x, 0deg)); }
