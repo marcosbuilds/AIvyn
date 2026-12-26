@@ -1,13 +1,7 @@
-# App local do AIvyn
+# Componentes locais
 
-| Diretório | Responsabilidade |
-|---|---|
-| `windows/` | Cliente desktop WPF e sua primeira tela de login |
-| `desktop_agent/` | Agente local que conecta o PC e pede aprovação para novos dispositivos |
-| `scripts/` | Bootstrap, gateway local, TLS e execução do agente/IA local |
-| `models/` | Modelos locais; não entram em pacotes de deploy |
-| `runtime/` | Binários e perfis locais; não entram em pacotes de deploy |
+`app/` reúne os clientes de plataforma, o agente local e scripts de desenvolvimento. O agente só atua dentro das permissões e aprovações disponíveis no produto.
 
-O cliente desktop não substitui o agente. O primeiro somente apresenta o acesso
-e a sessão do app; o segundo continua responsável por capacidades locais e pela
-decisão final do PC em novos pareamentos.
+Use o SDK indicado pelo projeto para compilar o cliente Windows. Dados de sessão, bancos, logs, caches e artefatos específicos da máquina devem permanecer fora do repositório e dos pacotes de deploy.
+
+Para a divisão de responsabilidades e a fonte canônica de cada componente, consulte [a organização do repositório](../docs/architecture/workspace-organization.md).
