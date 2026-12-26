@@ -1,28 +1,11 @@
-# Dispositivos e continuidade
+# Dispositivos
 
-## Tipos
+O frontend e o backend mantêm conta e dispositivo como registros distintos. O estado de conexão exibido pelo app vem do backend e do agente local.
 
-- Navegador web.
-- Aplicativo móvel.
-- Computador com agente local.
-- Futuras interfaces ou dispositivos autorizados.
+## Aprovação
 
-## Vínculo
+Os pedidos de pareamento chegam ao agente do PC, que apresenta a decisão local. Após aprovação, o backend autoriza o dispositivo. O app apresenta estados de procura, espera de aprovação, conexão, indisponibilidade e tentativa de reconexão.
 
-O usuário inicia o pareamento, vê a identidade do dispositivo, confirma a vinculação e pode revogar o acesso. O dispositivo precisa provar sua identidade em reconexões; o servidor não deve confiar apenas em IP, nome ou User-Agent.
+## Controle
 
-## PC opcional
-
-A ausência de PC não deve bloquear cadastro, conversa, memória, arquivos ou capacidades que rodam na plataforma.
-
-## Conexão do agente
-
-Preferir conexão de saída autenticada do agente até o backend, evitando expor portas locais publicamente. O canal precisa de autenticação mútua adequada, rotação de credenciais, heartbeat, limites de tamanho, proteção contra replay e revogação.
-
-## Roteamento
-
-Toda ação deve ser direcionada a um device_id/agent_id pertencente ao usuário autorizado. É proibido selecionar “o primeiro agente conectado” em uma lista global como critério de roteamento multiusuário.
-
-## Estados visíveis
-
-Desconectado, conectando, aguardando aprovação, conectado, ocupado, indisponível, revogado e erro de sincronização devem ser distintos e honestos.
+O estado de conexão exibido pelo app não representa o resultado de uma operação local.

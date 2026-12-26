@@ -42,3 +42,6 @@ tools/mascot-preview.png
 tools/mascot-frames/
 tools/__pycache__/
 
+
+# Machine-specific data and local license records
+/local/
