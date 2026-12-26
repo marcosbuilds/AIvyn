@@ -18,6 +18,7 @@ local/runtime/chrome-*/
 app/windows/bin/
 app/windows/obj/
 app/windows/dist/
+app/windows/local/
 
 # Legacy mascot models and web-only source duplicate; official sources live in docs/brand/assets/.
 frontend/assets/mascot/*.glb
