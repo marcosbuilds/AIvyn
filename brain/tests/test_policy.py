@@ -1,6 +1,6 @@
 import unittest
 
-from vynbrain.policy import PolicyState, StructuredPolicy, VerifiedOutcome
+from braincore.policy import PolicyState, StructuredPolicy, VerifiedOutcome
 
 
 class StructuredPolicyTests(unittest.TestCase):

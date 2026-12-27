@@ -221,7 +221,7 @@ def audit_delivery(root: Path) -> dict:
         if item["binding"]["files"] and row["edits"]["valid"]:
             for stage, source in (("before", root / "baseline" / t["id"]), ("after", folder / "workspace")):
                 saved = path / stage
-                expected = {p: d for p, d in inventory(source).items() if p.startswith(("data/", "vynbrain/"))}
+                expected = {p: d for p, d in inventory(source).items() if p.startswith(("data/", "braincore/"))}
                 expected.update({p: sha((folder / "workspace" / p).read_bytes()) for p in item["binding"]["files"]})
                 require(inventory(saved) == expected, "saved-test inputs changed")
                 require(delivery._test(saved) == item[stage], "red/green test replay differed")

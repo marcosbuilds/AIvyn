@@ -6,9 +6,9 @@ from unittest.mock import patch
 
 import numpy as np
 
-from vynbrain.candidate_graph import CandidateDecisionGraph, verify_graph
-from vynbrain.candidate_ranking import Candidate, CandidateRanker
-from vynbrain.semantic_artifacts import verify_artifacts
+from braincore.candidate_graph import CandidateDecisionGraph, verify_graph
+from braincore.candidate_ranking import Candidate, CandidateRanker
+from braincore.semantic_artifacts import verify_artifacts
 
 
 class _SemanticStub:
@@ -60,7 +60,7 @@ class CandidateRankerTests(unittest.TestCase):
         self.assertEqual(result["top1_margin"], 0.0)
 
     def test_90_candidate_multiview_snapshot_reuses_cached_vectors(self) -> None:
-        from vynbrain.semantic_context import SemanticContext
+        from braincore.semantic_context import SemanticContext
 
         class CountingEncoder:
             def __init__(self) -> None:
@@ -136,8 +136,8 @@ class CandidateRankerTests(unittest.TestCase):
             ranker.rank("query", [object()])  # type: ignore[list-item]
 
     def test_cache_validation_accepts_80_plus_multiview_budget(self) -> None:
-        with patch("vynbrain.semantic_context.verify_artifacts", return_value={}):
-            from vynbrain.semantic_context import SemanticContext
+        with patch("braincore.semantic_context.verify_artifacts", return_value={}):
+            from braincore.semantic_context import SemanticContext
             context = SemanticContext(cache_entries=1024)
         self.assertEqual(context._cache_entries, 1024)
         with self.assertRaises(ValueError):

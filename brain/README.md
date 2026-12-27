@@ -1,47 +1,43 @@
-# Brain Lab
+# Brain
 
-Pesquisa local e isolada. `brain/` não é deploy root e ainda não está integrado
-ao backend ou aos clientes.
+Brain é o runtime e o ambiente de pesquisa que treina, avalia e entrega modelos
+com evidência prática de qualidade e velocidade. **Loran é o primeiro modelo da
+Brain.** Seu papel é coordenar agentes especializados: os especialistas fazem o
+trabalho de domínio e produzem linguagem; Loran decide quais chamar, em que
+ordem, quando verificar, pedir esclarecimento, continuar ou encerrar. Os pesos
+de Loran não precisam conter o conhecimento de cada especialista nem aprender
+português para cumprir esse papel.
 
-`vynbrain/` continua sendo o runtime Python canônico deste workspace. `runtime/`
-é um protótipo Rust separado. O **Loran** planejado é um modelo neural de
-coordenação: recebe estado estruturado da tarefa e decide quais capacidades ou
-agentes de linguagem chamar, quando verificar, perguntar, emitir progresso,
-continuar ou encerrar. Loran não precisa gerar texto nem substituir os modelos
-de linguagem natural dos especialistas. Uma distribuição comercial de Loran
-pode incluir esses especialistas por trás de uma única API; eles continuam
-componentes separados da política neural. O runtime executa as decisões e
-aplica memória, permissões, privacidade, limites e persistência.
+## Versão e estado do Loran
 
-Há um checkpoint experimental Loran v1 treinado e exportado para ONNX em estado
-local. Sua auditoria identificou um atalho de capacidade que empata com uma regra
-fixa; ainda não há ganho comprovado dos pesos em coordenação de tarefas reais.
-Dois checkpoints de desenvolvimento v2 foram treinados com correções reais.
-Cada um escolheu a mesma estratégia em todo o domínio de entradas variáveis
-do ensaio. Veja os [resultados com Codex](experiments/loran_codex/MXC_RESULTS.md)
-e os [limites do modelo](experiments/loran_model/RESULTS.md). O protótipo Rust usa
-receitas de esforço fixas e chama o mesmo backend de linguagem em vários papéis;
-isso demonstra um fluxo programado. O MiniLM local é um encoder pré-treinado
-usado na recuperação de memória, não o modelo Loran. O experimento MSC antigo
-de atribuição de memória foi arquivado separadamente e não é apresentado como Loran.
+- Identificação de trabalho inicial: **Loran 0.0-alpha.1**.
+- Não há lançamento estável nem versão aprovada para produção.
+- `v1` e `v2` em nomes de experimentos ou checkpoints são rótulos históricos
+  de artefatos de pesquisa; não são versões lançadas do Loran.
+- Checkpoints, regras experimentais e desempenho em dados sintéticos não
+  promovem uma versão. Promoção ou regressão depende de resultado prático
+  medido em tarefas reais, comparado a baselines, com qualidade e custo/tempo
+  observados de ponta a ponta.
 
-O contrato proposto de observação e ação está em
-[`loran/policy-contract.schema.json`](loran/policy-contract.schema.json). Ele
-representa agentes, resultados, memória, perguntas, avisos e limites de ambiente
-por campos tipados e referências opacas, sem entregar texto bruto à política.
-A inferência experimental está em `experiments/loran_model/`; ela não está
-integrada ao runtime canônico. O [piloto Codex](experiments/loran_codex/PROTOCOL.md)
-avalia a execução em cópias de código real. A [rodada v2](experiments/loran_codex/DEVELOPMENT.md)
-separa treino, validação e avaliação de novas tarefas.
+Os estudos atuais não mostram que os pesos de Loran melhoram o resultado contra
+uma regra fixa. O piloto sintético v1 aprendeu um sinal explícito que a regra
+fixa já usa. Os checkpoints de desenvolvimento chamados v2 escolheram uma
+estratégia constante nas famílias testadas. O treinador candidate-level mais
+novo ainda não tem dados contrafactuais adequados para treinar. As avaliações
+práticas disponíveis são pequenas ou incompletas; não aprovam promoção. Veja
+[diagnósticos de treino e custo](experiments/loran_model/RESULTS.md) e
+[estudos em tarefas de código](experiments/loran_codex/MXC_RESULTS.md).
 
-## Componentes
+## Componentes presentes
 
-- `vynbrain/`: runtime Python ativo, conforme as instruções do workspace.
-- `runtime/`: runtime Rust experimental, contrato local NDJSON e memória SQLite.
-- `experiments/baselines/v04/`: baseline textual preservado para comparação.
-- `experiments/memory_attribution/`: experimento MSC estreito, sem orquestração.
-- `lab/`: terminal de pesquisa e integrações isoladas.
-- `local/`: dados, pesos e resultados da máquina; fora do Git e de deploy.
+- `braincore/`: runtime Python ativo do laboratório. Ainda não executa Loran
+  como controlador neural integrado.
+- `runtime/`: protótipo Rust separado, versão de runtime `0.1.8`; não é uma
+  versão do Loran e não contém seus pesos.
+- `loran/`: contrato experimental de observação e ação.
+- `experiments/`: baselines, protocolos, dados e resultados de pesquisa. Os
+  resultados devem ser lidos com seus limites; não são lançamentos de modelo.
+- `local/`: pesos, dados, logs e estado da máquina, fora do Git e de deploy.
 
 ## Verificação local
 
@@ -52,7 +48,8 @@ No PowerShell, a partir desta pasta:
 ..\backend\.venv\Scripts\python.exe -m unittest discover -s experiments\baselines\v04\tests -v
 ```
 
-Os testes do runtime não provam qualidade geral do Brain nem ganho de
-coordenação neural. Para o experimento MSC e o binário Rust, veja seus próprios
-comandos e limites em [memória MSC](experiments/memory_attribution/README.md) e
-[runtime Rust](runtime/README.md).
+Testes de runtime verificam contratos de software; não demonstram qualidade
+prática, ganho dos pesos ou prontidão de produção. A integração de Loran só
+deve ser considerada depois de demonstrar ganho prático replicado sobre
+baselines, com qualidade e velocidade medidas e um caminho reversível de
+execução.

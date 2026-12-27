@@ -1,6 +1,5 @@
 using System.Net.Http;
 using System.Net.Http.Json;
-using System.Net.Mail;
 using System.Text.Json;
 using Aivyn.Windows.Models;
 
@@ -13,25 +12,20 @@ public sealed class AivynAuthClient : IDisposable
     public const string AccountSessionCookieName = "aivyn_account_session";
     private static readonly string[] ApiOrigins = ResolveApiOrigins();
 
-    private readonly HttpClient _httpClient = new() { Timeout = TimeSpan.FromSeconds(20) };
+    private readonly HttpClient _httpClient = new(new SocketsHttpHandler { AllowAutoRedirect = false })
+    {
+        Timeout = TimeSpan.FromSeconds(20)
+    };
 
-    public static string TurnstileSiteKey => Environment.GetEnvironmentVariable("AIVYN_TURNSTILE_SITE_KEY")?.Trim() ?? string.Empty;
     public static Uri ApiBaseUri => new(ApiOrigins[0], UriKind.Absolute);
-
-    public static bool LocalDevelopmentTurnstileBypassEnabled => IsLoopbackOrigin(ApiOrigins[0]) &&
-#if DEBUG
-        true;
-#else
-        string.Equals(Environment.GetEnvironmentVariable("AIVYN_ENV"), "development", StringComparison.OrdinalIgnoreCase) &&
-        string.Equals(Environment.GetEnvironmentVariable("AIVYN_ALLOW_INSECURE_TURNSTILE"), "true", StringComparison.OrdinalIgnoreCase);
-#endif
 
     private static string[] ResolveApiOrigins()
     {
         var configured = Environment.GetEnvironmentVariable("AIVYN_API_ORIGIN")?.Trim().TrimEnd('/');
         if (Uri.TryCreate(configured, UriKind.Absolute, out var configuredUri)
             && configuredUri.Scheme is "http" or "https"
-            && string.IsNullOrEmpty(configuredUri.UserInfo))
+            && string.IsNullOrEmpty(configuredUri.UserInfo)
+            && IsAllowedApiOrigin(configuredUri))
         {
             return [configuredUri.GetLeftPart(UriPartial.Authority).TrimEnd('/')];
         }
@@ -43,65 +37,19 @@ public sealed class AivynAuthClient : IDisposable
 #endif
     }
 
-    private static bool IsLoopbackOrigin(string origin)
+    private static bool IsAllowedApiOrigin(Uri uri)
     {
-        return Uri.TryCreate(origin, UriKind.Absolute, out var uri)
-            && uri.Scheme == Uri.UriSchemeHttp
-            && uri.IsLoopback;
-    }
-
-    public static bool TryNormalizeEmail(string input, out string email)
-    {
-        var normalized = (input ?? string.Empty).Trim().ToLowerInvariant();
-        if (normalized.Length > 254 || !MailAddress.TryCreate(normalized, out var parsed) ||
-            !string.Equals(parsed.Address, normalized, StringComparison.OrdinalIgnoreCase))
-        {
-            email = string.Empty;
-            return false;
-        }
-
-        email = normalized;
-        return true;
-    }
-
-    public async Task<(AuthSession? Session, string? Error)> LoginAsync(string email, string password, string? captchaToken = null, CancellationToken cancellationToken = default)
-    {
-        foreach (var origin in ApiOrigins.Distinct(StringComparer.OrdinalIgnoreCase))
-        {
-            try
-            {
-                using var response = await _httpClient.PostAsJsonAsync(
-                    $"{origin}/api/auth/login",
-                    new { email, password, captcha_token = captchaToken },
-                    cancellationToken);
-                var body = await response.Content.ReadAsStringAsync(cancellationToken);
-                if (response.IsSuccessStatusCode)
-                {
-                    var session = JsonSerializer.Deserialize<AuthSession>(body, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
-                    return session is null || string.IsNullOrWhiteSpace(session.SessionToken) || session.Account is null
-                        ? (null, "A resposta de login não trouxe uma sessão válida.")
-                        : (session, null);
-                }
-
-                if ((int)response.StatusCode is >= 400 and < 500)
-                    return (null, ExtractError(body, "E-mail ou senha incorretos."));
-                return (null, "O serviço não concluiu o login. Tente novamente.");
-            }
-            catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
-            {
-                return (null, "O serviço demorou para responder. Tente novamente.");
-            }
-            catch (HttpRequestException)
-            {
-                return (null, "Não foi possível conectar ao serviço agora.");
-            }
-            catch (JsonException)
-            {
-                return (null, "O serviço respondeu de um jeito inesperado. Tente novamente.");
-            }
-        }
-
-        return (null, "Não foi possível conectar ao serviço agora.");
+#if DEBUG
+        return uri.IsLoopback
+            || (uri.Scheme == Uri.UriSchemeHttps
+                && uri.IsDefaultPort
+                && string.Equals(uri.Host, "api.itsaivyn.com", StringComparison.OrdinalIgnoreCase));
+#else
+        return uri.Scheme == Uri.UriSchemeHttps
+            && uri.IsDefaultPort
+            && (string.Equals(uri.Host, "api.itsaivyn.com", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(uri.Host, "orbit-8781dee9.aclclouds.online", StringComparison.OrdinalIgnoreCase));
+#endif
     }
 
     public async Task<(AuthSession? Session, string? Error)> ExchangeDesktopCodeAsync(

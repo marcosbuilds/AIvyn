@@ -560,7 +560,7 @@ class BrowserNavigationAgent:
         if ranker is None:
             return {"status": "unavailable:ranker_not_injected", "mode": mode, "ids": []}
         try:
-            from vynbrain.candidate_ranking import Candidate
+            from braincore.candidate_ranking import Candidate
             candidates = []
             candidate_targets: dict[str, tuple[str, object]] = {}
             for kind, items in (("element", elements), ("surface", surfaces)):

@@ -1,10 +1,11 @@
 # Brain Runtime Rust Lab 0.1.8
 
 **Estado:** runtime Rust experimental de laboratório, isolado do produto.
-`brain/vynbrain/` continua sendo o runtime canônico; nenhum serviço de produção
-importa este pacote. **Loran é a identidade planejada do modelo neural, não o
-runtime. Este protótipo não inclui pesos próprios nem um artefato executável de
-Loran.**
+`brain/braincore/` continua sendo o runtime canônico; nenhum serviço de produção
+importa este pacote. Brain é o runtime e o ambiente de treino/avaliação/entrega;
+Loran é seu primeiro modelo e coordena agentes especialistas. Esta versão Rust
+`0.1.8` é uma versão do runtime, não uma versão do Loran. **O protótipo não
+inclui pesos próprios nem um artefato executável de Loran.**
 
 O runtime recupera memórias por busca semântica e lexical, mantém objetivos e
 eventos de execução em SQLite por ambiente e proprietário e expõe planos e
@@ -12,8 +13,8 @@ evidências pelo contrato NDJSON `brain-session-event-v5`. O encoder multilingua
 MiniLM é congelado. O backend de linguagem configurado gera texto e raciocínio
 neste protótipo; ele não é o modelo Loran.
 
-O runtime controla memória, formato de plano, política de perguntas, privacidade,
-orquestração de esforço e regras de evidência. `solver` e `humanizer` são
+Este protótipo controla memória, formato de plano, política de perguntas,
+privacidade, orquestração de esforço e regras de evidência. `solver` e `humanizer` são
 políticas compactas, não modelos treinados. `high`, `extra` e `max` fazem
 chamadas sequenciais com papéis delimitados ao mesmo modelo configurado; isso
 não equivale a especialistas independentes. Eventos de progresso mostram a

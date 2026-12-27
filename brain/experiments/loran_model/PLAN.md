@@ -1,5 +1,11 @@
 # Plano de evidência e entrega do Loran
 
+> **Escopo histórico:** este plano contém critérios escritos para estudos
+> anteriores, incluindo a meta experimental de `4×`. Esses critérios não são
+> uma versão do modelo nem uma regra atual de promoção. Dados sintéticos e
+> resultados teóricos servem para depurar o experimento; não contam como ganho
+> prático do Loran. A regra vigente está em `brain/docs/core/decisions.md` (B41).
+
 **Estado:** pesquisa ativa; Gate B não passou na pré-checagem de carga 1/42. A matriz confirmatória Gemini continua fechada. A meta de 4× é um critério a testar, não uma conclusão.
 
 ## Pergunta e métrica
@@ -71,7 +77,7 @@ As rodadas anteriores não falharam por um único motivo. Cada problema muda uma
 
 ### Fase E — Colocar o artefato em uso controlado
 
-- Manter a política ONNX como adapter opcional do laboratório até passar o Gate C. O caminho padrão de `vynbrain` não muda nesta fase.
+- Manter a política ONNX como adapter opcional do laboratório até passar o Gate C. O caminho padrão de `braincore` não muda nesta fase.
 - Host constrói a allowlist e as features tipadas; o modelo só retorna um ID já fornecido. Host valida de novo schema, hash, autorização e efeitos antes de executar. Em erro, incompatibilidade ou incerteza, abstém ou aciona fallback determinístico registrado.
 - Após o Gate C, demonstrar operações em shadow e canário local com rollback. Integrar ao runtime ativo somente com contrato separado e testes de isolamento. A aprovação de qualidade operacional do Gate D continua separada da aprovação de segurança/integridade do artefato.
 

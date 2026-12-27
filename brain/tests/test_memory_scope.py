@@ -4,15 +4,15 @@ import sqlite3
 import tempfile
 import unittest
 
-from vynbrain.graph import CognitiveGraph, ConceptPerceiver, GraphFact, GraphPacket
-from vynbrain.ingestion import ConversationIngestor
-from vynbrain.memory_scope import (
+from braincore.graph import CognitiveGraph, ConceptPerceiver, GraphFact, GraphPacket
+from braincore.ingestion import ConversationIngestor
+from braincore.memory_scope import (
     UNIVERSAL_FACTS, UNIVERSAL_OWNER, UniversalMemory, UniversalMemoryError,
     scoped_memory_payload,
 )
-from vynbrain.persona import SelfPresentationGuard, SelfPresentationViolation
-from vynbrain.pipeline import BrainGate, BrainModelAdapter
-from vynbrain.team import BrainTeam, TeamIntegrityError
+from braincore.persona import SelfPresentationGuard, SelfPresentationViolation
+from braincore.pipeline import BrainGate, BrainModelAdapter
+from braincore.team import BrainTeam, TeamIntegrityError
 
 
 class FixedEncoder:

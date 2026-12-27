@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 from typing import Literal
 
-from vynbrain.global_corrections import (
+from braincore.global_corrections import (
     CorrectionProposal,
     CorrectionSkill,
     GlobalCorrectionAgent,

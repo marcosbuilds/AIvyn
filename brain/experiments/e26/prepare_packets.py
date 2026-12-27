@@ -5,12 +5,12 @@ import hashlib
 import json
 from pathlib import Path
 
-from vynbrain.encoder import FastEmbedEncoder
-from vynbrain.graph import CognitiveGraph, ConceptPerceiver
-from vynbrain.memory_scope import UniversalMemory
-from vynbrain.perception import RuleCueExtractor
-from vynbrain.pipeline import BrainGate, BrainModelAdapter
-from vynbrain.team import BrainTeam
+from braincore.encoder import FastEmbedEncoder
+from braincore.graph import CognitiveGraph, ConceptPerceiver
+from braincore.memory_scope import UniversalMemory
+from braincore.perception import RuleCueExtractor
+from braincore.pipeline import BrainGate, BrainModelAdapter
+from braincore.team import BrainTeam
 from experiments.e19_simulated_aivyn import CONCEPTS
 
 
@@ -83,7 +83,7 @@ def main() -> None:
             "messages": messages,
         })
 
-    code_root = lab / "vynbrain"
+    code_root = lab / "braincore"
     files = (sorted(code_root.glob("*.py"))
              + [Path(__file__), Path(__file__).with_name("protocol.md"),
                 lab / "data" / "universal" / "vyn.json",

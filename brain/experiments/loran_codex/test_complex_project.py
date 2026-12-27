@@ -66,3 +66,38 @@ def test_usage_totals_preserve_missing_values_as_unknown():
         "total_tokens": 42,
     }
 
+
+def test_cell_aggregator_writes_a_completed_record_without_live_cli(tmp_path, monkeypatch):
+    root = tmp_path / "study"
+    baseline = root / "baseline"
+    (baseline / "frontend" / "app").mkdir(parents=True)
+    (baseline / "frontend" / "app" / "index.html").write_text("base", encoding="utf-8")
+    (baseline / "COMPLEX_PROJECT.md").write_text("brief", encoding="utf-8")
+    (baseline / "COMPLEX_PROJECT_SCORING.md").write_text("rubric", encoding="utf-8")
+    frozen = inventory(baseline)
+    spec = {
+        "loran_decision": {"strategy": "defensive_validation"},
+        "provenance": {"source_sha256": sha(canonical(frozen))},
+    }
+    gateway_result = {
+        "status": "completed", "wall_ms": 12, "cli_process_ms": 10,
+        "sandbox_preflight_ms": 2, "usage": {"input_tokens": 4, "output_tokens": 2,
+                                             "cached_input_tokens": 1, "total_tokens": 6},
+        "event_telemetry": {"tool_started": {}, "tool_completed": {},
+                            "quiet_interval_count_over_2s": 0,
+                            "longest_between_event_interval_ms": 5},
+    }
+
+    def fake_phase(_work, _folder, phase, _prompt, _gap):
+        return {"phase": phase["id"], "role": phase["role"],
+                "gateway_result": gateway_result, "final_answer": "Done",
+                "inter_phase_host_gap_from_previous_ms": None}
+
+    monkeypatch.setattr(study, "_phase_result", fake_phase)
+    record = study._execute_cell(root, spec, {"run_id": "build-01", "rep": 1, "arm": "pure"})
+
+    assert record["execution_ok"] is True
+    assert record["final_answer"] == "Done"
+    assert record["usage"]["total_tokens"] == 6
+    assert (root / "runs" / "build-01" / "record.json").is_file()
+

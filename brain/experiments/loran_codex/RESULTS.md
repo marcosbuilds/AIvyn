@@ -1,5 +1,9 @@
 # Primeiro diagnóstico do Loran com Codex
 
+> `v1` e `v2` neste histórico são rótulos de checkpoints/rodadas, não versões de
+> produto. O documento preserva a evidência e as falhas daquele estudo; a
+> primeira identificação de trabalho do modelo é `0.0-alpha.1` conforme B41.
+
 **Histórico da primeira tentativa.** A rodada seguinte resolveu o bloqueio do
 sandbox, executou o comparativo e treinou dois modelos experimentais.
 Veja os [resultados com MXC](MXC_RESULTS.md).
@@ -48,7 +52,7 @@ e `order-ablation.json`. Checkpoint:
   Os testes do agente não substituem o grader preservado pelo host.
 - `brain/README.md`: corrigida a informação obsoleta de que nenhum peso existia.
 
-O runtime canônico `vynbrain/`, backend, frontend, checkpoints anteriores e
+O runtime canônico `braincore/`, backend, frontend, checkpoints anteriores e
 defaults do treinador v2 não foram alterados. Não houve deploy ou integração de
 Loran em produção.
 
@@ -150,7 +154,7 @@ Verificação final executada no ambiente do projeto, a partir de `brain/`:
   **456 passed, 1 skipped**, 116,49 s, exit code 0. O motivo do skip não é
   detalhado pela saída `-q` capturada; não foi contado como aprovação.
 - Checagem final do diff e whitespace: sem erro. Nenhuma alteração em
-  `vynbrain/` ou nos arquivos anteriores de `loran_model/`.
+  `braincore/` ou nos arquivos anteriores de `loran_model/`.
 
 Log completo: `local/brain-loran-codex-full-tests-20261226.log`. Uma primeira
 coleta da suíte detectou colisão de nome com o `test_run.py` preexistente; o teste

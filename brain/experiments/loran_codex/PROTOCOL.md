@@ -1,5 +1,9 @@
 # Loran / Codex: trabalho verificável em código real
 
+> Nomes como `loran_v1` identificam braços experimentais congelados neste
+> protocolo. Não são versões lançadas do Loran e os resultados não promovem uma
+> versão sem ganho prático replicado de qualidade e velocidade.
+
 ## Pergunta e autorização
 
 O usuário pediu um time GPT-6 Luna com esforço máximo, um gateway Codex e uma
@@ -14,7 +18,7 @@ o commit para identificar uma árvore suja.
 
 ## Evidência inicial
 
-- Runtime canônico: `brain/vynbrain/`; Rust permanece protótipo inativo.
+- Runtime canônico: `brain/braincore/`; Rust permanece protótipo inativo.
 - Há pesos v1 em `local/runtime/brain-loran/models/`, ainda sem integração ao
   runtime. A auditoria existente mostra empate com regra fixa e dependência do
   bit explícito de correspondência de capacidade.

@@ -102,7 +102,7 @@ adicionadas depois, dentro do mesmo domínio de tarefa.
 
 ### Registro da implementação inicial E32
 
-- `compileall` passou para `brain/lab` e `brain/vynbrain` pelo CMD.
+- `compileall` passou para `brain/lab` e `brain/braincore` pelo CMD.
 - Na rodada inicial: 189 testes do Brain passaram.
 - Suíte do backend: 49 testes passaram; há três avisos de depreciação em
   dependências e inicialização FastAPI já existentes.
@@ -135,7 +135,7 @@ A suíte atual do Brain passou: 262 testes. Esse total cobre o pacote ativo e os
 ### Correção de ciclo e progresso
 
 - `..\backend\.venv\Scripts\python.exe -m unittest discover -s tests -q` em `brain/`: 173 testes passaram.
-- `..\backend\.venv\Scripts\python.exe -m compileall -q lab vynbrain` passou.
+- `..\backend\.venv\Scripts\python.exe -m compileall -q lab braincore` passou.
 - `cmd /c app\scripts\start-brain-lab.cmd --help` na raiz do workspace passou.
 - NVIDIA e Chrome isolado abriram `https://example.com/`; o runtime confirmou a navegação, respondeu que a página ficou aberta e o alvo permaneceu inspecionável após concluir.
 - No mesmo terminal e no mesmo alvo, uma segunda mensagem pediu o título de `example.com`; a NVIDIA respondeu `Example Domain` sem pedir `continue` e deixou a guia aberta.

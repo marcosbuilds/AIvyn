@@ -43,5 +43,5 @@ de promover novas regras.
 
 ## Fingerprints do teste
 
-- `vynbrain/perception.py`: `a14987e789cb8c3b72b83479edcc99204c27e4f98e1e4826b7bcad4cd6004dd3`
+- `braincore/perception.py`: `a14987e789cb8c3b72b83479edcc99204c27e4f98e1e4826b7bcad4cd6004dd3`
 - `tests/test_behavior_style.py`: `4e5ce1ef6713a73166e3f5d8da7324e7d53373ec822840ad59a50ed6929147eb`

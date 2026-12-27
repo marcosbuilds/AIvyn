@@ -66,7 +66,7 @@ O resultado (`local/experiments/e20-nemotron-brain-reader.json`) compara tokens 
 
 ## E21 — holdout interno de 240 turnos
 
-Antes da execução, congelar `brain/vynbrain/perception.py` e `brain/vynbrain/pipeline.py`; `experiments/e21_unseen_holdout.py` grava SHA-256 de ambos no resultado. São 120 frases novas em relação a E19 (oito perfis e quatro grupos de tarefa/estado/abstenção), em variantes direta e longa. O protocolo passa cada entrada pelo `BrainGate`, usa os mesmos oito grafos sintéticos e 1.000 episódios irrelevantes por proprietário, e compara ativações, candidatos de perfil, estados temporários, tarefas, supressão de perfil de terceiros e abstenção contra gold do fixture. Resultado sem texto fica em `local/experiments/e21-unseen-holdout.json`.
+Antes da execução, congelar `brain/braincore/perception.py` e `brain/braincore/pipeline.py`; `experiments/e21_unseen_holdout.py` grava SHA-256 de ambos no resultado. São 120 frases novas em relação a E19 (oito perfis e quatro grupos de tarefa/estado/abstenção), em variantes direta e longa. O protocolo passa cada entrada pelo `BrainGate`, usa os mesmos oito grafos sintéticos e 1.000 episódios irrelevantes por proprietário, e compara ativações, candidatos de perfil, estados temporários, tarefas, supressão de perfil de terceiros e abstenção contra gold do fixture. Resultado sem texto fica em `local/experiments/e21-unseen-holdout.json`.
 
 E21 é um desafio interno não visto por E19, mas ainda é autoria do laboratório e não tem anotação dupla. Não alterar regras em resposta ao resultado e depois chamar o mesmo arquivo de holdout: qualquer correção exige uma nova versão de holdout com hash e gold novos. Nenhuma chamada ao modelo é feita em E21; tokens são cobertos separadamente por E20.
 

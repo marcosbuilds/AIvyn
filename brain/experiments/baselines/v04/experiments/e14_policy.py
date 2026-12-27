@@ -6,7 +6,7 @@ from pathlib import Path
 
 from experiments.baselines.v04.brain.agenda import AgendaRuntime, ReasoningAgenda, Requirement
 from experiments.baselines.v04.brain.core import Budget, Runtime, Scope
-from vynbrain.policy import PolicyState, StructuredPolicy, VerifiedOutcome
+from braincore.policy import PolicyState, StructuredPolicy, VerifiedOutcome
 from experiments.baselines.v04.experiments.dataset import CASES, NOW, build
 
 

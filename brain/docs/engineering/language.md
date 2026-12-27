@@ -27,4 +27,4 @@ ReasoningAgenda v1 e TemporalRepository v0.3 são APIs determinísticas do runti
 
 ## PolicyIR v1 (fora da VCL)
 
-`brain/vynbrain/policy.py` serializa um controlador simbólico em JSON: versão, faixas enum, braço de recuperação e somas agregadas de resultados verificados. Não interpreta linguagem natural, não executa operações e não guarda exemplos. É uma política de seleção pós-avaliação, separada da VCL-IR v0 e da proposta do Planner. Atualização em execução contínua/background não está habilitada; não importar política de outra origem sem validação estrita de versão, esquema e procedência.
+`brain/braincore/policy.py` serializa um controlador simbólico em JSON: versão, faixas enum, braço de recuperação e somas agregadas de resultados verificados. Não interpreta linguagem natural, não executa operações e não guarda exemplos. É uma política de seleção pós-avaliação, separada da VCL-IR v0 e da proposta do Planner. Atualização em execução contínua/background não está habilitada; não importar política de outra origem sem validação estrita de versão, esquema e procedência.

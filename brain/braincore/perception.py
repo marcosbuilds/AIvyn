@@ -218,15 +218,13 @@ _STATE_VALUE_DOMAIN = {
 
 
 def fuse_concept_activations(semantic_ids: tuple[str, ...] | set[str], result: TurnPerception) -> tuple[str, ...]:
-    """Combine local semantic candidates with explicit, auditable turn cues."""
+    """Combine bounded semantic candidates with explicit, auditable turn cues.
+
+    A rule cue can confirm one part of a request without invalidating semantic
+    candidates for its other intents. The perceiver bounds semantic candidates;
+    set union keeps overlaps with explicit cues deduplicated.
+    """
     semantic = set(semantic_ids)
-    explicit_cues = bool(
-        result.concept_anchors or result.profile_signals or result.current_constraints
-        or result.current_states or result.task_areas
-    )
-    if explicit_cues:
-        # A direct ontology/rule cue outranks nearby ambiguous embedding hits.
-        semantic.clear()
     semantic.update(result.concept_anchors)
     semantic.update(signal.concept_id for signal in result.profile_signals)
     semantic.update(result.task_areas)

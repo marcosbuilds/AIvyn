@@ -1,6 +1,8 @@
 # Arquitetura cognitiva
 
-**Hipótese**, exceto invariantes em decisions.md. VCA (Vyn Cognitive Architecture) é nome de trabalho. Não é um modelo treinado, nem reprodução biológica; combina memória externa, operações simbólicas, recuperação e modelos substituíveis.
+**Escopo:** esta página descreve subsistemas e hipóteses do runtime Brain em pesquisa; não define o objetivo completo do produto. Brain é o runtime e o ambiente para treinar, avaliar e entregar modelos. Loran é seu primeiro modelo e coordena agentes especialistas. Os componentes de memória, regras e recuperação descritos aqui são capacidades candidatas do runtime; só fazem parte da solução final se ajudarem Loran e os agentes a melhorar qualidade ou velocidade em tarefas reais.
+
+**Hipótese**, exceto invariantes em decisions.md. VCA (Vyn Cognitive Architecture) é nome de trabalho, não um modelo treinado nem uma reprodução biológica. Os rótulos v0.x abaixo identificam fases históricas de implementação e não versões de Loran.
 
 ## Diferencial a testar: computação orientada à lacuna
 
@@ -24,7 +26,7 @@ Quatro planos independentes: memória (fatos, origem e relações), execução (
 
 ## Protótipo Rust separado
 
-brain/runtime/ contém um protótipo de pesquisa independente em Rust. Ele não define a arquitetura ativa, não é consumido pelo terminal experimental e não está conectado ao backend. A implementação Python de referência permanece em brain/vynbrain/.
+brain/runtime/ contém um protótipo de pesquisa independente em Rust. Ele não define a arquitetura ativa, não é consumido pelo terminal experimental e não está conectado ao backend. A implementação Python de referência permanece em brain/braincore/.
 
 ## Caminhos
 
@@ -46,11 +48,11 @@ Começar em processo único e SQLite. O protótipo varre registros permitidos, p
 
 [Temporal Runtime](time.md) atravessa os quatro planos existentes, não cria outra autoridade de memória. Clock fornece o referencial ao gateway; Calendar e Diary consultam ou propõem registros versionados; Temporal Context materializa referências sob demanda. Agenda cognitiva recebe lacunas temporais apenas quando necessárias. A preparação por gatilhos é hipótese e respeita B12/B15; fallback síncrono obrigatório. O cache não substitui o serviço de commit/autorização.
 
-Na implementação atual, ClockSnapshot, revisões locais de evento/diário, TemporalSnapshot de referências e cache efêmero estão em `brain/vynbrain/temporal.py`. A agenda antiga permanece em `brain/experiments/baselines/v04/brain/agenda.py`; a política simbólica está em `brain/vynbrain/policy.py`. São protótipos locais com chamador confiável e fixtures sintéticos. O módulo temporal não está conectado ao BrainGate. Coverage/sync real, revalidação pelo gateway, cache persistente e preparação em background continuam pendentes.
+Na implementação atual, ClockSnapshot, revisões locais de evento/diário, TemporalSnapshot de referências e cache efêmero estão em `brain/braincore/temporal.py`. A agenda antiga permanece em `brain/experiments/baselines/v04/brain/agenda.py`; a política simbólica está em `brain/braincore/policy.py`. São protótipos locais com chamador confiável e fixtures sintéticos. O módulo temporal não está conectado ao BrainGate. Coverage/sync real, revalidação pelo gateway, cache persistente e preparação em background continuam pendentes.
 
 ## Substrato associativo v0.6 (experimento)
 
-O caminho de memória estruturada implementado em `brain/vynbrain/graph.py` usa tabelas
+O caminho de memória estruturada implementado em `brain/braincore/graph.py` usa tabelas
 SQLite de nós e arestas. Cada aresta tem proprietário, sujeito, predicado
 tipado, objeto, confiança, instante observado, janela de validade, estado e
 referência opaca da evidência. O caminho não grava frases de conversa, resumos
@@ -106,7 +108,7 @@ especialistas NVIDIA com entradas temporárias e saídas fechadas por allowlists
 Ele não roda no `BrainGate`, não grava memória e não autoriza ferramentas. Os
 oito papéis locais não são oito modelos ou processos autônomos.
 
-As competências ficam em `vynbrain/skills.py`, associadas por IDs exatos de
+As competências ficam em `braincore/skills.py`, associadas por IDs exatos de
 tarefas locais. O roteador remoto só escolhe entre competências já ativadas
 pelo Brain ou `none`. O revisor de plano só pode devolver fatos, checagens,
 slots e áreas presentes no turno; o crítico só pode usar códigos e referências
@@ -135,9 +137,9 @@ independentes. A hipótese das camadas anatômicas triúnicas é rejeitada pela
 neurociência contemporânea; redes funcionais descritas como sobrepostas e
 dinâmicas dão uma analogia de software mais segura.
 
-O runtime Python ativo está em `brain/vynbrain/`. O antigo `core.py`, Store,
+O runtime Python ativo está em `brain/braincore/`. O antigo `core.py`, Store,
 recuperação associativa textual, agenda e VCL ficam em
 `brain/experiments/baselines/v04/`; não são importados pelo runtime atual.
 E16/E17 seguem executáveis como comparação. Nenhum banco histórico local foi
-migrado. `vynbrain/temporal.py` mantém registros de fonte de agenda/diário em
+migrado. `braincore/temporal.py` mantém registros de fonte de agenda/diário em
 repositório separado e não está ligado ao `BrainGate`.

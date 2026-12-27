@@ -203,9 +203,22 @@ def _error_response(request: Request, status_code: int, message: str, *, code: s
 
 @app.middleware("http")
 async def request_id_middleware(request: Request, call_next):
-    request.state.request_id = request.headers.get("x-request-id", "").strip()[:80] or secrets.token_hex(8)
+    candidate = request.headers.get("x-request-id", "").strip()[:80]
+    request.state.request_id = candidate if re.fullmatch(r"[A-Za-z0-9._:-]{1,80}", candidate) else secrets.token_hex(8)
     response = await call_next(request)
     response.headers["X-Request-ID"] = request.state.request_id
+    if request.url.path.startswith("/api/"):
+        route_name = getattr(request.scope.get("route"), "name", "unmatched")
+        method = request.method if re.fullmatch(r"[A-Z]{1,12}", request.method) else "UNKNOWN"
+        outcome = "completed" if response.status_code < 400 else "rejected"
+        logger.info(
+            "security api_access route=%s method=%s status=%s outcome=%s request_id=%s",
+            route_name,
+            method,
+            response.status_code,
+            outcome,
+            request.state.request_id,
+        )
     return response
 
 
@@ -619,7 +632,9 @@ async def account_signup(
     http_request: Request,
     response: Response,
 ) -> dict[str, Any]:
+    logger.info("security account_signup outcome=attempt request_id=%s", _request_id(http_request))
     if config.ENVIRONMENT != "development":
+        logger.warning("security account_signup outcome=unavailable request_id=%s", _request_id(http_request))
         raise HTTPException(status_code=503, detail="A criação de contas AIvyn está indisponível até a confirmação de e-mail ser ativada.")
     if not request.terms_accepted:
         raise HTTPException(status_code=422, detail="Leia e aceite os termos do AIvyn antes de criar sua conta.")
@@ -658,10 +673,12 @@ async def account_signup(
             profile=profile,
         )
     except Exception as exc:
+        logger.warning("security account_signup outcome=rejected error=%s request_id=%s", exc.__class__.__name__, _request_id(http_request))
         logger.warning("account creation rejected: %s", exc.__class__.__name__)
         raise HTTPException(status_code=400, detail="Não foi possível criar essa conta agora.") from exc
     token = db.issue_account_session(user_id=user_id, user_agent=http_request.headers.get("user-agent"))
     db.mark_audit_event(user_id=user_id, event="account_created")
+    logger.info("security account_signup outcome=accepted request_id=%s", _request_id(http_request))
     _set_account_session_cookie(response, token)
     response.headers["Cache-Control"] = "no-store"
     payload = {"status": "created", "account": _public_account(user)}
@@ -679,21 +696,30 @@ async def account_login(
     http_request: Request,
     response: Response,
 ) -> dict[str, Any]:
+    logger.info("security account_login outcome=attempt request_id=%s", _request_id(http_request))
     if not _login_allowed(http_request):
+        logger.warning("security account_login outcome=rate_limited request_id=%s", _request_id(http_request))
         raise HTTPException(status_code=429, detail="Muitas tentativas. Tente novamente em alguns minutos.")
-    await _verify_turnstile(request.captcha_token)
+    try:
+        await _verify_turnstile(request.captcha_token)
+    except HTTPException as exc:
+        logger.warning("security account_login outcome=verification_rejected status=%s request_id=%s", exc.status_code, _request_id(http_request))
+        raise
     try:
         email = normalize_email(request.email)
     except ValueError as exc:
         _record_login_failure(http_request)
+        logger.warning("security account_login outcome=credentials_rejected request_id=%s", _request_id(http_request))
         raise HTTPException(status_code=401, detail="E-mail ou senha incorretos.") from exc
     user = db.get_user_by_email(email)
     if not user or user.get("status") != "active" or not verify_password(request.password, user["password_hash"]):
         _record_login_failure(http_request)
+        logger.warning("security account_login outcome=credentials_rejected request_id=%s", _request_id(http_request))
         raise HTTPException(status_code=401, detail="E-mail ou senha incorretos.")
     _clear_login_failures(http_request)
     db.touch_user_login(user["user_id"])
     db.mark_audit_event(user_id=user["user_id"], event="account_login")
+    logger.info("security account_login outcome=accepted request_id=%s", _request_id(http_request))
     token = db.issue_account_session(user_id=user["user_id"], user_agent=http_request.headers.get("user-agent"))
     _set_account_session_cookie(response, token)
     response.headers["Cache-Control"] = "no-store"
@@ -736,6 +762,7 @@ def _identity_ui_redirect(
 
 @app.get("/api/auth/itsaivyn/start")
 async def start_itsaivyn_login(request: Request):
+    logger.info("security identity_login outcome=attempt request_id=%s", _request_id(request))
     desktop_flow = None
     popup_state = None
     if request.query_params.get("desktop") == "1":
@@ -745,6 +772,7 @@ async def start_itsaivyn_login(request: Request):
                 request.query_params.get("state", ""),
             )
         except ValueError as exc:
+            logger.warning("security identity_login outcome=invalid_desktop_return request_id=%s", _request_id(request))
             raise HTTPException(status_code=400, detail="retorno do app inválido") from exc
         desktop_flow = {
             "return_uri": return_uri,
@@ -760,6 +788,7 @@ async def start_itsaivyn_login(request: Request):
         request.session["aivyn_popup_origin"] = popup_origin
 
     if not config.IDENTITY_OIDC_ENABLED:
+        logger.warning("security identity_login outcome=identity_unavailable request_id=%s", _request_id(request))
         return _identity_ui_redirect("unavailable", desktop_flow, popup_state, popup_origin if popup_state else None)
     if desktop_flow:
         request.session["aivyn_desktop_flow"] = desktop_flow
@@ -770,6 +799,7 @@ async def start_itsaivyn_login(request: Request):
             **({"ui_mode": "popup"} if popup_state else {}),
         )
     except Exception as exc:
+        logger.warning("security identity_login outcome=start_failed error=%s request_id=%s", exc.__class__.__name__, _request_id(request))
         logger.warning("identity authorization could not start: %s", exc.__class__.__name__)
         return _identity_ui_redirect("unavailable", desktop_flow, popup_state, popup_origin if popup_state else None)
 
@@ -842,6 +872,7 @@ async def finish_itsaivyn_login(request: Request):
     except Exception as exc:
         # The identity library validates state, nonce, issuer, audience,
         # expiration and the signed ID token. Never echo provider details.
+        logger.warning("security identity_callback outcome=rejected error=%s request_id=%s", exc.__class__.__name__, _request_id(request))
         logger.warning("identity callback rejected: %s", exc.__class__.__name__)
         return _identity_ui_redirect("sign_in_failed", desktop_flow, popup_state, popup_origin)
 
@@ -865,7 +896,10 @@ async def exchange_itsaivyn_login_ticket(request: Request):
         ),
     )
     if exchanged:
+        logger.info("security identity_ticket_exchange outcome=accepted request_id=%s", _request_id(request))
         _set_account_session_cookie(response, exchanged["session_token"])
+    else:
+        logger.warning("security identity_ticket_exchange outcome=rejected request_id=%s", _request_id(request))
     response.delete_cookie(
         OIDC_TICKET_COOKIE,
         path="/api/auth/itsaivyn/session",
@@ -884,12 +918,15 @@ async def issue_desktop_auth_code(
     http_request: Request,
     authorization: str | None = Header(default=None),
 ) -> dict[str, Any]:
+    logger.info("security desktop_code_issue outcome=attempt request_id=%s", _request_id(http_request))
     session = _account_session_from_header(authorization)
     if session is None:
+        logger.warning("security desktop_code_issue outcome=session_rejected request_id=%s", _request_id(http_request))
         raise HTTPException(status_code=401, detail="active Aivyn account session required")
     try:
         return_uri = _validate_desktop_return_uri(request.return_uri, request.state)
     except ValueError as exc:
+        logger.warning("security desktop_code_issue outcome=return_uri_rejected request_id=%s", _request_id(http_request))
         raise HTTPException(status_code=400, detail="retorno do app inválido") from exc
     issued = db.issue_desktop_auth_code(
         user_id=session["user_id"],
@@ -898,9 +935,11 @@ async def issue_desktop_auth_code(
         state=request.state,
     )
     if issued is None:
+        logger.warning("security desktop_code_issue outcome=rate_limited request_id=%s", _request_id(http_request))
         raise HTTPException(status_code=429, detail="Muitas tentativas de conectar o app. Tente novamente em instantes.")
     code, expires_at = issued
     db.mark_audit_event(user_id=session["user_id"], event="desktop_auth_code_issued")
+    logger.info("security desktop_code_issue outcome=issued request_id=%s", _request_id(http_request))
     return {
         "status": "issued",
         "code": code,
@@ -914,9 +953,11 @@ async def exchange_desktop_auth_code(
     request: DesktopAuthExchangeRequest,
     http_request: Request,
 ) -> dict[str, Any]:
+    logger.info("security desktop_code_exchange outcome=attempt request_id=%s", _request_id(http_request))
     try:
         return_uri = _validate_desktop_return_uri(request.return_uri, request.state)
     except ValueError as exc:
+        logger.warning("security desktop_code_exchange outcome=return_uri_rejected request_id=%s", _request_id(http_request))
         raise HTTPException(status_code=400, detail="retorno do app inválido") from exc
     exchanged = db.exchange_desktop_auth_code(
         code=request.code,
@@ -925,9 +966,11 @@ async def exchange_desktop_auth_code(
         user_agent=http_request.headers.get("user-agent"),
     )
     if exchanged is None:
+        logger.warning("security desktop_code_exchange outcome=code_rejected request_id=%s", _request_id(http_request))
         raise HTTPException(status_code=401, detail="código de login do app inválido ou expirado")
     user = exchanged["user"]
     db.mark_audit_event(user_id=user["user_id"], event="desktop_auth_code_exchanged")
+    logger.info("security desktop_code_exchange outcome=accepted request_id=%s", _request_id(http_request))
     return {
         "status": "ok",
         "account": _public_account(user),
@@ -939,13 +982,16 @@ async def exchange_desktop_auth_code(
 @app.get("/api/auth/me")
 async def account_me(
     response: Response,
+    http_request: Request,
     authorization: str | None = Header(default=None),
 ) -> dict[str, Any]:
     session = _account_session_from_header(authorization)
     if session is None:
+        logger.warning("security account_session_check outcome=rejected request_id=%s", _request_id(http_request))
         raise HTTPException(status_code=401, detail="active Aivyn account session required")
     user = db.get_user(session["user_id"])
     if user is None:
+        logger.warning("security account_session_check outcome=account_missing request_id=%s", _request_id(http_request))
         raise HTTPException(status_code=401, detail="account no longer exists")
     if response is not None:
         response.headers["Cache-Control"] = "no-store"
@@ -956,14 +1002,19 @@ async def account_me(
 @app.post("/api/auth/logout")
 async def account_logout(
     response: Response,
+    http_request: Request,
     authorization: str | None = Header(default=None),
 ) -> dict[str, str]:
+    logger.info("security account_logout outcome=attempt request_id=%s", _request_id(http_request))
     token = authorization[7:].strip() if authorization and authorization.startswith("Bearer ") else ""
     session = db.validate_account_session(token) if token else None
     if token:
         db.revoke_account_session(token)
     if session:
         db.mark_audit_event(user_id=session["user_id"], event="account_logout")
+        logger.info("security account_logout outcome=revoked request_id=%s", _request_id(http_request))
+    else:
+        logger.warning("security account_logout outcome=session_not_active request_id=%s", _request_id(http_request))
     if response is not None:
         _delete_account_session_cookie(response)
         response.headers["Cache-Control"] = "no-store"
@@ -1887,4 +1938,3 @@ async def backend_root():
 
 if config.FRONTEND_DIR.is_dir():
     app.mount("/", StaticFiles(directory=config.FRONTEND_DIR, html=True), name="frontend")
-

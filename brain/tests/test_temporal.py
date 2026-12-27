@@ -2,7 +2,7 @@ import unittest
 import sqlite3
 from datetime import date, datetime
 
-from vynbrain.temporal import (
+from braincore.temporal import (
     AmbiguousLocalTime, CalendarEventRevision, ClockSnapshot, DiaryEntry,
     NonexistentLocalTime, TemporalAccess, TemporalRepository, TimeWindow,
     TemporalContextPreparer, TemporalCoverage, TemporalSnapshotCache,

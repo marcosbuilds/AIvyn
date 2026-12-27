@@ -90,7 +90,7 @@ def collect(root: Path, task: dict, cell: dict, row: dict, *, dev: bool) -> dict
         # Never import the generated Python into the host interpreter.
         for label, source in (("before", original), ("after", parent)):
             dest = folder / label
-            shutil.copytree(source / "vynbrain", dest / "vynbrain",
+            shutil.copytree(source / "braincore", dest / "braincore",
                             ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
             shutil.copytree(original / "data", dest / "data")
             for f in files:

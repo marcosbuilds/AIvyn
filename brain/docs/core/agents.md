@@ -1,5 +1,19 @@
 # Equipes e especialistas
 
+## Papel do Loran na equipe alvo
+
+Loran é o primeiro modelo da Brain e coordena os agentes especialistas. Os
+especialistas carregam a competência de domínio e executam o trabalho; Loran
+decide quem chamar, como coordenar as etapas e quando verificar ou parar. Essa
+separação não exige que os pesos de Loran contenham o conhecimento dos
+especialistas nem que Loran gere a resposta em português.
+
+O estado descrito abaixo é implementação do laboratório, não a equipe alvo
+completa: a maioria dos papéis de `BrainTeam` é determinística, e os poucos
+especialistas LLM são opt-in. A política Loran ainda não está integrada a esse
+runtime. Nomes de versão de estudos e checkpoints são identificadores de
+experimento, nunca versões lançadas do modelo.
+
 ## Agente de navegação do laboratório
 
 `brain/lab/browser_agent.py` define o `BrowserNavigationAgent`, uma função LLM
@@ -12,7 +26,7 @@ modelo NVIDIA configurado pelo laboratório; não é um segundo modelo ou servi�
 CAPTCHAs e ações sem avanço visível encerram a tentativa e preservam a decisão
 para a pessoa.
 
-**Contrato ativo.** Especialista é uma competência com entrada, saída e limites; agente LLM é só uma implementação possível. `brain/vynbrain/team.py` executa oito funções Python determinísticas antes do compositor. Os papéis locais recebem ativações, controles, candidatos, plano e pacotes tipados; os três especialistas NVIDIA opcionais recebem apenas o pedido transitório e os campos necessários ao seu contrato. Os relatórios tipados seguem no contexto de composição.
+**Contrato ativo.** Especialista é uma competência com entrada, saída e limites; agente LLM é só uma implementação possível. `brain/braincore/team.py` executa oito funções Python determinísticas antes do compositor. Os papéis locais recebem ativações, controles, candidatos, plano e pacotes tipados; os três especialistas NVIDIA opcionais recebem apenas o pedido transitório e os campos necessários ao seu contrato. Os relatórios tipados seguem no contexto de composição.
 
 ## Equipe local executável v0.9
 
@@ -36,7 +50,7 @@ não todas as paráfrases.
 
 ## Competências versionadas
 
-`brain/vynbrain/skills.py` define competências curtas e versionadas para
+`brain/braincore/skills.py` define competências curtas e versionadas para
 planejamento, mudança de código, diagnóstico, validação, operações e análise
 de evidências. O `SkillRegistry` só ativa competências ligadas a IDs exatos de
 áreas de tarefa já detectadas localmente. Cada competência contém passos e
@@ -46,7 +60,7 @@ ativou, ou responder `none`.
 
 ## Especialistas NVIDIA opcionais (laboratório)
 
-`brain/vynbrain/agent_runtime.py` oferece três papéis apenas quando o runner
+`brain/braincore/agent_runtime.py` oferece três papéis apenas quando o runner
 E29 é invocado explicitamente: roteador fechado de competências com
 `nvidia/nemotron-3.5-decision-8b` em `/v1/systemone`, revisor de plano e
 crítico de evidência com `nvidia/nemotron-3.5-lightning-30b-a3b` em
@@ -99,7 +113,7 @@ Temporal verifica validade, alterações e contradições; Verifier verifica cob
 
 Os adaptadores de provedor v0.4 foram arquivados em `brain/experiments/baselines/v04/brain/models.py`. `BrainModelAdapter` continua recebendo transporte injetado e só aceita `PreparedTurn` do seu gate. E29 é um runner de laboratório específico para NVIDIA, não seleção de provedor ou integração de produção. Essa barreira não certifica custo nem semântica de saída.
 
-`brain/vynbrain/policy.py` contém um controlador simbólico experimental, mas não está ligado ao `BrainGate` nem ao `BrainTeam` no fluxo atual. Não é um agente LLM nem treino de modelo. O caminho E29 é sequencial e sob demanda; não há escalonamento distribuído, filas duráveis ou diálogo livre entre agentes.
+`brain/braincore/policy.py` contém um controlador simbólico experimental, mas não está ligado ao `BrainGate` nem ao `BrainTeam` no fluxo atual. Não é um agente LLM nem treino de modelo. O caminho E29 é sequencial e sob demanda; não há escalonamento distribuído, filas duráveis ou diálogo livre entre agentes.
 
 No E25, dois subagentes Codex reais revisaram escopo e evidência em um turno, e a orquestração foi manual. E29 acrescenta apenas três chamadas sequenciais, síncronas e opt-in para NVIDIA, com contrato fechado; não há filas, escalonamento distribuído ou uso em produção. A política comportamental também é enviada como instrução ao compositor: exceto pelo guard estreito de autoapresentação, não existe verificador semântico que imponha cada regra à saída.
 

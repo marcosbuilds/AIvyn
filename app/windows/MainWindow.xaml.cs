@@ -25,7 +25,6 @@ public partial class MainWindow : Window
     private static bool SignOutBroadcastInProgress;
     private readonly AivynAuthClient _authClient = new();
     private readonly BrowserAuthBridge _browserAuth = new();
-    private readonly TurnstileBridge _turnstile = new();
     private readonly WindowsSessionStore _sessionStore = new();
     private readonly WindowsProjectStore _projectStore = new();
     private readonly WindowsWorkspaceStore _workspaceStore;
@@ -37,7 +36,6 @@ public partial class MainWindow : Window
     private bool _webViewEventsConfigured;
     private bool _copyProtectionScriptInstalled;
     private string? _initialConversationId;
-    private string _normalizedEmail = string.Empty;
     private bool _busy;
     private bool _sidebarCollapsed;
     private bool _sidebarManuallyChanged;
@@ -69,6 +67,8 @@ public partial class MainWindow : Window
         _initialConversationId = initialConversationId;
         _workspaceStore = new WindowsWorkspaceStore(_projectStore);
         InitializeComponent();
+        SetAuthenticatedChrome(false);
+        SecurityAuditLog.Write("app.window", "opened");
         BrowserPanel.RevealRequested += BrowserPanel_RevealRequested;
         BrowserPanel.ChatTabRequested += BrowserPanel_ChatTabRequested;
         SizeChanged += MainWindow_SizeChanged;
@@ -85,7 +85,7 @@ public partial class MainWindow : Window
         var result = SetDwmWindowAttribute(handle, DwmwaUseImmersiveDarkMode, enabled);
         if (result != 0) SetDwmWindowAttribute(handle, DwmwaUseImmersiveDarkModeLegacy, enabled);
 
-        SetDwmWindowAttribute(handle, DwmwaCaptionColor, unchecked((int)0x001A1E21));
+        SetDwmWindowAttribute(handle, DwmwaCaptionColor, unchecked((int)0x00171614));
         SetDwmWindowAttribute(handle, DwmwaTextColor, unchecked((int)0x00DDEBF4));
         SetDwmWindowAttribute(handle, DwmwaBorderColor, unchecked((int)0xFFFFFFFE));
         SetDwmWindowAttribute(handle, DwmwaWindowCornerPreference, 1);
@@ -122,13 +122,28 @@ public partial class MainWindow : Window
             : "M5,5 H19 V19 H5 Z");
     }
 
+    private void SetAuthenticatedChrome(bool authenticated)
+    {
+        AuthenticatedTopBarCommands.Visibility = authenticated ? Visibility.Visible : Visibility.Collapsed;
+        MaximizeRestoreButton.Visibility = authenticated ? Visibility.Visible : Visibility.Collapsed;
+        ResizeMode = authenticated ? ResizeMode.CanResize : ResizeMode.CanMinimize;
+        TopBar.Background = authenticated
+            ? new SolidColorBrush(Color.FromRgb(0x21, 0x1E, 0x1A))
+            : (Brush)FindResource("CanvasBrush");
+    }
+
     public IBrowserWorkspaceController BrowserController => BrowserPanel;
 
     private async void Window_Loaded(object sender, RoutedEventArgs e)
     {
         var savedSession = _sessionStore.Load();
-        if (savedSession is null) return;
+        if (savedSession is null)
+        {
+            SecurityAuditLog.Write("auth.saved_session", "not_found_or_invalid");
+            return;
+        }
 
+        SecurityAuditLog.Write("auth.saved_session", "found_validation_required");
         _pendingSessionValidation = savedSession;
         await ValidateSavedSessionAsync(savedSession);
     }
@@ -223,55 +238,65 @@ public partial class MainWindow : Window
         MessageBox.Show(this, $"AIvyn\nVersão {version}", "Sobre o AIvyn", MessageBoxButton.OK, MessageBoxImage.Information);
     }
 
-    private void BeginButton_Click(object sender, RoutedEventArgs e)
-    {
-        ShowLogin();
-        EmailBox.Focus();
-    }
-
-    private void EmailBox_TextChanged(object sender, System.Windows.Controls.TextChangedEventArgs e)
-    {
-        UpdateEmailPlaceholder();
-    }
-
-    private void EmailBox_FocusChanged(object sender, KeyboardFocusChangedEventArgs e) => UpdateEmailPlaceholder();
-
-    private void UpdateEmailPlaceholder()
-    {
-        EmailPlaceholder.Visibility = string.IsNullOrEmpty(EmailBox.Text) && !EmailBox.IsKeyboardFocused
-            ? Visibility.Visible
-            : Visibility.Collapsed;
-    }
-
-    private async void ItsaivynButton_Click(object sender, RoutedEventArgs e)
+    private async void BrowserContinueButton_Click(object sender, RoutedEventArgs e)
     {
         if (_busy) return;
         _busy = true;
         SetBusy(true);
         HideStatus();
-        ShowStatus("Abrindo sua conta no navegador…");
+        SecurityAuditLog.Write("auth.desktop_login", "attempt");
+        BrowserContinueContent.Visibility = Visibility.Collapsed;
+        BrowserContinueLoading.Visibility = Visibility.Visible;
+        BrowserWaitPanel.Visibility = Visibility.Visible;
+        BrowserActionsPanel.Visibility = Visibility.Collapsed;
+        BrowserWaitText.Text = "Abrindo o site para você entrar…";
         try
         {
+            await System.Windows.Threading.Dispatcher.Yield(System.Windows.Threading.DispatcherPriority.Render);
             _browserAuth.Start();
+            SecurityAuditLog.Write("auth.browser_open", "started");
+            BrowserContinueButton.Visibility = Visibility.Collapsed;
+            BrowserContinueLoading.Visibility = Visibility.Collapsed;
+            BrowserWaitText.Text = "Continue no navegador. Esta janela abre depois que o site confirmar sua entrada.";
+            BrowserActionsPanel.Visibility = Visibility.Visible;
+            RetryBrowserButton.IsEnabled = true;
+            CopyBrowserLinkButton.IsEnabled = true;
             var result = await _browserAuth.WaitForCodeAsync(TimeSpan.FromMinutes(5));
             if (result is null)
             {
+                SecurityAuditLog.Write("auth.desktop_callback", "timeout_or_cancelled");
+                BrowserContinueButton.Visibility = Visibility.Visible;
+                BrowserContinueContent.Visibility = Visibility.Visible;
+                BrowserWaitText.Text = "A entrada não foi concluída. Você pode tentar abrir o site novamente.";
+                BrowserActionsPanel.Visibility = Visibility.Visible;
                 ShowStatus("A entrada não foi concluída no navegador. Tente novamente.", isError: true);
                 return;
             }
 
-            ShowStatus("Confirmando sua conta…");
+            BrowserWaitText.Text = "Confirmando sua entrada…";
             var exchange = await _authClient.ExchangeDesktopCodeAsync(result.Code, result.ReturnUri, result.State);
             if (exchange.Session is null)
             {
+                SecurityAuditLog.Write("auth.desktop_exchange", "rejected");
+                BrowserContinueButton.Visibility = Visibility.Visible;
+                BrowserContinueContent.Visibility = Visibility.Visible;
+                BrowserWaitText.Text = "Não foi possível confirmar sua entrada. Tente novamente pelo site.";
                 ShowStatus(exchange.Error ?? "Não foi possível confirmar sua entrada. Tente novamente.", isError: true);
                 return;
             }
 
+            SecurityAuditLog.Write("auth.desktop_exchange", "validated");
             await CompleteLoginAsync(exchange.Session);
         }
         catch (Exception exception) when (exception is InvalidOperationException or Win32Exception or IOException)
         {
+            SecurityAuditLog.Write("auth.browser_open", "failed");
+            BrowserContinueButton.Visibility = Visibility.Visible;
+            BrowserContinueContent.Visibility = Visibility.Visible;
+            BrowserContinueLoading.Visibility = Visibility.Collapsed;
+            BrowserWaitPanel.Visibility = Visibility.Visible;
+            BrowserWaitText.Text = "Não foi possível abrir o site agora. Tente novamente ou copie o link.";
+            BrowserActionsPanel.Visibility = Visibility.Visible;
             ShowStatus("Não foi possível abrir a entrada agora. Tente novamente.", isError: true);
         }
         finally
@@ -281,156 +306,48 @@ public partial class MainWindow : Window
         }
     }
 
-    private void EmailContinueButton_Click(object sender, RoutedEventArgs e)
+    private void RetryBrowserButton_Click(object sender, RoutedEventArgs e)
     {
-        HideStatus();
-        if (!AivynAuthClient.TryNormalizeEmail(EmailBox.Text, out _normalizedEmail))
-        {
-            ShowStatus("Informe um endereço de e-mail válido.", isError: true);
-            EmailBox.Focus();
-            return;
-        }
-
-        PendingEmailText.Text = _normalizedEmail;
-        EmailStage.Visibility = Visibility.Collapsed;
-        PasswordStage.Visibility = Visibility.Visible;
-        CaptchaStage.Visibility = Visibility.Collapsed;
-        PasswordBox.Focus();
-    }
-
-    private async void PasswordLoginButton_Click(object sender, RoutedEventArgs e)
-    {
-        if (_busy) return;
-        HideStatus();
-        if (string.IsNullOrWhiteSpace(PasswordBox.Password))
-        {
-            ShowStatus("Digite sua senha.", isError: true);
-            PasswordBox.Focus();
-            return;
-        }
-
-        if (AivynAuthClient.LocalDevelopmentTurnstileBypassEnabled)
-        {
-            await AuthenticatePasswordAsync("local-development-only");
-            return;
-        }
-
-        PasswordStage.Visibility = Visibility.Collapsed;
-        CaptchaStage.Visibility = Visibility.Visible;
-        CaptchaVerifyButton.Focus();
-    }
-
-    private async Task AuthenticatePasswordAsync(string captchaToken)
-    {
-        if (_busy) return;
-        _busy = true;
-        SetBusy(true);
-        ShowStatus("Confirmando sua conta…");
+        if (string.IsNullOrWhiteSpace(_browserAuth.BrowserTargetUrl)) return;
+        SecurityAuditLog.Write("auth.browser_retry", "attempt");
         try
         {
-            var result = await _authClient.LoginAsync(_normalizedEmail, PasswordBox.Password, captchaToken);
-            if (result.Session is null)
-            {
-                ShowStatus(result.Error ?? "Não foi possível entrar. Tente novamente.", isError: true);
-                return;
-            }
-
-            await CompleteLoginAsync(result.Session);
-        }
-        catch (Exception exception) when (exception is InvalidOperationException or IOException or CryptographicException)
-        {
-            ShowStatus("Não foi possível concluir a entrada. Tente novamente.", isError: true);
-        }
-        finally
-        {
-            _busy = false;
-            SetBusy(false);
-        }
-    }
-
-    private async void CaptchaVerifyButton_Click(object sender, RoutedEventArgs e)
-    {
-        if (_busy) return;
-        var siteKey = AivynAuthClient.TurnstileSiteKey;
-        if (string.IsNullOrWhiteSpace(siteKey))
-        {
-            ShowStatus("A verificação não está disponível agora. Tente entrar com itsaivyn.", isError: true);
-            return;
-        }
-
-        string? captchaToken = null;
-        _busy = true;
-        SetBusy(true);
-        ShowStatus("Abrindo a verificação…");
-        try
-        {
-            _turnstile.Start(siteKey);
-            captchaToken = await _turnstile.WaitForTokenAsync(TimeSpan.FromMinutes(5));
-            if (string.IsNullOrWhiteSpace(captchaToken))
-            {
-                ShowStatus("A verificação não foi concluída. Tente novamente.", isError: true);
-                return;
-            }
-        }
-        catch (Exception exception) when (exception is InvalidOperationException or Win32Exception or IOException)
-        {
-            ShowStatus("Não foi possível abrir a verificação. Tente novamente.", isError: true);
-            return;
-        }
-        finally
-        {
-            _busy = false;
-            SetBusy(false);
-        }
-
-        await AuthenticatePasswordAsync(captchaToken);
-    }
-
-    private void BackToEmailButton_Click(object sender, RoutedEventArgs e)
-    {
-        CaptchaStage.Visibility = Visibility.Collapsed;
-        PasswordStage.Visibility = Visibility.Collapsed;
-        EmailStage.Visibility = Visibility.Visible;
-        HideStatus();
-        PasswordBox.Clear();
-        EmailBox.Focus();
-    }
-
-    private void BackToPasswordButton_Click(object sender, RoutedEventArgs e)
-    {
-        CaptchaStage.Visibility = Visibility.Collapsed;
-        PasswordStage.Visibility = Visibility.Visible;
-        HideStatus();
-        PasswordBox.Focus();
-    }
-
-    private void PrivacyLink_Click(object sender, RoutedEventArgs e)
-    {
-        var privacyUrl = Environment.GetEnvironmentVariable("AIVYN_PRIVACY_URL")?.Trim();
-        if (string.IsNullOrWhiteSpace(privacyUrl))
-        {
-#if DEBUG
-            privacyUrl = "http://127.0.0.1:4178/privacy/";
-#else
-            privacyUrl = "https://itsaivyn.com/privacy/";
-#endif
-        }
-        try
-        {
-            Process.Start(new ProcessStartInfo(privacyUrl) { UseShellExecute = true });
+            Process.Start(new ProcessStartInfo(_browserAuth.BrowserTargetUrl) { UseShellExecute = true });
+            SecurityAuditLog.Write("auth.browser_retry", "opened");
+            BrowserWaitText.Text = "Abrimos o site novamente. Continue por lá para entrar.";
+            HideStatus();
         }
         catch (Exception exception) when (exception is InvalidOperationException or Win32Exception)
         {
-            ShowStatus("Não foi possível abrir a política de privacidade.", isError: true);
+            SecurityAuditLog.Write("auth.browser_retry", "failed");
+            ShowStatus("Não foi possível abrir o navegador. Copie o link e tente em outro navegador.", isError: true);
+        }
+    }
+
+    private void CopyBrowserLinkButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (string.IsNullOrWhiteSpace(_browserAuth.BrowserTargetUrl)) return;
+        try
+        {
+            Clipboard.SetText(_browserAuth.BrowserTargetUrl);
+            SecurityAuditLog.Write("auth.browser_link_copy", "completed");
+            ShowStatus("Link copiado. Abra no navegador para continuar.");
+        }
+        catch (Exception exception) when (exception is InvalidOperationException or System.Runtime.InteropServices.ExternalException)
+        {
+            SecurityAuditLog.Write("auth.browser_link_copy", "failed");
+            ShowStatus("Não foi possível copiar o link. Tente novamente.", isError: true);
         }
     }
 
     private async void RetrySavedSessionButton_Click(object sender, RoutedEventArgs e)
     {
         if (_busy) return;
+        SecurityAuditLog.Write("auth.saved_session_retry", "attempt");
         var savedSession = _pendingSessionValidation ?? _sessionStore.Load();
         if (savedSession is null)
         {
+            SecurityAuditLog.Write("auth.saved_session_retry", "not_found_or_invalid");
             ShowLogin("Não encontramos uma sessão salva. Entre novamente.", isError: true);
             return;
         }
@@ -441,6 +358,7 @@ public partial class MainWindow : Window
     private void SignOutButton_Click(object sender, RoutedEventArgs e)
     {
         if (SignOutBroadcastInProgress) return;
+        SecurityAuditLog.Write("auth.sign_out", "attempt");
         SignOutBroadcastInProgress = true;
         try
         {
@@ -450,13 +368,15 @@ public partial class MainWindow : Window
                 window.ClearWebViewAccountCookie();
                 window._pendingSessionValidation = null;
                 window._activeSession = null;
-                window.PasswordBox.Clear();
-                window.EmailBox.Clear();
+                window._localFileHandles.Clear();
+                window._pickedProjectFolders.Clear();
                 window.ShowStart();
             }
+            SecurityAuditLog.Write("auth.sign_out", "completed");
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or Win32Exception)
         {
+            SecurityAuditLog.Write("auth.sign_out", "failed");
             ShowSessionRecovery("Não foi possível limpar a sessão deste app. Tente novamente.");
         }
         finally
@@ -471,6 +391,7 @@ public partial class MainWindow : Window
         _busy = true;
         _pendingSessionValidation = savedSession;
         SetBusy(true);
+        SecurityAuditLog.Write("auth.session_validation", "attempt");
         ShowSessionChecking();
         try
         {
@@ -478,6 +399,7 @@ public partial class MainWindow : Window
             if (_pendingSessionValidation?.SessionToken != savedSession.SessionToken) return;
             if (result.Account is not null)
             {
+                SecurityAuditLog.Write("auth.session_validation", "validated");
                 _pendingSessionValidation = null;
                 await OpenWorkspaceAsync(savedSession with { Account = result.Account });
                 return;
@@ -485,6 +407,7 @@ public partial class MainWindow : Window
 
             if (IsExpiredSessionError(result.Error))
             {
+                SecurityAuditLog.Write("auth.session_validation", "expired_or_invalid");
                 _sessionStore.Clear();
                 ClearWebViewAccountCookie();
                 _pendingSessionValidation = null;
@@ -493,10 +416,12 @@ public partial class MainWindow : Window
                 return;
             }
 
+            SecurityAuditLog.Write("auth.session_validation", "unavailable");
             ShowSessionRecovery(result.Error ?? "Não foi possível confirmar sua conta agora.");
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or Win32Exception or CryptographicException)
         {
+            SecurityAuditLog.Write("auth.session_validation", "failed");
             if (_pendingSessionValidation?.SessionToken == savedSession.SessionToken)
             {
                 ShowSessionRecovery("Não foi possível confirmar sua conta agora. Tente novamente.");
@@ -511,15 +436,28 @@ public partial class MainWindow : Window
 
     private async Task CompleteLoginAsync(AuthSession session)
     {
-        PasswordBox.Clear();
+        SecurityAuditLog.Write("auth.session_validation", "post_exchange_attempt");
+        var validation = await _authClient.ValidateSessionAsync(session.SessionToken);
+        if (validation.Account is null)
+        {
+            SecurityAuditLog.Write("auth.session_validation", "post_exchange_rejected");
+            ShowLogin("O site não confirmou uma sessão válida. Entre novamente pelo navegador.", isError: true);
+            return;
+        }
+
+        SecurityAuditLog.Write("auth.session_validation", "post_exchange_validated");
+        session = session with { Account = validation.Account };
+        SecurityAuditLog.Write("auth.session_persist", "attempt");
         try
         {
             _sessionStore.Save(session);
+            SecurityAuditLog.Write("auth.session_persist", "protected_and_saved");
             _pendingSessionValidation = null;
             await OpenWorkspaceAsync(session);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or Win32Exception or CryptographicException)
         {
+            SecurityAuditLog.Write("auth.session_persist", "failed");
             _pendingSessionValidation = null;
             ShowLogin("Sua conta foi confirmada, mas não conseguimos proteger a sessão neste app. Tente novamente.", isError: true);
         }
@@ -527,12 +465,20 @@ public partial class MainWindow : Window
 
     private void ShowStart()
     {
+        SetAuthenticatedChrome(false);
+        _activeSession = null;
+        _localFileHandles.Clear();
+        _pickedProjectFolders.Clear();
         FinishClosingBrowserPanel();
         StartView.Visibility = Visibility.Visible;
-        LoginView.Visibility = Visibility.Collapsed;
         WorkspaceView.Visibility = Visibility.Collapsed;
         WorkspaceBrowser.Visibility = Visibility.Collapsed;
         HideStatus();
+        BrowserContinueButton.Visibility = Visibility.Visible;
+        BrowserContinueContent.Visibility = Visibility.Visible;
+        BrowserContinueLoading.Visibility = Visibility.Collapsed;
+        BrowserWaitPanel.Visibility = Visibility.Collapsed;
+        BrowserActionsPanel.Visibility = Visibility.Collapsed;
         WorkspaceStatusPanel.Visibility = Visibility.Collapsed;
         WorkspaceErrorPanel.Visibility = Visibility.Collapsed;
         RetrySavedSessionButton.Visibility = Visibility.Collapsed;
@@ -543,26 +489,15 @@ public partial class MainWindow : Window
 
     private void ShowLogin(string? message = null, bool isError = false)
     {
-        FinishClosingBrowserPanel();
-        StartView.Visibility = Visibility.Collapsed;
-        LoginView.Visibility = Visibility.Visible;
-        WorkspaceView.Visibility = Visibility.Collapsed;
-        WorkspaceBrowser.Visibility = Visibility.Collapsed;
-        WorkspaceStatusPanel.Visibility = Visibility.Collapsed;
-        EmailStage.Visibility = Visibility.Visible;
-        PasswordStage.Visibility = Visibility.Collapsed;
-        CaptchaStage.Visibility = Visibility.Collapsed;
-        PasswordBox.Clear();
-        UpdateEmailPlaceholder();
+        ShowStart();
         if (string.IsNullOrWhiteSpace(message)) HideStatus();
         else ShowStatus(message, isError);
-        SetWorkspaceCommandsEnabled(false);
     }
 
     private void ShowSessionChecking()
     {
+        SetAuthenticatedChrome(false);
         StartView.Visibility = Visibility.Collapsed;
-        LoginView.Visibility = Visibility.Collapsed;
         WorkspaceView.Visibility = Visibility.Visible;
         WorkspaceBrowser.Visibility = Visibility.Collapsed;
         WorkspaceStatusPanel.Visibility = Visibility.Visible;
@@ -577,8 +512,12 @@ public partial class MainWindow : Window
 
     private void ShowSessionRecovery(string message)
     {
+        SetAuthenticatedChrome(false);
+        _activeSession = null;
+        _localFileHandles.Clear();
+        _pickedProjectFolders.Clear();
+        ClearWebViewAccountCookie();
         StartView.Visibility = Visibility.Collapsed;
-        LoginView.Visibility = Visibility.Collapsed;
         WorkspaceView.Visibility = Visibility.Visible;
         WorkspaceBrowser.Visibility = Visibility.Collapsed;
         WorkspaceStatusPanel.Visibility = Visibility.Visible;
@@ -594,9 +533,10 @@ public partial class MainWindow : Window
 
     private async Task OpenWorkspaceAsync(AuthSession session)
     {
+        SecurityAuditLog.Write("auth.workspace_open", "attempt");
         _activeSession = session;
+        SetAuthenticatedChrome(true);
         StartView.Visibility = Visibility.Collapsed;
-        LoginView.Visibility = Visibility.Collapsed;
         WorkspaceView.Visibility = Visibility.Visible;
         WorkspaceBrowser.Visibility = Visibility.Collapsed;
         WorkspaceStatusPanel.Visibility = Visibility.Visible;
@@ -665,10 +605,12 @@ public partial class MainWindow : Window
             };
             WorkspaceBrowser.Visibility = Visibility.Visible;
             core.Navigate(appUri.Uri.AbsoluteUri);
+            SecurityAuditLog.Write("auth.workspace_open", "navigation_started");
             SetWorkspaceCommandsEnabled(false);
         }
         catch (Exception exception)
         {
+            SecurityAuditLog.Write("auth.workspace_open", "failed");
             Debug.WriteLine($"AIvyn workspace initialization failed: {exception.GetType().Name}");
             ShowWorkspaceError("O AIvyn não abriu. Verifique se o Microsoft Edge WebView2 está disponível e tente novamente.");
         }
@@ -676,20 +618,29 @@ public partial class MainWindow : Window
 
     private void WorkspaceBrowser_NavigationStarting(object? sender, CoreWebView2NavigationStartingEventArgs e)
     {
-        if (!IsSameOrigin(e.Uri, BrowserAuthBridge.ApplicationUri)) e.Cancel = true;
+        var allowed = _activeSession is not null && IsSameOrigin(e.Uri, BrowserAuthBridge.ApplicationUri);
+        SecurityAuditLog.Write("webview.navigation", allowed ? "same_origin_allowed" : "blocked_session_or_origin");
+        if (!allowed) e.Cancel = true;
     }
 
     private void WorkspaceBrowser_NewWindowRequested(object? sender, CoreWebView2NewWindowRequestedEventArgs e)
     {
         e.Handled = true;
+        if (_activeSession is null)
+        {
+            SecurityAuditLog.Write("webview.new_window", "blocked_without_session");
+            return;
+        }
         if (IsSameOrigin(e.Uri, BrowserAuthBridge.ApplicationUri))
         {
+            SecurityAuditLog.Write("webview.new_window", "same_origin_redirected_in_app");
             WorkspaceBrowser.CoreWebView2?.Navigate(e.Uri);
             return;
         }
 
         if (Uri.TryCreate(e.Uri, UriKind.Absolute, out var uri) && uri.Scheme == Uri.UriSchemeHttps)
         {
+            SecurityAuditLog.Write("webview.new_window", "https_opened_externally");
             try
             {
                 Process.Start(new ProcessStartInfo(uri.AbsoluteUri) { UseShellExecute = true });
@@ -699,12 +650,14 @@ public partial class MainWindow : Window
                 ShowWorkspaceError("Não foi possível abrir esse link.");
             }
         }
+        else SecurityAuditLog.Write("webview.new_window", "blocked_invalid_or_insecure");
     }
 
     private async void WorkspaceBrowser_NavigationCompleted(object? sender, CoreWebView2NavigationCompletedEventArgs e)
     {
         if (e.IsSuccess)
         {
+            SecurityAuditLog.Write("webview.navigation_result", "completed");
             WorkspaceStatusPanel.Visibility = Visibility.Collapsed;
             try
             {
@@ -731,6 +684,7 @@ public partial class MainWindow : Window
             return;
         }
 
+        SecurityAuditLog.Write("webview.navigation_result", "failed");
         SetWorkspaceCommandsEnabled(false);
         ShowWorkspaceError("Confira sua conexão e tente novamente.");
     }
@@ -739,16 +693,34 @@ public partial class MainWindow : Window
 
     private void WorkspaceBrowser_WebMessageReceived(object? sender, CoreWebView2WebMessageReceivedEventArgs e)
     {
-        if (!IsSameOrigin(e.Source, BrowserAuthBridge.ApplicationUri)) return;
-        if (e.WebMessageAsJson.Length > 64 * 1024) return;
+        if (_activeSession is null)
+        {
+            SecurityAuditLog.Write("workspace.bridge_message", "blocked_without_session");
+            return;
+        }
+        if (!IsSameOrigin(e.Source, BrowserAuthBridge.ApplicationUri))
+        {
+            SecurityAuditLog.Write("workspace.bridge_message", "blocked_origin");
+            return;
+        }
+        if (e.WebMessageAsJson.Length > 64 * 1024)
+        {
+            SecurityAuditLog.Write("workspace.bridge_message", "blocked_oversized");
+            return;
+        }
 
         try
         {
             using var message = JsonDocument.Parse(e.WebMessageAsJson);
-            if (message.RootElement.ValueKind != JsonValueKind.Object) return;
-            if (!message.RootElement.TryGetProperty("type", out var typeElement)) return;
-            if (typeElement.ValueKind != JsonValueKind.String) return;
+            if (message.RootElement.ValueKind != JsonValueKind.Object
+                || !message.RootElement.TryGetProperty("type", out var typeElement)
+                || typeElement.ValueKind != JsonValueKind.String)
+            {
+                SecurityAuditLog.Write("workspace.bridge_message", "blocked_invalid_shape");
+                return;
+            }
             var type = typeElement.GetString();
+            SecurityAuditLog.Write("workspace.bridge_message", "same_origin_received");
             if (type == "projects.list") ReplyWithProjects(message.RootElement);
             else if (type == "projects.pick-folder") PickProjectFolder(message.RootElement);
             else if (type == "projects.create") CreateProject(message.RootElement);
@@ -779,9 +751,11 @@ public partial class MainWindow : Window
             {
                 _ = NavigateMarkdownLinkAsync(addressElement.GetString() ?? string.Empty);
             }
+            else SecurityAuditLog.Write("workspace.bridge_message", "unsupported_type");
         }
         catch (JsonException)
         {
+            SecurityAuditLog.Write("workspace.bridge_message", "blocked_invalid_json");
             Debug.WriteLine("AIvyn Windows ignored an invalid workspace message.");
         }
     }
@@ -900,6 +874,7 @@ public partial class MainWindow : Window
     private void PickProjectFolder(JsonElement request)
     {
         var requestId = GetRequestId(request);
+        SecurityAuditLog.Write("local.project_folder_picker", "attempt");
         var dialog = new OpenFolderDialog
         {
             Title = "Escolha uma pasta para o projeto",
@@ -908,6 +883,7 @@ public partial class MainWindow : Window
         var selected = dialog.ShowDialog(this) == true;
         var folderPath = selected ? Path.GetFullPath(dialog.FolderName) : null;
         if (folderPath is not null) _pickedProjectFolders.Add(folderPath);
+        SecurityAuditLog.Write("local.project_folder_picker", selected ? "selected" : "cancelled");
         PostWorkspaceMessage(new
         {
             type = "projects.folder-picked",
@@ -920,6 +896,7 @@ public partial class MainWindow : Window
     private void CreateProject(JsonElement request)
     {
         var requestId = GetRequestId(request);
+        SecurityAuditLog.Write("local.project_create", "attempt");
         try
         {
             if (!request.TryGetProperty("name", out var nameElement) || nameElement.ValueKind != JsonValueKind.String
@@ -932,6 +909,7 @@ public partial class MainWindow : Window
             if (!_pickedProjectFolders.Remove(folderPath))
                 throw new InvalidOperationException("Escolha a pasta do projeto pela janela do Windows antes de continuar.");
             var project = _projectStore.Create(nameElement.GetString() ?? string.Empty, folderPath);
+            SecurityAuditLog.Write("local.project_create", "completed");
             PostWorkspaceMessage(new
             {
                 type = "projects.created",
@@ -943,6 +921,7 @@ public partial class MainWindow : Window
         }
         catch (Exception exception) when (exception is ArgumentException or DirectoryNotFoundException or InvalidOperationException or IOException or UnauthorizedAccessException)
         {
+            SecurityAuditLog.Write("local.project_create", "rejected_or_failed");
             PostWorkspaceMessage(new { type = "projects.created", requestId, ok = false, error = exception.Message });
         }
     }
@@ -950,14 +929,17 @@ public partial class MainWindow : Window
     private void SetLocalApprovalMode(JsonElement request)
     {
         var requestId = GetRequestId(request);
+        SecurityAuditLog.Write("local.access_mode", "change_attempt");
         var mode = GetStringProperty(request, "mode");
         if (mode is not ("request" or "approve"))
         {
+            SecurityAuditLog.Write("local.access_mode", "invalid_value_rejected");
             PostWorkspaceMessage(new { type = "permissions.mode.updated", requestId, ok = false });
             return;
         }
 
         _approvalMode = mode;
+        SecurityAuditLog.Write("local.access_mode", "changed");
         PostWorkspaceMessage(new { type = "permissions.mode.updated", requestId, ok = true, mode });
     }
 
@@ -973,9 +955,11 @@ public partial class MainWindow : Window
     private void RequestFullAccessPermission(JsonElement request)
     {
         var requestId = GetRequestId(request);
+        SecurityAuditLog.Write("local.access_full_mode", "requested");
         var dialog = new LocalAccessConfirmationWindow { Owner = this };
         var approved = dialog.ShowDialog() == true;
         if (approved) _approvalMode = "full";
+        SecurityAuditLog.Write("local.access_full_mode", approved ? "approved" : "denied");
         PostWorkspaceMessage(new
         {
             type = "permissions.full-access-result",
@@ -989,11 +973,13 @@ public partial class MainWindow : Window
     private void EnsureConversationWorkspace(JsonElement request)
     {
         var requestId = GetRequestId(request);
+        SecurityAuditLog.Write("local.workspace_access", "attempt");
         try
         {
             var conversationId = GetStringProperty(request, "conversationId");
             var projectId = GetStringProperty(request, "projectId");
             var workspace = _workspaceStore.Ensure(conversationId, projectId);
+            SecurityAuditLog.Write("local.workspace_access", "allowed");
             PostWorkspaceMessage(new
             {
                 type = "workspace.ready",
@@ -1005,6 +991,7 @@ public partial class MainWindow : Window
         }
         catch (Exception exception) when (exception is ArgumentException or DirectoryNotFoundException or IOException or UnauthorizedAccessException)
         {
+            SecurityAuditLog.Write("local.workspace_access", "rejected_or_failed");
             PostWorkspaceMessage(new { type = "workspace.ready", requestId, ok = false, error = exception.Message });
         }
     }
@@ -1012,6 +999,7 @@ public partial class MainWindow : Window
     private void PickLocalFiles(JsonElement request)
     {
         var requestId = GetRequestId(request);
+        SecurityAuditLog.Write("local.file_picker", "attempt");
         var dialog = new OpenFileDialog
         {
             Title = "Escolha arquivos para usar neste computador",
@@ -1022,12 +1010,14 @@ public partial class MainWindow : Window
         };
         if (dialog.ShowDialog(this) != true)
         {
+            SecurityAuditLog.Write("local.file_picker", "cancelled");
             PostWorkspaceMessage(new { type = "files.picked", requestId, files = Array.Empty<object>() });
             return;
         }
 
         if (_localFileHandles.Count + dialog.FileNames.Length > 512)
         {
+            SecurityAuditLog.Write("local.file_picker", "limit_rejected");
             PostWorkspaceMessage(new { type = "files.picked", requestId, ok = false, error = "Feche esta janela e abra uma nova para limpar a lista de arquivos locais." });
             return;
         }
@@ -1052,11 +1042,13 @@ public partial class MainWindow : Window
         }
 
         PostWorkspaceMessage(new { type = "files.picked", requestId, files });
+        SecurityAuditLog.Write("local.file_picker", "selection_registered");
     }
 
     private void ReadLocalFileText(JsonElement request)
     {
         var requestId = GetRequestId(request);
+        SecurityAuditLog.Write("local.file_read", "attempt");
         try
         {
             var path = ResolveLocalFileHandle(request);
@@ -1074,9 +1066,11 @@ public partial class MainWindow : Window
             var truncated = read > maxCharacters || !reader.EndOfStream;
             var content = new string(buffer, 0, Math.Min(read, maxCharacters));
             PostWorkspaceMessage(new { type = "files.text-read", requestId, ok = true, content, truncated });
+            SecurityAuditLog.Write("local.file_read", "allowed_and_completed");
         }
         catch (Exception exception) when (exception is ArgumentException or IOException or UnauthorizedAccessException or InvalidOperationException)
         {
+            SecurityAuditLog.Write("local.file_read", "denied_or_failed");
             PostWorkspaceMessage(new { type = "files.text-read", requestId, ok = false, error = exception.Message });
         }
     }
@@ -1084,6 +1078,7 @@ public partial class MainWindow : Window
     private void ExtractLocalArchive(JsonElement request)
     {
         var requestId = GetRequestId(request);
+        SecurityAuditLog.Write("local.archive_extract", "attempt");
         string? destination = null;
         try
         {
@@ -1172,9 +1167,11 @@ public partial class MainWindow : Window
                 ? "workspace local"
                 : _projectStore.GetAvailable(projectId)?.Name ?? "projeto";
             PostWorkspaceMessage(new { type = "archives.extracted", requestId, ok = true, fileCount = extractedFiles, workspaceLabel });
+            SecurityAuditLog.Write("local.archive_extract", "allowed_and_completed");
         }
         catch (Exception exception) when (exception is ArgumentException or IOException or UnauthorizedAccessException or InvalidOperationException or InvalidDataException)
         {
+            SecurityAuditLog.Write("local.archive_extract", "denied_or_failed");
             if (destination is not null)
             {
                 try { if (Directory.Exists(destination)) Directory.Delete(destination, recursive: true); }
@@ -1209,7 +1206,11 @@ public partial class MainWindow : Window
             "approve" => sensitive || changesData,
             _ => true
         };
-        if (!requireApproval) return;
+        if (!requireApproval)
+        {
+            SecurityAuditLog.Write("local.file_approval", "policy_allowed");
+            return;
+        }
 
         var verb = sensitive ? "O nome deste arquivo indica que ele pode conter dados sensíveis.\n\n" : string.Empty;
         var answer = MessageBox.Show(this,
@@ -1218,6 +1219,7 @@ public partial class MainWindow : Window
             MessageBoxButton.YesNo,
             sensitive ? MessageBoxImage.Warning : MessageBoxImage.Question,
             MessageBoxResult.No);
+        SecurityAuditLog.Write("local.file_approval", answer == MessageBoxResult.Yes ? "approved" : "denied");
         if (answer != MessageBoxResult.Yes) throw new InvalidOperationException("Acesso local cancelado.");
     }
 
@@ -1530,6 +1532,7 @@ public partial class MainWindow : Window
             return;
         }
 
+        SecurityAuditLog.Write("auth.web_logout", "server_confirmed");
         Dispatcher.BeginInvoke(() => SignOutButton_Click(this, new RoutedEventArgs()));
     }
 
@@ -1537,6 +1540,7 @@ public partial class MainWindow : Window
     {
         if (_busy || _activeSession is not { } session) return;
 
+        SecurityAuditLog.Write("auth.workspace_retry", "attempt");
         _busy = true;
         SetBusy(true);
         try
@@ -1547,6 +1551,7 @@ public partial class MainWindow : Window
             {
                 if (IsExpiredSessionError(result.Error))
                 {
+                    SecurityAuditLog.Write("auth.workspace_retry", "expired_or_invalid");
                     _sessionStore.Clear();
                     ClearWebViewAccountCookie();
                     _activeSession = null;
@@ -1555,15 +1560,18 @@ public partial class MainWindow : Window
                 }
 
                 _pendingSessionValidation = session;
+                SecurityAuditLog.Write("auth.workspace_retry", "unavailable");
                 ShowSessionRecovery(result.Error ?? "Não foi possível confirmar sua conta agora.");
                 return;
             }
 
             _pendingSessionValidation = null;
+            SecurityAuditLog.Write("auth.workspace_retry", "validated");
             await OpenWorkspaceAsync(session with { Account = result.Account });
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or Win32Exception or CryptographicException)
         {
+            SecurityAuditLog.Write("auth.workspace_retry", "failed");
             _pendingSessionValidation = session;
             ShowSessionRecovery("Não foi possível confirmar sua conta agora. Tente novamente.");
         }
@@ -1638,10 +1646,9 @@ public partial class MainWindow : Window
 
     private void SetBusy(bool busy)
     {
-        ItsaivynButton.IsEnabled = !busy;
-        EmailContinueButton.IsEnabled = !busy;
-        PasswordLoginButton.IsEnabled = !busy;
-        CaptchaVerifyButton.IsEnabled = !busy;
+        BrowserContinueButton.IsEnabled = !busy;
+        RetryBrowserButton.IsEnabled = !busy;
+        CopyBrowserLinkButton.IsEnabled = !busy;
         RetrySavedSessionButton.IsEnabled = !busy;
         RetryWorkspaceButton.IsEnabled = !busy;
         SignOutButton.IsEnabled = !busy;
@@ -1669,8 +1676,8 @@ public partial class MainWindow : Window
 
     protected override void OnClosed(EventArgs e)
     {
+        SecurityAuditLog.Write("app.window", "closed");
         _browserAuth.Dispose();
-        _turnstile.Dispose();
         _authClient.Dispose();
         base.OnClosed(e);
     }

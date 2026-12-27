@@ -1,82 +1,83 @@
-# Roadmap do Brain para AIvyn
+# Roadmap Brain / Loran
 
-Estado em 16/12/2026. Prioridade vem dos resultados medidos. O laboratório não
-está conectado ao backend de produção. Esta revisão registra o avanço em cada
-uma das quatro etapas, sem marcar um gate como aprovado antes da evidência.
+Brain é o runtime e o ambiente de treino, avaliação e entrega. Loran é seu
+primeiro modelo, uma política de coordenação de especialistas. Esta página
+substitui o roadmap anterior centrado em memória pessoal como objetivo principal.
 
-## Quatro etapas que mais compensam agora
+## Estado observado
 
-| Ordem | Etapa e estado agora | Evidência disponível | Gate para avançar |
-|---|---|---|---|
-| 1 | **Ingestão tipada — v1 local implementada; gate ainda aberto.** `ConversationIngestor` embrulha regras conservadoras, emite candidatos tipados e hash/versão de proveniência; o `BrainGate` consome a entrada atual. | Não guarda texto original no grafo; teste de candidato, negação, citação e dono. Ainda não extrai entidades/eventos/datas livres com cobertura ampla. E21 teve recall 46% perfil e 68% tarefa. | Holdout reservado de 300–500 turnos, anotação dupla, P/R por classe, conflitos/correções, zero vazamento e abstenção calibrada. |
-| 2 | **Histórico externo — harness e corrida retrieval-only implementados.** Dataset LongMemEval-S completo oficial foi baixado para `local/`; E24 mediu BM25 em 500 históricos e por estrato. | Top-5 BM25: 96,8% recall de ao menos uma sessão de evidência, 82,0% de todas, ~65.109 caracteres médios. Não é recuperação do grafo Brain nem qualidade de resposta. | Acrescentar recuperação vetorial/híbrida e representação tipada sem olhar respostas; depois rodar leitor fixo, adjudicar respostas e reportar atualização/abstenção. |
-| 3 | **Longitudinal pareado — E25/E26/E27 e regressão E28 executados; gate aberto.** E25 usou `gpt-5.6-luna` (`max`) em 16 turnos; E26/E27 usaram três leitores frescos cada, em tarefa estruturada e aberta. | E25: identidade indireta correta em 2/2. E26: 3/3 corretos, sem efeito de estilo. E27: 3/3 corretos; detalhado 930 chars vs. conciso 860 e sem sinal 889 — diferença pequena. E28: 6/6 paráfrases específicas reconhecidas e 2/2 perfis owner-scoped após três sinais. Sem tokens confiáveis nem avaliação independente. | Testar paráfrases novas e ambiguidade, comparar ≥5 perfis/seeds, obter anotação independente do parser e adjudicação cega de conteúdo/estilo, medir tokens via servidor/tokenizer e manter holdout fora do ciclo de ajuste. |
-| 4 | **Shadow — contrato local parcial; staging ainda não iniciado.** `PreparedTurn`, namespaces universais/pessoais, especialistas determinísticos e verificador estão no laboratório. | Testes locais cobrem isolamento, bloqueio de escrita, pacote compacto e guard de saída. Backend, consentimento, observabilidade e fallback não foram conectados. | Revisão do contrato e gates 1–3 aprovados; depois staging sintético, telemetria redigida, fallback e carga. Canário opt-in requer decisão própria. |
+- Loran está identificado como **0.0-alpha.1**; ainda não há lançamento estável
+  nem aprovação de produção.
+- Rótulos `v1` e `v2` em estudos são nomes de experimentos/checkpoints, não
+  versões de produto.
+- O checkpoint v1 do piloto sintético empatou com regra fixa e dependeu de um
+  sinal explícito disponível ao baseline. Não é evidência de qualidade prática.
+- Checkpoints chamados v2 no estudo de manutenção fizeram escolhas constantes
+  no domínio medido; uma regra fixa reproduziu as escolhas. Não foi isolado
+  ganho causado pelos pesos.
+- O treinador candidate-level posterior ainda não possui dataset contrafactual
+  suficientemente diverso e elegível para treinamento.
+- Estudos reais de código foram pequenos, interrompidos ou não terminaram as
+  tarefas. Não comprovam ganho replicado de qualidade nem de velocidade.
+- `braincore/` é o runtime Python ativo do workspace, mas não tem Loran integrado.
+  `runtime/` é um protótipo Rust independente, versão 0.1.8, também sem pesos
+  Loran.
 
-## Plano técnico da ingestão (etapa 1)
+## O gargalo agora
 
-1. Manter regras explícitas para sinais de alta precisão e abstenção.
-2. Evoluir o parser v1 por camadas para segmentos, atores, entidades,
-   predicados e marcadores temporais; tratar negação e citação antes de gravar.
-3. A v1 já converte sinais reconhecidos em candidatos tipados com confiança,
-   classe de evidência, hash de origem e versão do parser; nenhuma frase inteira
-   vira memória. A cobertura das classes abertas ainda não foi demonstrada.
-4. Separar memória episódica/evento de preferências, objetivos e perfil. Cada
-   fato tem validade, proprietário, proveniência, estado e mecanismo de
-   correção/revogação.
-5. Não promover preferência persistente por uma frase isolada ambígua. Usar
-   confirmação do usuário ou política calibrada com corpus; preservar estado
-   corrente curto com TTL.
-6. Anotar desacordos entre avaliadores antes de treinar ou escrever regras.
-   Reservar o holdout fora do ciclo de desenvolvimento e registrar hashes do
-   parser, dados e protocolo.
+Treinar mais épocas ou coletar mais repetições das mesmas poucas famílias não
+resolve o problema observado. Nos ensaios atuais, Loran frequentemente escolheu
+uma estratégia fixa; isso deixa pouco ou nenhum sinal para aprender seleção
+adaptativa. Em outros ensaios, modelos especialistas consumiram mais chamadas,
+tokens e tempo sem ganho demonstrado de conclusão. A disponibilidade do provedor
+também interrompeu matrizes práticas.
 
-As dimensões reptiliano/límbico/neocórtex são tratadas como metáforas de
-prioridade/segurança, estado afetivo e deliberação. A neurociência atual não
-fundamenta três órgãos de software isolados; controle e emoção usam redes
-integradas. O sistema não infere diagnóstico ou personalidade clínica.
+O próximo passo é testar se existe uma decisão útil para aprender antes de
+treinar outro checkpoint. Em tarefas reais e variadas, comparar o resultado de
+estratégias executadas sobre estados equivalentes. Se uma regra simples empatar
+ou vencer, manter a regra e parar o treino naquele domínio. Só treinar quando
+houver candidatos que discordem de forma repetível e outcomes verificáveis que
+mostrem qual escolha melhora qualidade e custo.
 
-## Sequência de execução
+## Sequência de trabalho
 
-### Próximas ações, após v0.9
+1. **Fixar o contrato de avaliação.** Definir famílias de tarefas reais,
+   baseline direto e melhor baseline fixo, grader independente, limite de
+   recursos e medidas de qualidade/tempo/custo antes de executar. Distinguir
+   falha operacional do provedor de falha de tarefa.
+2. **Fazer um piloto prático pequeno.** Usar poucas tarefas reais e tarefas
+   distintas, com snapshots e ferramentas iguais entre braços. O propósito é
+   confirmar que o grader discrimina resultados e que a carga termina; o piloto
+   não promove versão.
+3. **Medir valor das escolhas antes de treinar.** Executar estratégias
+   candidatas e registrar outcomes por candidato. Parar se as escolhas úteis
+   não variarem entre estados ou se a política fixa alcançar o mesmo resultado
+   com menos custo.
+4. **Treinar só com sinal real suficiente.** Separar famílias de treino,
+   validação e teste; congelar o teste; comparar Loran com a regra fixa e o
+   agente direto. Pesos só ficam elegíveis se melhorarem o resultado prático
+   replicado sem regressão de segurança.
+5. **Testar operação controlada.** Depois do ganho de qualidade, medir custo e
+   latência ponta a ponta. Integrar inicialmente em shadow, com fallback,
+   observabilidade e rollback; manter a rota existente isolada até os critérios
+   de implantação serem aprovados.
 
-- Preservar E19 como regressão conhecida e E21 como holdout interno fechado;
-  não reajustar regras sobre E21.
-- Produzir o conjunto reservado independente para extração e recuperação, com
-  critérios de ouro antes de ajustar o parser.
-- Ampliar ingestão para entidades, eventos, datas, contradição e correção;
-  manter os sinais atuais como candidatos até revisão/confirmação.
-- Rodar BM25, vetor e híbrido com o mesmo top-k no LongMemEval-S inteiro; só
-  depois aplicar o leitor fixo e o avaliador oficial em respostas.
-- Preservar `e24-longmemeval-s-retrieval.json` como baseline retrieval-only;
-  não usar os acertos BM25 como pontuação do Brain.
+## Regra de versão
 
-### Depois de passar o holdout
+A versão do modelo representa desempenho prático comprovado, não número de
+épocas, tamanho do checkpoint, mudança de arquitetura ou pontuação sintética.
+Uma avaliação real pode justificar avanço, regressão ou nenhuma mudança. Os
+nomes internos dos experimentos devem permanecer separados da versão lançada.
+Critérios concretos de qualidade, velocidade, replicação e regressão devem ser
+registrados antes de promover uma versão.
 
-- Repetir avaliação do leitor com respostas abertas e adjudicação cega,
-  comparando os mesmos itens e a mesma ordem de braços.
-- Executar Qwen local e NVIDIA em braços separados. Registrar tokens reportados
-  pelo servidor/tokenizer, p50/p95, uso de CPU/GPU/RAM e falhas; não inferir
-  custo ou generalização do número de caracteres.
-- Testar correção, esquecimento, transferência entre sessões, perfil mutável e
-  novos fatos por usuário por semanas simuladas.
+## Documentos de evidência
 
-### Antes de qualquer integração real
+- [Diagnóstico dos pesos e custo](../../experiments/loran_model/RESULTS.md)
+- [Plano e gates históricos da avaliação](../../experiments/loran_model/PLAN.md)
+- [Estudos práticos de manutenção](../../experiments/loran_codex/MXC_RESULTS.md)
+- [Estudo de projeto amplo interrompido](../../experiments/loran_codex/COMPLEX_PROJECT_RESULTS.md)
 
-- Manter a rota de produção intacta até que o contrato `PreparedTurn`,
-  isolamento, escopos e política de escrita tenham revisão específica.
-- Implementar primeiro modo shadow em ambiente de staging com tráfego sintético
-  ou explicitamente consentido; não influenciar resposta enquanto compara
-  recuperação e latência.
-- Habilitar canário opt-in somente após revisão de segurança/privacidade,
-  controles de correção e remoção por usuário, monitoramento e rollback
-  verificáveis.
-
-## Estado anterior preservado
-
-E00–E18 continuam como regressões e referências no [protocolo](../research/protocol.md)
-e nos [resultados](../research/results.md). O E16 Store textual fica apenas
-como baseline. E19–E21 são experimentos locais, não fluxo da aplicação. E20
-foi a primeira comparação de 64 chamadas reais ao Nemotron, mas a seleção entre
-endpoint NVIDIA e Qwen para a AIvyn continua aberta. Nenhum backend, deploy ou
-usuário foi conectado.
+Resultados sintéticos, testes de unidade e benchmarks de componentes continuam
+úteis para depurar implementação. Eles não demonstram qualidade do modelo em
+tarefas reais nem promovem uma versão do Loran.

@@ -8,6 +8,7 @@
     <link rel="icon" type="image/png" href="/assets/brand/symbol/network-icon.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="stylesheet" href="/app/app.css?v=20261224-3" />
+    <link rel="stylesheet" href="/app/workspace.css?v=20261227-5" />
     <link rel="stylesheet" href="/styles/mascot.css" />
     <link rel="stylesheet" href="/styles/watercolor.css?v=20261224-1" />
     <link rel="stylesheet" href="/styles/focus.css?v=20261213-3" />
@@ -71,13 +72,29 @@
       <section class="workspace-screen" id="workspace-screen" hidden>
         <div class="workspace-body wrap">
           <aside class="app-sidebar" aria-label="AIvyn">
-            <a class="workspace-brand" href="#home" aria-label="AIvyn, conversa"><img src="/assets/brand/wordmark/AIvyn-primary-dark.svg?v=20261214-1" alt="AIvyn" width="5590" height="2130" /></a>
-            <nav class="app-nav" aria-label="Navegação da aplicação" data-aivyn-corner-group="column">
-              <a href="#home" data-route="home" aria-current="page" data-aivyn-corner-item><img class="nav-icon" src="/assets/icons/ui/chat.svg" alt="" width="18" height="18" />Conversa</a>
-              <a href="#conversations" data-route="conversations" data-aivyn-corner-item><img class="nav-icon" src="/assets/icons/ui/focus.svg" alt="" width="18" height="18" />Histórico</a>
-              <a href="#agents" data-route="agents" data-aivyn-corner-item><img class="nav-icon" src="/assets/icons/ui/ai.svg" alt="" width="18" height="18" />Agentes</a>
-              <a href="#library" data-route="library" data-aivyn-corner-item><img class="nav-icon" src="/assets/icons/ui/memory.svg" alt="" width="18" height="18" />Biblioteca</a>
-            </nav>
+            <header class="windows-sidebar-header">
+              <a class="workspace-brand" href="#home" data-route="home" aria-label="AIvyn, conversa"><img src="/assets/brand/wordmark/AIvyn-primary-dark.svg?v=20261214-1" alt="AIvyn" width="5590" height="2130" /></a>
+              <button class="windows-sidebar-search" id="sidebar-search-toggle" type="button" aria-label="Pesquisar conversas" aria-expanded="false" aria-controls="sidebar-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.5 4.5"/></svg></button>
+              <button class="workspace-menu-toggle" id="workspace-menu-toggle" type="button" aria-label="Abrir menu" aria-expanded="false" aria-controls="workspace-sidebar-panel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" /></svg></button>
+            </header>
+            <div class="workspace-sidebar-panel" id="workspace-sidebar-panel">
+              <label class="sidebar-search" id="sidebar-search" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.5 4.5"/></svg><input id="sidebar-search-input" type="search" placeholder="Pesquisar conversas" autocomplete="off" /></label>
+              <nav class="windows-sidebar-actions" aria-label="Ações principais">
+                <button class="windows-sidebar-action windows-sidebar-new-chat" id="sidebar-new-chat" type="button"><img src="/assets/icons/ui/chat.svg" alt="" width="17" height="17" />Novo chat</button>
+                <button class="windows-sidebar-action windows-sidebar-plugins" id="sidebar-plugins" type="button" disabled title="Plugins ainda não estão disponíveis"><img src="/assets/icons/ui/apps.svg" alt="" width="17" height="17" /><span>Plugins</span><small>Indisponível</small></button>
+                <nav class="app-nav" aria-label="Navegação da aplicação" data-aivyn-corner-group="column">
+                  <a href="#agents" data-route="agents" data-aivyn-corner-item><img class="nav-icon" src="/assets/icons/ui/ai.svg" alt="" width="18" height="18" />Agentes</a>
+                  <a href="#library" data-route="library" data-aivyn-corner-item><img class="nav-icon" src="/assets/icons/ui/memory.svg" alt="" width="18" height="18" />Biblioteca</a>
+                </nav>
+              </nav>
+              <section class="windows-sidebar-projects" aria-label="Projetos">
+                <button class="windows-sidebar-section-toggle" type="button" disabled aria-label="Projetos indisponíveis no site"><span>Projetos</span><small>Indisponível</small></button>
+              </section>
+              <section class="windows-sidebar-recent" aria-labelledby="sidebar-recent-title">
+                <button class="windows-sidebar-section-toggle" id="sidebar-recent-toggle" type="button" aria-expanded="false" aria-controls="sidebar-recent-content"><span id="sidebar-recent-title">Recentes</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg></button>
+                <div class="windows-sidebar-recent-content" id="sidebar-recent-content" hidden><div class="conversation-list" id="conversation-list" aria-label="Conversas recentes"></div><button class="quiet-action history-more" id="load-more-conversations" type="button" hidden>Carregar conversas anteriores</button><a class="sidebar-history-link" href="#conversations" data-route="conversations">Ver histórico completo</a></div>
+              </section>
+            </div>
             <div class="workspace-account">
               <button class="account-trigger" id="account-trigger" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="account-menu">
                 <span class="account-initial" id="account-initial" aria-hidden="true">A</span>
@@ -108,16 +125,21 @@
               </section>
             </div>
           </aside>
+          <button class="workspace-sidebar-scrim" id="workspace-sidebar-scrim" type="button" aria-label="Fechar menu" hidden></button>
           <main class="app-content" id="app-content" tabindex="-1">
             <section class="route-view is-active route-home" data-view="home" aria-labelledby="chat-title">
               <section class="chat-card">
-                <header class="chat-heading"><h1 id="chat-title">Conversa</h1><div class="chat-heading-actions"><span class="live-state" id="ai-state" role="status" aria-live="polite">VERIFICANDO</span><button class="quiet-action" id="new-conversation" type="button">Nova conversa</button></div></header>
+                <header class="chat-heading"><h1 id="chat-title">Nova conversa</h1><div class="chat-heading-actions"><span class="live-state" id="ai-state" role="status" aria-live="polite">VERIFICANDO</span><button class="quiet-action" id="new-conversation" type="button">Nova conversa</button></div></header>
                 <div class="chat-messages" id="chat-messages" aria-live="polite"><div class="chat-empty">O que você quer resolver?</div></div>
                 <p class="chat-status" id="chat-status" role="status" aria-live="polite"></p>
-                <form class="chat-form" id="chat-form"><label class="sr-only" for="chat-input">Mensagem para Vyn</label><textarea id="chat-input" rows="1" maxlength="4000" placeholder="Converse com Vyn…"></textarea><button class="send-button" id="chat-send" type="submit" aria-label="Enviar mensagem"><img src="/assets/icons/ui/arrow-right.svg" alt="" width="18" height="18" /></button></form>
+                <form class="chat-form" id="chat-form">
+                  <div class="workspace-context-row" aria-label="Contexto da conversa"><span class="workspace-context-chip"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4" width="17" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>Este navegador</span><button class="workspace-context-chip" type="button" disabled title="Projetos ainda não estão disponíveis"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 7h6l2 2h9v9a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2Z"/></svg>Escolher projeto</button></div>
+                  <label class="sr-only" for="chat-input">Mensagem para Vyn</label><textarea id="chat-input" rows="1" maxlength="4000" placeholder="Me passa o que precisa ser feito…"></textarea>
+                  <div class="web-composer-footer"><button class="workspace-composer-icon" type="button" disabled aria-label="Mais opções" title="Opções ainda não disponíveis"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><button class="workspace-composer-approval" type="button" disabled title="Aprovação ainda não está disponível">Solicitar aprovação</button><span class="web-composer-spacer"></span><span class="workspace-composer-model" title="Modelo padrão">Padrão</span><button class="send-button" id="chat-send" type="submit" aria-label="Enviar mensagem"><img src="/assets/icons/ui/arrow-right.svg" alt="" width="18" height="18" /></button></div>
+                </form>
               </section>
             </section>
-            <section class="route-view" data-view="conversations" aria-labelledby="conversations-title"><header class="route-header"><h1 id="conversations-title">Histórico</h1><button class="quiet-action" id="new-conversation-history" type="button">Nova conversa</button></header><div class="conversation-list" id="conversation-list"></div><button class="quiet-action history-more" id="load-more-conversations" type="button" hidden>Carregar conversas anteriores</button></section>
+            <section class="route-view" data-view="conversations" aria-labelledby="conversations-title"><header class="route-header"><h1 id="conversations-title">Histórico</h1><button class="quiet-action" id="new-conversation-history" type="button">Nova conversa</button></header><div class="empty-panel"><h2>Conversas recentes</h2><p>Abra uma conversa pelo menu lateral para continuar de onde parou.</p></div></section>
             <section class="route-view route-library" data-view="library" aria-labelledby="library-title">
               <div class="library-page">
                 <header class="library-header">
@@ -211,6 +233,6 @@
       </form>
     </dialog>
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
-    <script src="/config.js?v=20261214-2"></script><script src="/scripts/mascot.js?v=20261212-13" defer></script><script src="/scripts/site.js?v=20261215-1" defer></script><script src="/app/app.js?v=20261224-3" type="module"></script>
+    <script src="/config.js?v=20261214-2"></script><script src="/scripts/mascot.js?v=20261212-13" defer></script><script src="/scripts/site.js?v=20261215-1" defer></script><script src="/app/workspace-shell.js?v=20261227-2" defer></script><script src="/app/app.js?v=20261224-3" type="module"></script>
   </body>
 </html>

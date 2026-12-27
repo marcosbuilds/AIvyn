@@ -26,13 +26,13 @@ from lab.task_runtime import (
     wait_for_media_progress,
 )
 from lab.memory_attribution_runtime import MemoryAttributionRuntime, serialisable_demo_result
-from vynbrain.encoder import FastEmbedEncoder
-from vynbrain.graph import CognitiveGraph, ConceptPerceiver
-from vynbrain.memory_scope import UniversalMemory
-from vynbrain.pipeline import BrainGate, BrainModelAdapter
-from vynbrain.team import BrainTeam
+from braincore.encoder import FastEmbedEncoder
+from braincore.graph import CognitiveGraph, ConceptPerceiver
+from braincore.memory_scope import UniversalMemory
+from braincore.pipeline import BrainGate, BrainModelAdapter
+from braincore.team import BrainTeam
 from experiments.memory_attribution.train import ENCODER_NAME
-from vynbrain.global_corrections import CorrectionProposal
+from braincore.global_corrections import CorrectionProposal
 
 
 WORKSPACE_ROOT = Path(__file__).resolve().parents[2]
@@ -353,7 +353,7 @@ class BrainLabTerminal:
         if ranking_mode not in {"rerank", "baseline", "off"}:
             ranking_mode = "off"
         try:
-            from vynbrain.candidate_ranking import CandidateRanker
+            from braincore.candidate_ranking import CandidateRanker
             candidate_ranker = CandidateRanker()
         except Exception as exc:
             candidate_ranker = None
@@ -1891,7 +1891,7 @@ class BrainLabTerminal:
     def _get_semantic_context(self) -> Any | None:
         if self._semantic_context_instance is None:
             try:
-                from vynbrain.semantic_context import SemanticContext
+                from braincore.semantic_context import SemanticContext
                 self._semantic_context_instance = SemanticContext()
             except Exception as exc:
                 self.semantic_context_status = f"unavailable:{type(exc).__name__}"

@@ -12,8 +12,8 @@ from pathlib import Path
 import statistics
 import time
 
-from vynbrain.encoder import FastEmbedEncoder
-from vynbrain.graph import CognitiveGraph, ConceptPerceiver, GraphBudget, GraphCue, GraphScope
+from braincore.encoder import FastEmbedEncoder
+from braincore.graph import CognitiveGraph, ConceptPerceiver, GraphBudget, GraphCue, GraphScope
 
 
 NOW = "2026-12-15T12:00:00Z"

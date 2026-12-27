@@ -44,17 +44,15 @@ não recebe essas preferências. O app mostra anexos escolhidos localmente e pod
 inserir um trecho de texto revisado na mensagem; não envia os bytes originais
 nem metadados de anexos à API. Resumo de conversa ainda não está disponível.
 
-`AIVYN_APP_URL` e `AIVYN_API_ORIGIN` permitem apontar o build local para outros
-endereços de desenvolvimento. O seletor atual mostra `Padrão`; a API ainda não
-recebe a escolha de modelo, velocidade ou raciocínio. Essas preferências ficam
-locais ao app.
+Em `Debug`, `AIVYN_APP_URL` e `AIVYN_API_ORIGIN` aceitam somente loopback ou os
+hosts oficiais configurados para desenvolvimento. Em `Release`, os destinos
+ficam limitados aos hosts HTTPS oficiais compilados no app. A API ainda não
+recebe as escolhas locais de modelo, velocidade ou raciocínio.
 
-Builds `Release` usam a superfície e a API publicadas por padrão. O login direto
-por e-mail acompanha o bypass local de verificação somente no `Debug`, com a API
-em loopback; builds `Release` mantêm a verificação humana obrigatória. A opção
-por e-mail continua visível em `Release`, o que diverge da decisão 0014 de usar
-itsaivyn como entrada de identidade do produto. Trate isso como pendência de
-produto, não como exceção aprovada pela presença de Turnstile.
+O login do app Windows acontece no site. O cliente removeu o formulário local
+de senha e não tem bypass de CAPTCHA. O código de retorno precisa corresponder
+ao `state` gerado pelo app; depois da troca, a sessão é validada novamente na
+API antes de ser protegida por DPAPI e abrir a área autenticada.
 
 ## Navegador integrado
 
@@ -104,7 +102,7 @@ desses metadados locais ainda não foi definido.
 
 ## Retorno do navegador
 
-O botão `Continuar com itsaivyn` abre o endereço definido por
+O botão `Continuar com AIvyn` abre o endereço definido por
 `AIVYN_APP_URL` (ou o endereço padrão do tipo de build) com `desktop=1` e uma
 `return_uri` loopback contendo um `state`. Para completar o fluxo, a superfície
 web deve redirecionar essa URI somente depois de autenticar a conta, usando um
@@ -127,18 +125,13 @@ fica disponível ao JavaScript da página nem é colocada na URL. O logout remov
 o cookie do WebView2 e a sessão local protegida por DPAPI. Navegações para outra
 origem são bloqueadas; links externos `https` são abertos no navegador padrão.
 
-O contrato local está implementado e testado. A integração externa real do
-seletor itsaivyn ainda depende de a superfície publicada executar o contrato de
-callback acima; este checkpoint não faz deploy nem presume que essa versão já
-esteja publicada.
-
-## CAPTCHA
-
-O desafio é aberto em uma página loopback temporária no navegador. Configure
-`AIVYN_TURNSTILE_SITE_KEY` no ambiente do Windows e
-`AIVYN_TURNSTILE_SECRET_KEY` no backend. O navegador envia o token por `POST`
-loopback; o app nunca o coloca na URL. O backend valida o token no
-`https://challenges.cloudflare.com/turnstile/v0/siteverify` antes de criar a
-sessão. Sem a chave secreta, o login falha fechado; o bypass só existe quando
-`AIVYN_ENV=development` e `AIVYN_ALLOW_INSECURE_TURNSTILE=true` estão definidos
-explicitamente para desenvolvimento local.
+O cliente registra eventos de autenticação, validação de sessão, navegação,
+mensagens da ponte local e permissões de arquivo em
+`%LOCALAPPDATA%\Aivyn\logs\security-audit-<data>.jsonl`. Os registros incluem
+horário UTC, identificador da instância, sequência, evento e resultado; não
+incluem token, código, e-mail, URL completa, caminho, nome ou conteúdo de
+arquivo. São logs locais para investigação e não são invioláveis: uma conta
+com acesso ao perfil do Windows pode alterá-los. O backend registra em seu
+fluxo normal cada acesso à API e o resultado de login, validação de sessão e
+troca de código, correlacionados pelo `request_id`, sem gravar corpos, tokens,
+códigos ou credenciais.

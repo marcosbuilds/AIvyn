@@ -14,10 +14,10 @@ import statistics
 import time
 from datetime import datetime, timedelta, timezone
 
-from vynbrain.encoder import FastEmbedEncoder
-from vynbrain.graph import ConceptPerceiver
-from vynbrain.pipeline import BrainGate
-from vynbrain.perception import RuleCueExtractor, fuse_concept_activations
+from braincore.encoder import FastEmbedEncoder
+from braincore.graph import ConceptPerceiver
+from braincore.pipeline import BrainGate
+from braincore.perception import RuleCueExtractor, fuse_concept_activations
 from experiments.e19_simulated_aivyn import (
     CONCEPTS, PROFILE_CONCEPTS, PROFILES, _build_graph,
 )
@@ -327,8 +327,8 @@ def run(output: Path, cache_dir: Path, noise_per_user: int = 1000) -> dict:
         })
 
     # This file lives in brain/experiments; the active runtime is a sibling
-    # package under brain/vynbrain (the old brain/brain layout was archived).
-    source_dir = Path(__file__).resolve().parents[1] / "vynbrain"
+    # package under brain/braincore (the old brain/brain layout was archived).
+    source_dir = Path(__file__).resolve().parents[1] / "braincore"
     source_paths = {
         "perception": source_dir / "perception.py",
         "pipeline": source_dir / "pipeline.py",

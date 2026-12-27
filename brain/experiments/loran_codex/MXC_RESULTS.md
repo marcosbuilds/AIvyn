@@ -1,5 +1,10 @@
 # Loran em tarefas de manutenção do Brain
 
+> Os rótulos `v1` e `v2` abaixo identificam checkpoints e braços históricos do
+> experimento. Não são versões de release. O estudo mede tarefas práticas de
+> manutenção nesse conjunto, mas não demonstra ganho replicado dos pesos sobre
+> uma regra fixa nem autoriza promoção do Loran.
+
 Em 26/12/2026, dois modelos v2 treinaram sobre execuções reais e fizeram
 escolhas diferentes entre si. **Uma instrução fixa reproduz cada modelo em
 todo o espaço de entradas deste experimento.** Não há evidência de ganho

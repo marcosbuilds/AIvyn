@@ -570,7 +570,7 @@ class TaskRuntime:
             return {"status": "empty", "model": None, "scope": "session_only", "items": []}
         try:
             if self._semantic_context is None:
-                from vynbrain.semantic_context import SemanticContext
+                from braincore.semantic_context import SemanticContext
                 self._semantic_context = SemanticContext()
             ranked = self._semantic_context.rank(query, candidates, limit=5)
             if not isinstance(ranked, dict):
@@ -1097,7 +1097,7 @@ def rank_session_context(
     try:
         ranker = semantic_context
         if ranker is None:
-            from vynbrain.semantic_context import SemanticContext
+            from braincore.semantic_context import SemanticContext
             ranker = SemanticContext()
         ranked = ranker.rank(query, candidates, limit=5)
         if not isinstance(ranked, dict) or ranked.get("status") != "ok" or not isinstance(ranked.get("hits"), list):

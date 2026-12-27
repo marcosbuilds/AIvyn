@@ -4,7 +4,7 @@ TASKS = (
     {
         "id": "temporal_fold_normalization",
         "family": "temporal_walltime_resolution",
-        "allowed_files": ["vynbrain/temporal.py"],
+        "allowed_files": ["braincore/temporal.py"],
         "public_tests": ["test_temporal.py"],
         "prompt": (
             "Make local wall-time resolution strict and deterministic. Accept only an omitted fold or an exact integer 0 or 1; "
@@ -18,7 +18,7 @@ TASKS = (
     {
         "id": "skills_definition_validation",
         "family": "skill_registry_validation",
-        "allowed_files": ["vynbrain/skills.py"],
+        "allowed_files": ["braincore/skills.py"],
         "public_tests": ["test_skills.py"],
         "prompt": (
             "Harden BrainSkill and SkillRegistry definition validation. A BrainSkill must have a text skill ID in the "
@@ -33,7 +33,7 @@ TASKS = (
     {
         "id": "agenda_immutable_ids",
         "family": "agenda_immutable_identity_validation",
-        "allowed_files": ["vynbrain/agenda.py"],
+        "allowed_files": ["braincore/agenda.py"],
         "public_tests": ["test_agenda.py"],
         "prompt": (
             "Enforce well-formed, deeply immutable retrieval agenda definitions. RetrievalGap IDs must be text matching the "
@@ -50,7 +50,7 @@ TASKS = (
 REGRESSIONS = {
     "temporal_fold_normalization": '''import unittest
 from datetime import datetime
-from vynbrain.temporal import NonexistentLocalTime, resolve_local, utc_iso
+from braincore.temporal import NonexistentLocalTime, resolve_local, utc_iso
 
 class Regression(unittest.TestCase):
     def test_fold_requires_exact_integer(self):
@@ -92,7 +92,7 @@ class Regression(unittest.TestCase):
             resolve_local(datetime(2026, 3, 8, 2, 30), "America/New_York", 0)
 ''',
     "skills_definition_validation": '''import unittest
-from vynbrain.skills import BrainSkill, SkillRegistry
+from braincore.skills import BrainSkill, SkillRegistry
 
 class Regression(unittest.TestCase):
     def assert_value_error(self, callback):
@@ -150,7 +150,7 @@ class Regression(unittest.TestCase):
         self.assertIn('"schema":"brain-skills-v1"', registry.context(activation))
 ''',
     "agenda_immutable_ids": '''import unittest
-from vynbrain.agenda import RecallAgenda, RetrievalGap
+from braincore.agenda import RecallAgenda, RetrievalGap
 
 class Regression(unittest.TestCase):
     def assert_value_error(self, callback):

@@ -64,7 +64,7 @@ o pacote depois dessas verificações.
 
 ## Atualização v0.6 — o Brain é um grafo, não um arquivo de conversa
 
-O novo caminho de memória está em `brain/vynbrain/graph.py`. Persistem-se linhas
+O novo caminho de memória está em `brain/braincore/graph.py`. Persistem-se linhas
 estruturadas em SQLite: nós opacos tipados e relações `subject-predicate-object`
 com confiança, proprietário, estado, tempo e referência de evidência. Os
 índices são por proprietário, sujeito/objeto, estado e tempo. A consulta começa

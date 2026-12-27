@@ -8,8 +8,8 @@ from unittest.mock import patch
 
 import numpy as np
 
-from vynbrain.semantic_artifacts import verify_artifacts
-from vynbrain.semantic_context import SemanticContext
+from braincore.semantic_artifacts import verify_artifacts
+from braincore.semantic_context import SemanticContext
 
 
 class _FixedEncoder:

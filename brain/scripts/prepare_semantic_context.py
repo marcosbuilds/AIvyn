@@ -8,7 +8,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from vynbrain.semantic_artifacts import (
+from braincore.semantic_artifacts import (
     MODEL_FILES,
     MODEL_REPOSITORY,
     MODEL_REVISION,

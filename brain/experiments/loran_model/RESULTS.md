@@ -1,6 +1,48 @@
 # Primeiro piloto de Loran com pesos treinados
 
+> **Relatório de pesquisa, não release.** `v1` neste documento é o identificador
+> do checkpoint estudado, não uma versão lançada do Loran. Resultados sintéticos
+> e nomes de checkpoints não qualificam uma promoção. Use a evidência prática
+> aqui apenas para entender o que foi medido, seus limites e custos.
+
 **Data:** 2026-12-26
+
+## Diagnóstico: por que houve treino e gasto sem melhora
+
+Os resultados não indicam que Loran precisa de mais épocas. O problema aparece
+antes do treino:
+
+1. **O primeiro alvo era fácil demais.** No piloto v1, o rótulo era equivalente
+   a um bit de correspondência de capacidade já presente na entrada. A rede
+   reproduziu a regra fixa; não descobriu uma coordenação melhor.
+2. **Os estudos v2 não criaram um controlador adaptativo.** Os checkpoints de
+   desenvolvimento alteravam escores, mas a decisão observada ficou constante
+   em todas as combinações testadas. A regra fixa, portanto, reproduz a ação
+   sem custo de inferência neural.
+3. **Parte das matrizes chamadas “Loran” nem usou os pesos treinados.** As
+   matrizes de esforço compararam receitas de orquestração que chamavam o mesmo
+   Gemini; elas não medem o efeito causal da política neural. Portanto, treinar
+   o checkpoint não podia melhorar esse resultado experimental.
+4. **As chamadas dos especialistas dominaram o custo.** Nos estudos práticos,
+   o orquestrador adicionou chamadas e tokens. Quando todos os braços passaram,
+   não havia diferença de qualidade para justificar esse gasto; nos estudos
+   amplos, chamadas extras também não produziram entregas completas.
+5. **A coleta não produziu sinal elegível suficiente.** Há poucas famílias,
+   outcomes incompletos ou repetidos e artefatos sem candidatos contrafactuais
+   compatíveis com o treinador novo. Repetir as mesmas tarefas aumenta custo,
+   não a diversidade de situações em que uma escolha diferente seria útil.
+6. **A infraestrutura interrompeu avaliações maiores.** 429/503 e falhas de
+   sandbox deixaram matrizes incompletas. Uma matriz interrompida não informa
+   se os pesos melhoram qualidade; só comprova que a execução não sustentou o
+   protocolo tentado.
+
+**Conclusão prática:** interromper treino e matrizes grandes por enquanto. Usar
+uma regra fixa barata como coordenador provisório. Retomar coleta somente para
+responder uma pergunta estreita: em quais tarefas reais a decisão de chamar um
+especialista ou fazer verificação extra muda o resultado, e esse ganho supera
+seu custo total? Se as decisões não variarem ou não ganharem do baseline, parar
+de treinar para esse domínio. Essa regra de parada evita transformar gasto em
+progresso presumido.
 
 **Conclusão:** o checkpoint ONNX é resultado de treinamento real. No piloto sintético de roteamento local, passou numericamente pelos limites definidos para aquele conjunto, mas empatou com uma regra fixa que implementa o mesmo bit explícito. Nas tarefas práticas de código abaixo, nenhuma matriz Gemini terminou inteira: a maior rodada chegou a 37/42, com 4 sucessos completos entre 36 sessões pontuadas, e foi interrompida por HTTP 429. **Ainda não há evidência de vantagem causada pelos pesos, redução estável de falhas de 75% ou ganho de 4× em qualidade e velocidade.**
 
@@ -36,7 +78,7 @@ Também fiz uma ablação do ONNX em memória, sem alterar o checkpoint: a featu
 
 Esse resultado é importante para a decisão de produto: uma política local estreita e fixa já resolve as três operações estruturadas do piloto. Os pesos são reais e executáveis, mas ainda não demonstraram ganho sobre a regra fixa. Este experimento não avalia geração de linguagem, tarefas abertas, automação em repositórios ou navegador, nem trabalho de usuário em ambiente real.
 
-O scorer ONNX permanece em `experiments/loran_model/inference.py`; nenhum módulo de `vynbrain` o importa. O `candidate-selection.onnx` usado pelo `CandidateRanker` ativo é um agregador determinístico para embeddings semânticos, sem pesos aprendidos. Portanto, o MLP treinado ainda não está integrado ao runtime ativo.
+O scorer ONNX permanece em `experiments/loran_model/inference.py`; nenhum módulo de `braincore` o importa. O `candidate-selection.onnx` usado pelo `CandidateRanker` ativo é um agregador determinístico para embeddings semânticos, sem pesos aprendidos. Portanto, o MLP treinado ainda não está integrado ao runtime ativo.
 
 ## Critério de evidência
 

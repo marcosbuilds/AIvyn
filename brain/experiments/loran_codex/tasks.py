@@ -18,7 +18,7 @@ DOCKER_IMAGE = "python@sha256:65bd3d9f1d7fa268dd1909973ba7eb4bdf41f6dcf2cfbe76ba
 TASKS = (
     {
         "id": "style_digest_identity", "family": "style_evidence_identity",
-        "allowed_files": ["vynbrain/style_memory.py"],
+        "allowed_files": ["braincore/style_memory.py"],
         "public_tests": ["test_behavior_style.py"],
         "prompt": (
             "Fix case-sensitive evidence identity in StyleMemory. A SHA-256 hex digest denotes the "
@@ -33,7 +33,7 @@ TASKS = (
     },
     {
         "id": "graph_encoder_contract", "family": "encoder_vector_integrity",
-        "allowed_files": ["vynbrain/graph.py"],
+        "allowed_files": ["braincore/graph.py"],
         "public_tests": ["test_graph.py"],
         "prompt": (
             "Harden ConceptPerceiver's encoder boundary. encode_passages must return exactly one "
@@ -49,7 +49,7 @@ TASKS = (
     },
     {
         "id": "policy_resource_consistency", "family": "policy_aggregate_consistency",
-        "allowed_files": ["vynbrain/policy.py"],
+        "allowed_files": ["braincore/policy.py"],
         "public_tests": ["test_policy.py"],
         "prompt": (
             "Fix StructuredPolicy.from_dict accepting internally inconsistent resource aggregates. "
@@ -67,7 +67,7 @@ REGRESSIONS = {
     "style_digest_identity": '''import sqlite3
 from types import SimpleNamespace
 import unittest
-from vynbrain.style_memory import StyleMemory
+from braincore.style_memory import StyleMemory
 
 class Regression(unittest.TestCase):
     def setUp(self):
@@ -112,7 +112,7 @@ class Regression(unittest.TestCase):
 ''',
     "graph_encoder_contract": '''import math
 import unittest
-from vynbrain.graph import ConceptPerceiver
+from braincore.graph import ConceptPerceiver
 
 class Encoder:
     def __init__(self, passages, query=(1.0,0.0)): self.passages,self.query=passages,query
@@ -156,7 +156,7 @@ class Regression(unittest.TestCase):
 ''',
     "policy_resource_consistency": '''import copy
 import unittest
-from vynbrain.policy import StructuredPolicy, PolicyState, VerifiedOutcome
+from braincore.policy import StructuredPolicy, PolicyState, VerifiedOutcome
 
 class Regression(unittest.TestCase):
     def payload(self):
@@ -229,7 +229,7 @@ def task_by_id(task_id: str) -> dict:
 def build_snapshot(task_id: str, destination: Path, brain_root: Path = BRAIN_ROOT) -> dict:
     task = task_by_id(task_id)
     destination.mkdir(parents=True, exist_ok=False)
-    shutil.copytree(brain_root / "vynbrain", destination / "vynbrain", ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
+    shutil.copytree(brain_root / "braincore", destination / "braincore", ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
     shutil.copytree(brain_root / "data/universal", destination / "data/universal")
     (destination / "tests").mkdir()
     for name in task["public_tests"]:

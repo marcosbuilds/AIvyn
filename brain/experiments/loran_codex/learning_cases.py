@@ -4,7 +4,7 @@ TASKS = (
     {
         "id": "global_correction_matrix_integrity",
         "family": "correction_promotion_integrity",
-        "allowed_files": ["vynbrain/global_corrections.py"],
+        "allowed_files": ["braincore/global_corrections.py"],
         "public_tests": ["test_global_corrections.py"],
         "prompt": (
             "Harden correction activation against incomplete or malformed regression matrices. A global "
@@ -19,7 +19,7 @@ TASKS = (
     {
         "id": "solver_plan_input_validation",
         "family": "solver_public_input_validation",
-        "allowed_files": ["vynbrain/solver.py"],
+        "allowed_files": ["braincore/solver.py"],
         "public_tests": ["test_solver.py"],
         "prompt": (
             "Validate the public inputs to plan_solution before constructing a plan. Require owner to be "
@@ -34,7 +34,7 @@ TASKS = (
     {
         "id": "perception_third_party_clause_scope",
         "family": "perception_evidence_scope",
-        "allowed_files": ["vynbrain/perception.py"],
+        "allowed_files": ["braincore/perception.py"],
         "public_tests": ["test_perception.py"],
         "prompt": (
             "Scope third-party preference protection to the clause that describes the third party. A "
@@ -50,7 +50,7 @@ TASKS = (
 REGRESSIONS = {
     "global_correction_matrix_integrity": '''from dataclasses import replace
 import unittest
-from vynbrain.global_corrections import CorrectionProposal, GlobalCorrectionAgent
+from braincore.global_corrections import CorrectionProposal, GlobalCorrectionAgent
 
 def proposal(scope="global"):
     return CorrectionProposal(
@@ -114,7 +114,7 @@ class Regression(unittest.TestCase):
         self.assertFalse(self.agent.activate(skill, "instagram", ("concept.task_operate",)))
 ''',
     "solver_plan_input_validation": '''import unittest
-from vynbrain.solver import PermissionGrant, SessionLedger, plan_solution
+from braincore.solver import PermissionGrant, SessionLedger, plan_solution
 
 NOW = "2026-12-16T12:00:00Z"
 
@@ -152,7 +152,7 @@ class Regression(unittest.TestCase):
         with self.assertRaises(ValueError): self.plan(at="not-a-time")
 ''',
     "perception_third_party_clause_scope": '''import unittest
-from vynbrain.perception import RuleCueExtractor
+from braincore.perception import RuleCueExtractor
 
 class Regression(unittest.TestCase):
     def setUp(self): self.extractor = RuleCueExtractor()

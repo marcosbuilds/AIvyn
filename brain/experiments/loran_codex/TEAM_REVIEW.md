@@ -1,5 +1,9 @@
 # Proveniência da revisão do desenho
 
+> Esta revisão inspecionou um checkpoint e dataset sintéticos. Serve como
+> diagnóstico técnico do experimento, não como evidência de qualidade prática
+> nem promoção de versão do Loran.
+
 Modelo solicitado para as três sessões: `gpt-6-luna`, esforço `max`.
 Autorização: pedido explícito do usuário para pesquisa, especialização e crítica
 com um time. As sessões iniciaram sem histórico compartilhado entre revisores.

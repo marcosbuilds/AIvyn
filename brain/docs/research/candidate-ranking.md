@@ -1,13 +1,13 @@
 # Candidate selection graph (experimental)
 
-`vynbrain.candidate_ranking.CandidateRanker` is a local CPU retrieval
+`braincore.candidate_ranking.CandidateRanker` is a local CPU retrieval
 component. It accepts the current query and candidate records supplied by the
 caller. Each record can contain a primary text, independent semantic facets,
 and scalar observed signals. The same interface applies to UI targets,
 procedural steps, capabilities and text documents.
 
 ```python
-from vynbrain.candidate_ranking import Candidate, CandidateRanker
+from braincore.candidate_ranking import Candidate, CandidateRanker
 
 ranker = CandidateRanker()  # create once and reuse in the process
 result = ranker.rank(

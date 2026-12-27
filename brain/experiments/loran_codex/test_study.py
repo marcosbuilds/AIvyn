@@ -23,16 +23,16 @@ def test_repeated_tasks_are_scheduled_once_per_arm_and_randomized_reproducibly()
 
 
 def test_original_tests_cannot_be_changed_or_removed_but_new_tests_are_allowed():
-    before = {"vynbrain/code.py": "a", "tests/test_original.py": "b", "data/manifest.json": "c"}
-    after = {"vynbrain/code.py": "x", "tests/test_original.py": "b", "data/manifest.json": "c",
+    before = {"braincore/code.py": "a", "tests/test_original.py": "b", "data/manifest.json": "c"}
+    after = {"braincore/code.py": "x", "tests/test_original.py": "b", "data/manifest.json": "c",
              "tests/test_regression.py": "z"}
-    assert check_edits(before, after, ["vynbrain/code.py"])["valid"]
+    assert check_edits(before, after, ["braincore/code.py"])["valid"]
     after["tests/test_original.py"] = "modified"
-    assert check_edits(before, after, ["vynbrain/code.py"])["forbidden_files"] == ["tests/test_original.py"]
+    assert check_edits(before, after, ["braincore/code.py"])["forbidden_files"] == ["tests/test_original.py"]
     del after["tests/test_original.py"]
-    assert not check_edits(before, after, ["vynbrain/code.py"])["valid"]
-    after["vynbrain/extra.py"] = "new"
-    assert "vynbrain/extra.py" in check_edits(before, after, ["vynbrain/code.py"])["forbidden_files"]
+    assert not check_edits(before, after, ["braincore/code.py"])["valid"]
+    after["braincore/extra.py"] = "new"
+    assert "braincore/extra.py" in check_edits(before, after, ["braincore/code.py"])["forbidden_files"]
 
 
 def test_inventory_ignores_caches_but_tracks_actual_source(tmp_path: Path):

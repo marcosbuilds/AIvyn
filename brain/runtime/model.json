@@ -7,7 +7,7 @@
   "loran_model": {
     "id": "loran",
     "status": "weights_not_present",
-    "role": "Planned neural orchestration policy over structured task state and the available action catalog. It will select components or language agents, budget effort, and choose whether to verify, ask, report progress, continue, or stop. It does not generate user-facing natural language. Its proposed I/O contract is brain/loran/policy-contract.schema.json; this runtime does not contain or execute Loran weights."
+    "role": "The first Brain model: a neural coordination policy over structured task state and an available action catalog. Loran selects specialist agents and runtime-approved actions, budgets effort, and decides whether to verify, ask, report progress, continue, or stop. Specialists supply domain expertise and user-facing language; Loran need not contain their knowledge or generate Portuguese. This experimental Rust runtime does not contain or execute Loran weights. The contract is brain/loran/policy-contract.schema.json."
   },
   "implementation": {
     "encoder": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
@@ -132,7 +132,7 @@
   "training": {
     "encoder_weights": "pretrained upstream weights, frozen",
     "loran_specific_learned_weights": false,
-    "current_status": "Brain Runtime Rust Lab is a compiled hybrid retrieval and task-continuity runtime with a frozen upstream encoder and fixed effort recipes. The intended Loran neural orchestration policy has no trained weights or executable model artifact yet. Configured language models currently interpret and generate text for the lab; they are not Loran."
+    "current_status": "Brain Runtime Rust Lab is an experimental runtime with a frozen upstream encoder and fixed effort recipes. It is not Loran and does not execute Loran weights. The first Brain model is Loran, a specialist-agent coordination policy. Research checkpoints and experiment labels v1/v2 are not released model versions. No practical, replicated quality-and-speed gain has yet qualified a Loran release."
   },
   "language_model_binding": {
     "runtime_id": "brain-runtime-rust-lab",
@@ -152,7 +152,7 @@
       "openai_compatible (custom HTTPS or loopback endpoint)",
       "local (loopback OpenAI-compatible inference server; no API key forwarded)"
     ],
-    "identity_policy": "This runtime currently owns memory, task state, clarification policy, plan schema, privacy boundary, fixed effort orchestration, and evidence rules. The configured external language model currently interprets requests and generates language. The target Loran model is a separate neural policy that will select structured actions and specialist agents; it is not a language generator or this runtime. Do not identify the runtime or backend as Loran while Loran weights are absent."
+    "identity_policy": "This runtime currently owns memory, task state, clarification policy, plan schema, privacy boundary, fixed effort orchestration, and evidence rules. The configured external language model currently interprets requests and generates language. Loran is Brain's first model and is a separate neural policy for coordinating specialist agents; it is not this runtime or a language generator. Do not identify the runtime or backend as Loran while Loran weights are absent."
   },
   "limits": [
     "The backend still generates the reasoning text and natural-language response. Compiled solver and humanizer policies do not constitute independently trained agents.",

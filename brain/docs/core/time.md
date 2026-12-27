@@ -4,7 +4,7 @@
 
 ## Estado executável v0.4
 
-`brain/vynbrain/temporal.py` recebe um instante UTC explícito e fuso IANA para produzir `ClockSnapshot`; não lê o relógio do sistema. O intervalo do dia é semiaberto e calculado por datas locais, portanto pode durar 23 ou 25 horas. Horários locais ambíguos exigem `fold`; horários inexistentes geram erro. `TemporalRepository` usa a conexão SQLite local do protótipo para revisar eventos sintéticos e guardar registros de diário com fonte, revisão/observação, finalidade, escopo e confirmação. A consulta escolhe a última revisão conhecida no instante pedido antes de aplicar estado da fonte e escopo, evitando ressurgimento de uma revisão antiga após cancelamento, mudança de escopo ou revogação.
+`brain/braincore/temporal.py` recebe um instante UTC explícito e fuso IANA para produzir `ClockSnapshot`; não lê o relógio do sistema. O intervalo do dia é semiaberto e calculado por datas locais, portanto pode durar 23 ou 25 horas. Horários locais ambíguos exigem `fold`; horários inexistentes geram erro. `TemporalRepository` usa a conexão SQLite local do protótipo para revisar eventos sintéticos e guardar registros de diário com fonte, revisão/observação, finalidade, escopo e confirmação. A consulta escolhe a última revisão conhecida no instante pedido antes de aplicar estado da fonte e escopo, evitando ressurgimento de uma revisão antiga após cancelamento, mudança de escopo ou revogação.
 
 Diário só é consultável depois da confirmação simulada explícita e da observação; uma ocorrência não pode terminar depois do instante em que foi observada. Nenhum evento do calendário cria um item de diário. A camada nova não altera essas regras.
 

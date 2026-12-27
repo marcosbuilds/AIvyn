@@ -15,11 +15,13 @@ public sealed class BrowserAuthBridge : IDisposable
     private TcpListener? _listener;
     private string? _state;
     private Uri? _callbackUri;
+    public string? BrowserTargetUrl { get; private set; }
 
     public static Uri ApplicationUri => new(ResolveBrowserUrl(null), UriKind.Absolute);
 
     public Uri Start(string? browserUrl = null)
     {
+        SecurityAuditLog.Write("auth.callback_listener", "start_attempt");
         Stop();
         browserUrl = ResolveBrowserUrl(browserUrl);
         _listener = new TcpListener(IPAddress.Loopback, 0);
@@ -29,7 +31,9 @@ public sealed class BrowserAuthBridge : IDisposable
         _callbackUri = new Uri($"http://127.0.0.1:{port}/auth/callback/?state={_state}");
         var separator = browserUrl.Contains('?', StringComparison.Ordinal) ? '&' : '?';
         var target = $"{browserUrl}{separator}desktop=1&return_uri={Uri.EscapeDataString(_callbackUri.ToString())}";
+        BrowserTargetUrl = target;
         Process.Start(new ProcessStartInfo(target) { UseShellExecute = true });
+        SecurityAuditLog.Write("auth.callback_listener", "started");
         return _callbackUri;
     }
 
@@ -45,12 +49,27 @@ public sealed class BrowserAuthBridge : IDisposable
         if (!Uri.TryCreate(selected, UriKind.Absolute, out var uri)
             || uri.Scheme is not "http" and not "https"
             || !string.IsNullOrEmpty(uri.UserInfo)
-            || !string.IsNullOrEmpty(uri.Fragment))
+            || !string.IsNullOrEmpty(uri.Fragment)
+            || !IsAllowedApplicationUri(uri))
         {
             throw new InvalidOperationException("A URL de entrada do AIvyn não é válida.");
         }
 
         return uri.ToString();
+    }
+
+    private static bool IsAllowedApplicationUri(Uri uri)
+    {
+#if DEBUG
+        return uri.IsLoopback
+            || (uri.Scheme == Uri.UriSchemeHttps
+                && uri.IsDefaultPort
+                && string.Equals(uri.Host, "app.itsaivyn.com", StringComparison.OrdinalIgnoreCase));
+#else
+        return uri.Scheme == Uri.UriSchemeHttps
+            && uri.IsDefaultPort
+            && string.Equals(uri.Host, "app.itsaivyn.com", StringComparison.OrdinalIgnoreCase);
+#endif
     }
 
     private static string DefaultBrowserUrl
@@ -87,6 +106,7 @@ public sealed class BrowserAuthBridge : IDisposable
                 var parts = firstLine.Split(' ', 3, StringSplitOptions.RemoveEmptyEntries);
                 if (parts.Length < 2 || !parts[0].Equals("GET", StringComparison.OrdinalIgnoreCase))
                 {
+                    SecurityAuditLog.Write("auth.callback_request", "rejected_method_or_shape");
                     await WriteResponseAsync(stream, "400 Bad Request", timeoutSource.Token);
                     continue;
                 }
@@ -94,6 +114,7 @@ public sealed class BrowserAuthBridge : IDisposable
                 if (!Uri.TryCreate($"http://127.0.0.1{parts[1]}", UriKind.Absolute, out var requestUri)
                     || requestUri.AbsolutePath != "/auth/callback/")
                 {
+                    SecurityAuditLog.Write("auth.callback_request", "rejected_path");
                     await WriteResponseAsync(stream, "400 Bad Request", timeoutSource.Token);
                     continue;
                 }
@@ -105,6 +126,7 @@ public sealed class BrowserAuthBridge : IDisposable
                 }
                 catch (UriFormatException)
                 {
+                    SecurityAuditLog.Write("auth.callback_request", "rejected_query");
                     await WriteResponseAsync(stream, "400 Bad Request", timeoutSource.Token);
                     continue;
                 }
@@ -118,20 +140,24 @@ public sealed class BrowserAuthBridge : IDisposable
                     || string.IsNullOrWhiteSpace(code)
                     || code.Length > 256)
                 {
+                    SecurityAuditLog.Write("auth.callback_request", "rejected_state_or_code");
                     await WriteResponseAsync(stream, "400 Bad Request", timeoutSource.Token);
                     continue;
                 }
 
                 await WriteResponseAsync(stream, "200 OK", timeoutSource.Token);
+                SecurityAuditLog.Write("auth.callback_request", "accepted_state_and_code");
                 return new BrowserAuthResult(code, returnedState, expectedReturnUri);
             }
         }
         catch (OperationCanceledException)
         {
+            SecurityAuditLog.Write("auth.callback_listener", "timed_out_or_cancelled");
             return null;
         }
         catch (SocketException)
         {
+            SecurityAuditLog.Write("auth.callback_listener", "socket_failed");
             return null;
         }
         finally

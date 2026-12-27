@@ -1,6 +1,6 @@
 # Semantic context retrieval (experimental)
 
-`vynbrain.semantic_context.SemanticContext` provides reusable, local vector
+`braincore.semantic_context.SemanticContext` provides reusable, local vector
 ranking for arbitrary query and candidate text. It is an encoder and retrieval
 component only: it does not plan, reason, learn from conversations, or replace
 the configured NVIDIA model that generates language in this lab. It is not the
@@ -10,7 +10,7 @@ same-speaker attribution head.
 ## Contract and behavior
 
 ```python
-from vynbrain.semantic_context import SemanticContext
+from braincore.semantic_context import SemanticContext
 
 semantic = SemanticContext()  # no model load yet
 result = semantic.rank(
@@ -46,7 +46,7 @@ create separate instances and candidate sets.
 - Vector size: 384. FastEmbed describes this model as multilingual and
   truncating input at 128 tokens; no task-specific query prefixes are used.
 - The complete tokenizer/config/ONNX set has expected size and SHA-256 values
-  pinned in `vynbrain/semantic_artifacts.py`.
+  pinned in `braincore/semantic_artifacts.py`.
 
 This is the existing local encoder already used in the Brain lab, not a new
 training run. The runtime points to the pinned snapshot under

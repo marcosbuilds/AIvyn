@@ -67,7 +67,7 @@ def test_secondary_artifact_needs_both_verified_classes(tmp_path):
 
 
 def test_corrective_trial_requires_saved_test_from_both():
-    task = {"prompt": "repair", "allowed_files": ["vynbrain/solver.py"]}
+    task = {"prompt": "repair", "allowed_files": ["braincore/solver.py"]}
     direct = saved_test_trial.instruction(task, "direct")
     focused = saved_test_trial.instruction(task, "focused")
     assert direct.endswith(saved_test_trial.SAVE) and focused == direct + saved_test_trial.FOCUS
@@ -79,6 +79,6 @@ def test_review_diff_marks_new_files_and_missing_trailing_newline():
     patch = review_patch.diff("tests/test_example.py", None, b"pass")
     assert b"--- /dev/null" in patch and b"+++ b/brain/tests/test_example.py" in patch
     assert patch.endswith(b"+pass\n\\ No newline at end of file\n")
-    change = review_patch.diff("vynbrain/example.py", b"first\n", b"second\n")
-    assert b"--- a/brain/vynbrain/example.py" in change
+    change = review_patch.diff("braincore/example.py", b"first\n", b"second\n")
+    assert b"--- a/brain/braincore/example.py" in change
     assert change.endswith(b"-first\n+second\n")

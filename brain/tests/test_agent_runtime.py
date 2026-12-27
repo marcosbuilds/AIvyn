@@ -2,7 +2,7 @@ import json
 import unittest
 import urllib.error
 
-from vynbrain.agent_runtime import (
+from braincore.agent_runtime import (
     AgentCompletion,
     AgentDecision,
     AgentModelRoute,
@@ -11,9 +11,9 @@ from vynbrain.agent_runtime import (
     NVIDIAAgentError,
     NvidiaBrainAgentTeam,
 )
-from vynbrain.graph import CognitiveGraph, ConceptPerceiver
-from vynbrain.pipeline import BrainGate, BrainModelAdapter
-from vynbrain.team import BrainTeam, TeamIntegrityError
+from braincore.graph import CognitiveGraph, ConceptPerceiver
+from braincore.pipeline import BrainGate, BrainModelAdapter
+from braincore.team import BrainTeam, TeamIntegrityError
 
 
 class FixedEncoder:

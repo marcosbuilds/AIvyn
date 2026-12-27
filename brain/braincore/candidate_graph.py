@@ -10,7 +10,7 @@ import numpy as np
 
 GRAPH_FILENAME = "candidate-selection.onnx"
 GRAPH_SHA256 = "80849cdf1d4fb38784ae86997267d50d8cc4207dcb4aa7fff652b82656c14a79"
-GRAPH_MODEL = "vynbrain-candidate-selection-graph-v1"
+GRAPH_MODEL = "braincore-candidate-selection-graph-v1"
 
 
 def graph_path(root: Path | None = None) -> Path:

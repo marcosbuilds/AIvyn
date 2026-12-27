@@ -8,11 +8,11 @@ import statistics
 import sys
 import time
 
-from vynbrain.encoder import FastEmbedEncoder
-from vynbrain.graph import CognitiveGraph, ConceptPerceiver
-from vynbrain.memory_scope import UniversalMemory
-from vynbrain.pipeline import BrainGate
-from vynbrain.team import BrainTeam
+from braincore.encoder import FastEmbedEncoder
+from braincore.graph import CognitiveGraph, ConceptPerceiver
+from braincore.memory_scope import UniversalMemory
+from braincore.pipeline import BrainGate
+from braincore.team import BrainTeam
 from experiments.e19_simulated_aivyn import CONCEPTS
 
 

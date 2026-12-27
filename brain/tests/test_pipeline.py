@@ -1,8 +1,8 @@
 import unittest
 
-from vynbrain.graph import CognitiveGraph, ConceptPerceiver
-from vynbrain.pipeline import BrainEvidence, BrainGate, BrainModelAdapter
-from vynbrain.solver import KnownSlot, RequiredSlot, SessionLedger
+from braincore.graph import CognitiveGraph, ConceptPerceiver
+from braincore.pipeline import BrainEvidence, BrainGate, BrainModelAdapter
+from braincore.solver import KnownSlot, RequiredSlot, SessionLedger
 
 
 class FixedEncoder:

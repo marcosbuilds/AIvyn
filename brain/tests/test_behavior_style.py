@@ -3,9 +3,9 @@ from pathlib import Path
 import sqlite3
 import unittest
 
-from vynbrain.behavior import BehaviorPolicy
-from vynbrain.perception import RuleCueExtractor
-from vynbrain.style_memory import StyleMemory
+from braincore.behavior import BehaviorPolicy
+from braincore.perception import RuleCueExtractor
+from braincore.style_memory import StyleMemory
 
 
 class BehaviorAndStyleTests(unittest.TestCase):

@@ -19,10 +19,10 @@ import time
 import urllib.error
 import urllib.request
 
-from vynbrain.encoder import FastEmbedEncoder
-from vynbrain.graph import CognitiveGraph, ConceptPerceiver
-from vynbrain.perception import RuleCueExtractor
-from vynbrain.pipeline import BrainGate, BrainModelAdapter, PreparedTurn
+from braincore.encoder import FastEmbedEncoder
+from braincore.graph import CognitiveGraph, ConceptPerceiver
+from braincore.perception import RuleCueExtractor
+from braincore.pipeline import BrainGate, BrainModelAdapter, PreparedTurn
 from experiments.e19_simulated_aivyn import (
     CONCEPTS, PROFILE_CONCEPTS, PROFILES, VALUE_LABELS,
 )

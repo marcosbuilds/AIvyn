@@ -1,7 +1,7 @@
 import json
 import unittest
 
-from vynbrain.skills import BrainSkill, SkillActivation, SkillRegistry
+from braincore.skills import BrainSkill, SkillActivation, SkillRegistry
 
 
 class BrainSkillTests(unittest.TestCase):

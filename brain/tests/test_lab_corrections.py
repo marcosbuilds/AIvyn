@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 
 from lab.corrections import CorrectionLedger
-from vynbrain.global_corrections import CorrectionProposal
+from braincore.global_corrections import CorrectionProposal
 
 
 def proposal(scope="global", platforms=("whatsapp", "instagram")):

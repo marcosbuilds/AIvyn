@@ -1,12 +1,30 @@
 import unittest
 
-from vynbrain.graph import CognitiveGraph, GraphCue, GraphScope
-from vynbrain.perception import RuleCueExtractor
+from braincore.graph import CognitiveGraph, GraphCue, GraphScope
+from braincore.perception import RuleCueExtractor, TurnPerception, fuse_concept_activations
 
 
 class RuleCueExtractorTests(unittest.TestCase):
     def setUp(self):
         self.extractor = RuleCueExtractor()
+
+    def test_explicit_task_cue_preserves_independent_semantic_intent(self):
+        perception = TurnPerception((), (), (), ("concept.task_debug",), 0)
+
+        fused = fuse_concept_activations(("concept.task_code",), perception)
+
+        self.assertEqual(fused, ("concept.task_code", "concept.task_debug"))
+
+    def test_fused_explicit_and_semantic_concepts_are_deduplicated(self):
+        perception = TurnPerception((), (), (), ("concept.task_debug",), 0)
+
+        fused = fuse_concept_activations(
+            ("concept.task_debug", "concept.task_code", "concept.task_code"),
+            perception,
+        )
+
+        self.assertEqual(fused, ("concept.task_code", "concept.task_debug"))
+        self.assertEqual(len(fused), len(set(fused)))
 
     def test_explicit_preference_becomes_candidate_signal(self):
         result = self.extractor.perceive("Eu prefiro respostas curtas e diretas.")

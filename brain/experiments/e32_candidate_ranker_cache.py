@@ -10,8 +10,8 @@ import json
 from pathlib import Path
 import time
 
-from vynbrain.candidate_ranking import Candidate, CandidateRanker
-from vynbrain.semantic_artifacts import verify_artifacts
+from braincore.candidate_ranking import Candidate, CandidateRanker
+from braincore.semantic_artifacts import verify_artifacts
 
 
 def main() -> None:

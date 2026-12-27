@@ -260,7 +260,7 @@ def _execute_cell(root: Path, spec: dict, cell: dict) -> dict:
     record = _build_record(root, spec, cell, phases, before)
     write_json(case_dir / "record.json", record)
     print(json.dumps({"event": "build_finished", "run_id": cell["run_id"], "arm": arm,
-                      "ok": execution_ok, "edits": len(edits["changed_files"]),
+                      "ok": record["execution_ok"], "edits": len(record["edits"]["changed_files"]),
                       "tokens": record["usage"], "elapsed_ms": record["execution_total_wall_ms"]}), flush=True)
     return record
 

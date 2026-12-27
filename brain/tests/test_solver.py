@@ -1,6 +1,6 @@
 import unittest
 
-from vynbrain.solver import (
+from braincore.solver import (
     KnownSlot, PermissionGrant, RequiredSlot, SessionLedger, plan_solution,
 )
 

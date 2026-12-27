@@ -1,6 +1,6 @@
 import unittest
 
-from vynbrain.graph import (
+from braincore.graph import (
     CognitiveGraph, ConceptPerceiver, GraphBudget, GraphCue, GraphScope,
 )
 

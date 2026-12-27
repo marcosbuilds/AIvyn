@@ -3,7 +3,7 @@ import json
 from datetime import date, datetime, timezone
 from pathlib import Path
 
-from vynbrain.temporal import (
+from braincore.temporal import (
     AmbiguousLocalTime, ClockSnapshot, NonexistentLocalTime, TimeWindow,
     all_day_window, local_day_window, resolve_local, utc_iso,
 )

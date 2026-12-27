@@ -12,9 +12,9 @@ import statistics
 from datetime import datetime, timedelta, timezone
 import time
 
-from vynbrain.encoder import FastEmbedEncoder
-from vynbrain.graph import CognitiveGraph, ConceptPerceiver, GraphBudget, GraphCue, GraphScope
-from vynbrain.perception import STATE_DOMAIN_IDS, RuleCueExtractor, fuse_concept_activations
+from braincore.encoder import FastEmbedEncoder
+from braincore.graph import CognitiveGraph, ConceptPerceiver, GraphBudget, GraphCue, GraphScope
+from braincore.perception import STATE_DOMAIN_IDS, RuleCueExtractor, fuse_concept_activations
 
 
 BASE_TIME = "2026-12-15T10:00:00Z"

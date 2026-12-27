@@ -20,7 +20,7 @@ and execution logs under the repository's ignored `local/` tree.
 
 ## Placement rules
 
-- Keep reusable runtime behavior in `brain/vynbrain/`, not in this directory.
+- Keep reusable runtime behavior in `brain/braincore/`, not in this directory.
 - Keep runnable experiment code, frozen task definitions, protocols and
   interpretation in a named experiment folder.
 - Keep generated outputs in `local/experiments/<study>/` or a more specific

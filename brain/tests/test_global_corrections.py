@@ -1,7 +1,7 @@
 import json
 import unittest
 
-from vynbrain.global_corrections import CorrectionProposal, GlobalCorrectionAgent
+from braincore.global_corrections import CorrectionProposal, GlobalCorrectionAgent
 
 
 def global_proposal() -> CorrectionProposal:

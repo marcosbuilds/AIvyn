@@ -1,4 +1,9 @@
-# Loran v2 em manutenção do Brain
+# Estudo de desenvolvimento: roteador Loran em manutenção do Brain
+
+> `v2` nos nomes dos artefatos deste estudo identifica uma rodada/checkpoint
+> experimental, não uma versão lançada do Loran. O resultado é evidência de
+> pesquisa em tarefas de manutenção, com os limites descritos abaixo; não
+> estabelece promoção de versão.
 
 ## Decisão antes da coleta
 

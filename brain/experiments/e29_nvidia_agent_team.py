@@ -13,7 +13,7 @@ from pathlib import Path
 import sys
 import time
 
-from vynbrain.agent_runtime import (
+from braincore.agent_runtime import (
     AGENT_API_KEY_ENV,
     DEFAULT_AGENT_ROUTES,
     NVIDIA_NIM_BASE_URL,
@@ -21,11 +21,11 @@ from vynbrain.agent_runtime import (
     NvidiaBrainAgentTeam,
     AgentTeamFailure,
 )
-from vynbrain.encoder import FastEmbedEncoder
-from vynbrain.graph import CognitiveGraph, ConceptPerceiver
-from vynbrain.memory_scope import UniversalMemory
-from vynbrain.pipeline import BrainGate, BrainModelAdapter
-from vynbrain.team import BrainTeam
+from braincore.encoder import FastEmbedEncoder
+from braincore.graph import CognitiveGraph, ConceptPerceiver
+from braincore.memory_scope import UniversalMemory
+from braincore.pipeline import BrainGate, BrainModelAdapter
+from braincore.team import BrainTeam
 from experiments.e19_simulated_aivyn import CONCEPTS
 
 

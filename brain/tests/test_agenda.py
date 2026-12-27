@@ -1,7 +1,7 @@
 import unittest
 
-from vynbrain.agenda import RecallAgenda, RetrievalGap, recall_by_gap
-from vynbrain.graph import CognitiveGraph, GraphBudget, GraphScope
+from braincore.agenda import RecallAgenda, RetrievalGap, recall_by_gap
+from braincore.graph import CognitiveGraph, GraphBudget, GraphScope
 
 
 class RetrievalAgendaTests(unittest.TestCase):

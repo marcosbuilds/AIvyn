@@ -54,7 +54,7 @@ def export(destination: Path) -> dict[str, object]:
     ]
     graph = helper.make_graph(
         nodes,
-        "vynbrain_candidate_selection_v1",
+        "braincore_candidate_selection_v1",
         [scores, mask, limit],
         [ranked_scores, ranked_indices, candidate_scores, best_view, top_margin, top_score],
         initializer=[invalid_score, top2_k, zero_i64, one_i64, two_i64, zero_float, axes_rows],

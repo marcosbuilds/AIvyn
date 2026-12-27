@@ -14,8 +14,8 @@ from pathlib import Path
 import time
 
 from experiments.e24_longmemeval_retrieval import iter_json_array
-from vynbrain.candidate_ranking import Candidate, CandidateRanker
-from vynbrain.semantic_artifacts import verify_artifacts
+from braincore.candidate_ranking import Candidate, CandidateRanker
+from braincore.semantic_artifacts import verify_artifacts
 
 
 TOP_K = (1, 3, 5, 10)

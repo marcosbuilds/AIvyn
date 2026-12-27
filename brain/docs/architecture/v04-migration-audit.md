@@ -12,18 +12,18 @@ equivalência funcional ou migração de dados.
 
 | Componente histórico | Estado da fonte antiga | Caminho ativo correspondente | Estado real da conversão |
 |---|---|---|---|
-| `Store`/`Runtime` e engramas textuais | Preservados em `experiments/baselines/v04/brain/core.py` | `vynbrain/graph.py`, `pipeline.py`, `memory_scope.py` | Substituição do mecanismo ativo por nós/arestas tipados, owner-scoped, com relações e orçamento. Banco legado e engramas antigos não foram importados. |
-| Recuperação associativa por texto/vetor | Preservada em `.../brain/associative.py` | `vynbrain/encoder.py`, `graph.py`, `agenda.py` | Substituição parcial de arquitetura: encoder aponta conceitos; expansão recupera triplas tipadas por lacuna. Não preserva todas as capacidades de segmentos/engramas da baseline, nem transforma automaticamente prosa histórica em fatos. |
-| Agenda e planner em linguagem livre | Preservados em `.../brain/agenda.py` | `vynbrain/agenda.py`, `solver.py`, `pipeline.py` | A recuperação por lacunas tipadas e o plano de slots/permissões têm implementações novas. O planner generativo que propunha requisitos livres não foi migrado; lacunas dependem da percepção/registros estruturados. |
+| `Store`/`Runtime` e engramas textuais | Preservados em `experiments/baselines/v04/brain/core.py` | `braincore/graph.py`, `pipeline.py`, `memory_scope.py` | Substituição do mecanismo ativo por nós/arestas tipados, owner-scoped, com relações e orçamento. Banco legado e engramas antigos não foram importados. |
+| Recuperação associativa por texto/vetor | Preservada em `.../brain/associative.py` | `braincore/encoder.py`, `graph.py`, `agenda.py` | Substituição parcial de arquitetura: encoder aponta conceitos; expansão recupera triplas tipadas por lacuna. Não preserva todas as capacidades de segmentos/engramas da baseline, nem transforma automaticamente prosa histórica em fatos. |
+| Agenda e planner em linguagem livre | Preservados em `.../brain/agenda.py` | `braincore/agenda.py`, `solver.py`, `pipeline.py` | A recuperação por lacunas tipadas e o plano de slots/permissões têm implementações novas. O planner generativo que propunha requisitos livres não foi migrado; lacunas dependem da percepção/registros estruturados. |
 | VCL-IR/VCL | Preservada em `.../brain/vcl.py` | Fluxo Python delimitado em `pipeline.py` e contratos em `solver.py` | Deliberadamente substituída por operações fixas e limitadas. Não há interpretador, `eval`, executor de JSON arbitrário ou conversão de programas VCL antigos. |
-| Transporte de modelos, budget, rate-card e uso | Preservados em `.../brain/models.py` | `BrainModelAdapter` em `vynbrain/pipeline.py` | Apenas o gate e a interface de handoff foram mantidos em nova forma. O transporte do runtime atual é injetado; não há seleção/configuração real de fornecedor nem contabilização de tokens/custos no caminho ativo. |
+| Transporte de modelos, budget, rate-card e uso | Preservados em `.../brain/models.py` | `BrainModelAdapter` em `braincore/pipeline.py` | Apenas o gate e a interface de handoff foram mantidos em nova forma. O transporte do runtime atual é injetado; não há seleção/configuração real de fornecedor nem contabilização de tokens/custos no caminho ativo. |
 | Experimentos e testes v0.4 | Preservados em `experiments/baselines/v04/experiments/` e `.../tests/` | `brain/tests/` e experimentos atuais | A baseline continua executável para comparação; testes novos cobrem o runtime atual. Fixture/resultados históricos não foram convertidos em conhecimento da Vyn. |
-| Relógio, agenda e diário temporais | Não pertenciam ao caminho textual v0.4 | `vynbrain/temporal.py` | Protótipo separado. Guarda títulos/notas na fonte temporal e **não** é consultado pelo `BrainGate`; portanto não é parte do grafo associativo sem texto. |
+| Relógio, agenda e diário temporais | Não pertenciam ao caminho textual v0.4 | `braincore/temporal.py` | Protótipo separado. Guarda títulos/notas na fonte temporal e **não** é consultado pelo `BrainGate`; portanto não é parte do grafo associativo sem texto. |
 | Memória universal de identidade | Não havia namespace equivalente fechado | `data/universal/vyn.json`, `memory_scope.py` | Implementação nova: allowlist somente Vyn/AIvyn, SQLite próprio e leitura congelada. Não recebe memória pessoal nem conteúdo de usuário. |
 | Política universal de comportamento | Não havia componente separado equivalente | `data/universal/behavior-v1.json`, `behavior.py` | Manifesto versionado, curado e separado da identidade. É contexto/instrução para o leitor; não é ajuste de pesos nem treinamento do modelo. |
 | Estilo pessoal e solucionista | Implementações antigas arquivadas; escopo atual ampliado | `style_memory.py`, `solver.py` | Adaptação estreita de concisão/detalhe por owner após sinais de correção da resposta anterior; não aprende de uso passivo nem de personalidade ampla. O plano tipado enumera slots ausentes e uma checagem planejada; não formula perguntas nem executa ações. Nenhum deles interpreta autorização livre em linguagem natural. |
-| Agentes | Não há equipe de LLMs na baseline ativa atual | `vynbrain/team.py` | Sete papéis locais determinísticos. Em um turno E25, dois subagentes Codex reais revisaram escopo/evidência e outro compôs manualmente a saída; isso foi orquestração experimental do coordenador, não integração durável de agentes no runtime. |
-| PolicyIR / aprendizagem de seleção | Experimentos E14 foram preservados | `vynbrain/policy.py` | A classe simbólica existe no pacote, mas `BrainGate` não a consulta. O experimento v0.4 importa essa classe atual. `VerifiedOutcome.verified` e `verifier` são declarações do chamador, não atestação independente dentro do módulo. Não é treinamento online nem controlador ativo do Brain. |
+| Agentes | Não há equipe de LLMs na baseline ativa atual | `braincore/team.py` | Sete papéis locais determinísticos. Em um turno E25, dois subagentes Codex reais revisaram escopo/evidência e outro compôs manualmente a saída; isso foi orquestração experimental do coordenador, não integração durável de agentes no runtime. |
+| PolicyIR / aprendizagem de seleção | Experimentos E14 foram preservados | `braincore/policy.py` | A classe simbólica existe no pacote, mas `BrainGate` não a consulta. O experimento v0.4 importa essa classe atual. `VerifiedOutcome.verified` e `verifier` são declarações do chamador, não atestação independente dentro do módulo. Não é treinamento online nem controlador ativo do Brain. |
 | Histórico do backend e bancos históricos | Mantidos nos sistemas de origem | Sem adaptador/migração Brain | **Não convertido.** `OrbitMemoryStore` e histórico do backend não foram alterados. Nenhum banco local antigo foi importado. |
 
 ## Conferência por arquivo-fonte v0.4
@@ -35,10 +35,10 @@ comportamento em linguagem livre.
 
 | Arquivo legado | Destino e classificação | O que falta para equivalência/migração |
 |---|---|---|
-| `core.py` (`Store`, `Runtime`, escopo, budget, lexical, empacotamento) | `vynbrain/graph.py`, `pipeline.py`, `memory_scope.py` — **substituição estrutural** | Importação dos engramas/bancos antigos; equivalência de leitura lexical genérica. |
-| `associative.py` (encoder, fragmentos e packet) | `vynbrain/encoder.py`, `graph.py`, `agenda.py` — **substituição parcial** | Preservar segmentos/fragments antigos e extrair grafo de prosa histórica automaticamente. |
-| `agenda.py` (requirements, planner por modelo, parser e runtime) | `vynbrain/agenda.py`, `solver.py` — **conversão tipada parcial** | Decomposição aberta de tarefa, parsing de requisitos livres e criação linguística de perguntas. |
-| `vcl.py` (executor de plano) | `vynbrain/pipeline.py`, `solver.py` — **substituição limitada** | Conversão de planos VCL existentes; execução geral é deliberadamente retirada. |
+| `core.py` (`Store`, `Runtime`, escopo, budget, lexical, empacotamento) | `braincore/graph.py`, `pipeline.py`, `memory_scope.py` — **substituição estrutural** | Importação dos engramas/bancos antigos; equivalência de leitura lexical genérica. |
+| `associative.py` (encoder, fragmentos e packet) | `braincore/encoder.py`, `graph.py`, `agenda.py` — **substituição parcial** | Preservar segmentos/fragments antigos e extrair grafo de prosa histórica automaticamente. |
+| `agenda.py` (requirements, planner por modelo, parser e runtime) | `braincore/agenda.py`, `solver.py` — **conversão tipada parcial** | Decomposição aberta de tarefa, parsing de requisitos livres e criação linguística de perguntas. |
+| `vcl.py` (executor de plano) | `braincore/pipeline.py`, `solver.py` — **substituição limitada** | Conversão de planos VCL existentes; execução geral é deliberadamente retirada. |
 | `models.py` (adapters, rate-card, budget/reservation e usage) | `BrainModelAdapter` — **só contrato de handoff** | Provedor ativo, reserva de orçamento, rate-card e reconciliação de tokens/uso. |
 | `demo.py` | Permanece executável na baseline — **demo arquivada** | Não é componente do runtime e não foi portada como demo equivalente. |
 | `__init__.py` | Pacote legado preservado na baseline — **sem comportamento a converter** | Nenhum. |
@@ -54,7 +54,7 @@ O grafo pessoal guarda IDs e relações tipadas, estado, validade, confiança e 
 
 ## Diagnóstico do diretório duplicado
 
-`brain/brain/` duplicava o nome: uma pasta do laboratório continha um pacote Python também chamado `brain`. O pacote ativo agora se chama `brain/vynbrain/`, e o código antigo está sob `brain/experiments/baselines/v04/brain/`. Não existe caminho de importação ativo `brain.brain`; o pacote Python não se confunde com o laboratório.
+`brain/brain/` duplicava o nome: uma pasta do laboratório continha um pacote Python também chamado `brain`. O pacote ativo agora se chama `brain/braincore/`, e o código antigo está sob `brain/experiments/baselines/v04/brain/`. Não existe caminho de importação ativo `brain.brain`; o pacote Python não se confunde com o laboratório.
 
 ## Conclusão da auditoria
 

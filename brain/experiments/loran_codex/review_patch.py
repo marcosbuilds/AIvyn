@@ -47,7 +47,7 @@ def package(root: Path, dest: Path) -> dict:
             skipped.append(c["task_id"])
             continue
         if not included:
-            shutil.copytree(source / "vynbrain", project / "vynbrain")
+            shutil.copytree(source / "braincore", project / "braincore")
             shutil.copytree(source / "data", project / "data")
         for rel in row["edits"]["changed_files"]:
             require(rel not in files, "two repairs edit the same file")
