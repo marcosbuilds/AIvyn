@@ -29,7 +29,7 @@ não confirma o que está publicado.
 ## Onde procurar
 
 - [Mapa da documentação](docs/README.md)
-- [Estado atual do checkout](docs/architecture/current-state.md)
+- [Snapshot datado do checkout](docs/architecture/current-state.md)
 - [Arquitetura do produto](docs/architecture/overview.md)
 - [Escopo e capacidades](docs/product/scope.md)
 - [Decisões vigentes e históricas](docs/decisions/README.md)
@@ -66,5 +66,6 @@ Set-Location ..
 & D:\dotnet\dotnet.exe build app\windows\Aivyn.Windows.csproj
 ```
 
-Os resultados da última revisão e os limites de cada verificação ficam em
-[estado atual](docs/architecture/current-state.md).
+O último snapshot registrado e os limites das verificações ficam em
+[estado do checkout](docs/architecture/current-state.md); ele pode estar
+desatualizado em relação a este checkout.

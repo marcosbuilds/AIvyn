@@ -1,14 +1,14 @@
 # Documentação do AIvyn
 
 Esta pasta registra a direção do produto, as decisões e a arquitetura. O código
-é a fonte para comportamento presente; [estado atual](architecture/current-state.md)
-resume o que foi observado neste checkout e o que ainda não foi verificado.
+é a fonte para comportamento presente; [o snapshot](architecture/current-state.md)
+registra a inspeção de 24/12 e ainda precisa de nova validação.
 
 ## Comece por aqui
 
 | Se você quer… | Leia |
 |---|---|
-| Entender o projeto e os limites atuais | [Estado atual](architecture/current-state.md) |
+| Consultar o último snapshot datado | [Estado do checkout](architecture/current-state.md) |
 | Entender a direção do produto | [Visão e escopo](product/scope.md) |
 | Encontrar componentes e fronteiras | [Visão de arquitetura](architecture/overview.md) |
 | Saber o que já foi decidido | [Registro de decisões](decisions/README.md) |
@@ -69,3 +69,6 @@ arquivo antes de usá-los.
   pessoais reais.
 
 `MANIFEST.md` é um snapshot de hashes de 22/12/2026, não o índice vigente.
+Os relatórios de auditoria de segurança têm um índice próprio em
+[security/README.md](security/README.md) e devem ser lidos como registros
+históricos datados.
