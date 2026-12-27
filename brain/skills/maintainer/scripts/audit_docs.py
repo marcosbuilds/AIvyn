@@ -5,11 +5,32 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import sys
 from pathlib import Path
 from urllib.parse import urlparse
 
+
+DEFAULT_EXCLUDED_DIRS = frozenset(
+    {
+        ".git",
+        ".venv",
+        ".pytest_cache",
+        ".mypy_cache",
+        ".ruff_cache",
+        ".cache",
+        "__pycache__",
+        "node_modules",
+        "vendor",
+        "dist",
+        "build",
+        "target",
+        "local",
+        "bin",
+        "obj",
+    }
+)
 
 ID_RE = re.compile(r"(?im)^\s*(?:id|identifier)\s*:\s*['\"]?([A-Z][A-Z0-9_-]+)['\"]?\s*$")
 LINK_RE = re.compile(r"\[[^\]]+\]\(([^)]+)\)")
@@ -17,11 +38,12 @@ HEADING_RE = re.compile(r"^#{1,6}\s+\S")
 REQUIRED_FIELDS = {"id", "type", "status"}
 
 
-def markdown_files(root: Path):
-    for path in sorted(root.rglob("*.md")):
-        if any(part in {".git", "node_modules", "dist", "build"} for part in path.relative_to(root).parts):
-            continue
-        yield path
+def markdown_files(root: Path, excluded_dirs=DEFAULT_EXCLUDED_DIRS):
+    for current, directories, filenames in os.walk(root):
+        directories[:] = sorted(name for name in directories if name not in excluded_dirs)
+        for name in sorted(filenames):
+            if name.lower().endswith(".md"):
+                yield Path(current) / name
 
 
 def audit_file(root: Path, path: Path) -> dict:
@@ -60,8 +82,8 @@ def audit_file(root: Path, path: Path) -> dict:
     }
 
 
-def build_report(root: Path) -> dict:
-    files = [audit_file(root, path) for path in markdown_files(root)]
+def build_report(root: Path, excluded_dirs=DEFAULT_EXCLUDED_DIRS) -> dict:
+    files = [audit_file(root, path) for path in markdown_files(root, excluded_dirs)]
     seen: dict[str, list[str]] = {}
     for item in files:
         for identifier in item["ids"]:
@@ -100,12 +122,19 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("root", nargs="?", default=".")
     parser.add_argument("--format", choices=("text", "json"), default="text")
+    parser.add_argument(
+        "--exclude-dir",
+        action="append",
+        default=[],
+        metavar="NAME",
+        help="additional directory name to prune (can be repeated)",
+    )
     args = parser.parse_args()
     root = Path(args.root).expanduser().resolve()
     if not root.is_dir():
         print(f"error: not a directory: {root}", file=sys.stderr)
         return 2
-    report = build_report(root)
+    report = build_report(root, DEFAULT_EXCLUDED_DIRS.union(args.exclude_dir))
     if args.format == "json":
         print(json.dumps(report, ensure_ascii=False, indent=2))
     else:

@@ -8,6 +8,26 @@ ainda não commitadas na ocasião.
 **Não confirma:** estado atual, publicação, operação em produção ou auditoria
 independente.
 
+## Adendo: conferências focais de 27/12/2026
+
+Esta leitura verificou dois pontos específicos; não atualiza o restante do
+snapshot.
+
+- **Entrada Windows:** [`MainWindow.xaml`](../../app/windows/MainWindow.xaml)
+  mostra “Continuar com AIvyn” e não contém formulário local de e-mail e senha.
+  [`MainWindow.xaml.cs`](../../app/windows/MainWindow.xaml.cs) abre o site no
+  navegador, troca o código de retorno, valida a sessão na API e então a
+  protege para uso local. A divergência de interface registrada abaixo não
+  aparece no código atual inspecionado. Isso não comprova build, jornada ponta
+  a ponta ou configuração de produção.
+- **Versão do runtime Brain:** [`brain/runtime/README.md`](../../brain/runtime/README.md)
+  e [`brain/runtime/model.json`](../../brain/runtime/model.json) identificam
+  `0.1.8` como versão do runtime Rust; o manifesto diz explicitamente que esse
+  runtime não é Loran. A referência a “Loran 0.1.2” no snapshot de 24/12 é
+  histórica e não deve ser lida como versão atual do modelo. Os arquivos do
+  Brain consultados tinham alterações locais pendentes, então esta nota
+  descreve o checkout observado, não uma versão integrada.
+
 Este registro separa implementação local, integração entre componentes e estado
 publicado. A versão disponível nos provedores não foi verificada nesta revisão.
 
