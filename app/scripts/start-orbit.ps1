@@ -2,7 +2,10 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $workspace = Split-Path -Parent $root
 $backend = Join-Path $workspace 'backend'
-$python = Join-Path $root '.venv\Scripts\python.exe'
+$workspaceCandidate = (Resolve-Path (Join-Path $workspace '..\..')).Path
+$repoRoot = if ((Test-Path (Join-Path $workspaceCandidate 'products')) -and (Test-Path (Join-Path $workspaceCandidate 'research'))) { $workspaceCandidate } else { $workspace }
+$local = Join-Path $repoRoot 'local'
+$python = Join-Path $local 'venvs\aivyn-backend\Scripts\python.exe'
 if (-not (Test-Path $python)) { throw "Execute app\scripts\bootstrap.ps1 primeiro." }
 
 Push-Location $backend
@@ -33,14 +36,16 @@ try {
         Write-Host "Regra de firewall privada confirmada; ORBIT gateway já está ouvindo na porta 8765 (PID $($existing[0].OwningProcess))."
         return
     }
-    $stdout = Join-Path $root 'logs\gateway.out.log'
-    $stderr = Join-Path $root 'logs\gateway.err.log'
-    $key = Join-Path $root 'data\tls\orbit-local.key'
-    $cert = Join-Path $root 'data\tls\orbit-local.crt'
+    $logs = Join-Path $local 'logs'
+    New-Item -ItemType Directory -Force -Path $logs | Out-Null
+    $stdout = Join-Path $logs 'gateway.out.log'
+    $stderr = Join-Path $logs 'gateway.err.log'
+    $key = Join-Path $local 'data\tls\orbit-local.key'
+    $cert = Join-Path $local 'data\tls\orbit-local.crt'
     $arguments = "-m uvicorn gateway.main:app --host 0.0.0.0 --port 8765 --ssl-keyfile `"$key`" --ssl-certfile `"$cert`" --no-access-log"
-    Start-Process -FilePath $python -ArgumentList $arguments -WorkingDirectory $root -RedirectStandardOutput $stdout -RedirectStandardError $stderr -WindowStyle Hidden
+    Start-Process -FilePath $python -ArgumentList $arguments -WorkingDirectory $backend -RedirectStandardOutput $stdout -RedirectStandardError $stderr -WindowStyle Hidden
     Write-Host 'Regra de firewall privada confirmada para a porta 8765.'
     Write-Host 'ORBIT gateway iniciado em HTTPS/WSS na porta 8765.'
-    Write-Host 'Execute app\scripts\network-info.ps1 para obter o endereço do celular.'
+    Write-Host 'Execute products\aivyn\app\scripts\network-info.ps1 para obter o endereço do celular.'
 } finally { Pop-Location }
 

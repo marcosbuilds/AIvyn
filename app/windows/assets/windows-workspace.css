@@ -1,0 +1,3048 @@
+html,
+body.aivyn-windows {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden !important;
+  background: #141210 !important;
+  color-scheme: dark;
+  accent-color: #d48a6d;
+}
+
+body.aivyn-windows::before {
+  display: none !important;
+}
+
+body.aivyn-windows #app-main,
+body.aivyn-windows .workspace-screen,
+body.aivyn-windows .workspace-body {
+  width: 100%;
+  height: 100%;
+  min-height: 0 !important;
+  overflow: hidden;
+  background: #141210 !important;
+}
+
+body.aivyn-windows .workspace-body {
+  display: grid;
+  grid-template-columns: 172px minmax(0, 1fr);
+  gap: 18px;
+  margin: 0;
+  padding: 0 18px 0 0;
+}
+
+body.aivyn-windows .app-sidebar {
+  position: relative;
+  top: auto;
+  height: 100%;
+  min-height: 0;
+  padding: 12px 10px 12px 0;
+  border-right: 0;
+  background: #141210;
+}
+
+body.aivyn-windows .app-content {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  margin: 0;
+  padding: 10px 0 8px;
+  overflow: hidden;
+  background: #141210;
+}
+
+body.aivyn-windows .route-view.is-active {
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+
+body.aivyn-windows .route-view.is-active:not(.route-home) {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-color: #70432f transparent;
+  scrollbar-width: thin;
+}
+
+body.aivyn-windows .route-home {
+  min-height: 0;
+}
+
+body.aivyn-windows .chat-card {
+  position: relative;
+  height: 100%;
+  min-height: 0;
+  gap: 0;
+}
+
+body.aivyn-windows .chat-heading {
+  position: relative;
+  min-height: 54px;
+  padding: 0 2px 10px;
+}
+
+body.aivyn-windows .windows-chat-heading-main {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 14px;
+}
+
+body.aivyn-windows .chat-heading h1 {
+  max-width: min(48vw, 560px);
+  overflow: hidden;
+  color: #f4ebdd;
+  font-size: .92rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+body.aivyn-windows .windows-chat-heading-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+body.aivyn-windows .windows-icon-button {
+  display: inline-grid;
+  width: 38px;
+  height: 38px;
+  flex: 0 0 38px;
+  place-items: center;
+  border: 1px solid transparent;
+  border-radius: 0 12px 0 12px;
+  background: transparent;
+  color: #d6d0c5;
+  cursor: pointer;
+  transition: background-color .16s ease, border-color .16s ease, color .16s ease;
+}
+
+body.aivyn-windows .windows-icon-button:hover:not(:disabled) {
+  border-color: rgb(230 226 217 / 14%);
+  background: rgb(230 226 217 / 7%);
+  color: #f4ebdd;
+}
+
+body.aivyn-windows .windows-icon-button:focus-visible,
+body.aivyn-windows .windows-control:focus-visible,
+body.aivyn-windows .windows-model-control:focus-visible,
+body.aivyn-windows .windows-model-summary:focus-visible,
+body.aivyn-windows .windows-popover button:focus-visible,
+body.aivyn-windows #chat-input:focus-visible {
+  outline: 2px solid #d48a6d;
+  outline-offset: 2px;
+}
+
+body.aivyn-windows .windows-icon-button:disabled {
+  color: rgb(230 226 217 / 35%);
+  cursor: not-allowed;
+}
+
+body.aivyn-windows .windows-icon-button svg,
+body.aivyn-windows .windows-control svg,
+body.aivyn-windows .windows-popover svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.7;
+}
+
+body.aivyn-windows .chat-heading-actions {
+  gap: 10px;
+}
+
+body.aivyn-windows .windows-chat-heading-actions .live-state {
+  display: none !important;
+}
+
+body.aivyn-windows .windows-chat-heading-actions [aria-controls="aivyn-browser-pane"][aria-expanded="true"] {
+  border-color: rgb(212 138 109 / 36%);
+  background: rgb(212 138 109 / 12%);
+  color: #f4ebdd;
+}
+
+body.aivyn-windows .chat-messages {
+  width: min(100%, 900px);
+  min-height: 0;
+  justify-content: flex-end;
+  gap: 18px;
+  padding: 20px 12px 28px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-color: #70432f transparent;
+}
+
+body.aivyn-windows .chat-message {
+  max-width: min(78%, 720px);
+  line-height: 1.62;
+}
+
+body.aivyn-windows .chat-message.user {
+  padding: 12px 15px;
+  border-radius: 16px 5px 16px 16px;
+  background: rgb(185 116 80 / 17%);
+}
+
+body.aivyn-windows .chat-message.assistant {
+  align-self: stretch;
+  max-width: 100%;
+  padding: 3px 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+body.aivyn-windows .windows-composer-wrap {
+  position: relative;
+  display: block;
+  width: min(100%, 900px);
+  margin: 0 auto;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+body.aivyn-windows .windows-control-group {
+  position: relative;
+  display: flex;
+  min-width: 0;
+}
+
+body.aivyn-windows .windows-approval-control:focus-visible {
+  outline: 2px solid #d48a6d;
+  outline-offset: 3px;
+}
+
+body.aivyn-windows .windows-control {
+  display: inline-flex;
+  min-height: 34px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 11px;
+  border: 1px solid rgb(230 226 217 / 14%);
+  border-radius: 0 11px 0 11px;
+  background: #191715;
+  color: #f4ebdd;
+  cursor: pointer;
+  font: inherit;
+  font-size: .73rem;
+  line-height: 1.25;
+}
+
+body.aivyn-windows .windows-control:hover:not(:disabled) {
+  border-color: rgb(212 138 109 / 62%);
+  background: #15110f;
+}
+
+body.aivyn-windows .windows-control:disabled {
+  color: rgb(244 235 221 / 58%);
+  cursor: not-allowed;
+}
+
+body.aivyn-windows .windows-control svg {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 16px;
+}
+
+body.aivyn-windows .windows-approval-control[data-approval-mode="request"] {
+  color: #d6d0c5;
+}
+
+body.aivyn-windows .windows-approval-control[data-approval-mode="approve"] {
+  color: #e5957d;
+}
+
+body.aivyn-windows .windows-approval-control[data-approval-mode="full"] {
+  color: #ff8d79;
+}
+
+body.aivyn-windows .windows-approval-control {
+  min-width: 40px;
+  min-height: 40px;
+  justify-content: flex-start;
+  gap: 7px;
+  padding: 0 2px;
+  border: 0;
+  border-radius: 0 11px 0 11px;
+  background: transparent;
+}
+
+body.aivyn-windows .windows-approval-control:hover:not(:disabled) {
+  border-color: transparent;
+  background: transparent;
+  text-decoration: underline;
+  text-decoration-color: currentColor;
+  text-underline-offset: 3px;
+}
+
+body.aivyn-windows .windows-composer {
+  position: relative;
+  display: flex;
+  width: 100%;
+  min-height: 142px;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 13px 13px 11px;
+  border: 1px solid rgb(230 226 217 / 18%);
+  border-radius: 0 20px 0 20px;
+  background: #191715;
+  box-shadow: 0 16px 40px rgb(0 0 0 / 25%);
+}
+
+body.aivyn-windows .windows-composer textarea {
+  width: 100%;
+  min-height: 51px;
+  max-height: 112px;
+  padding: 4px 4px 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  font-size: .91rem;
+  line-height: 1.5;
+}
+
+body.aivyn-windows .windows-composer textarea:focus {
+  border: 0;
+  outline: none;
+}
+
+body.aivyn-windows .windows-composer textarea::placeholder {
+  color: rgb(244 235 221 / 60%);
+}
+
+body.aivyn-windows .windows-composer-footer {
+  display: flex;
+  min-height: 42px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+body.aivyn-windows .windows-composer-leading,
+body.aivyn-windows .windows-composer-trailing {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 8px;
+}
+
+body.aivyn-windows .windows-plus-button {
+  width: 38px;
+  height: 38px;
+  flex-basis: 38px;
+  border-color: rgb(230 226 217 / 14%);
+  background: #1d1a18;
+}
+
+body.aivyn-windows .windows-model-control {
+  display: inline-flex;
+  min-width: 0;
+  min-height: 40px;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 4px 4px;
+  border: 1px solid transparent;
+  border-radius: 0 8px 0 8px;
+  background: transparent;
+  color: #f4ebdd;
+  cursor: pointer;
+  font: inherit;
+  line-height: 1.2;
+  transition: background-color .16s ease, border-color .16s ease;
+}
+
+body.aivyn-windows .windows-model-control strong {
+  font-size: .73rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+body.aivyn-windows .windows-model-control small {
+  max-width: 150px;
+  color: rgb(244 235 221 / 52%);
+  font-size: .61rem;
+  white-space: nowrap;
+}
+
+body.aivyn-windows .windows-model-control:hover:not(:disabled) {
+  border-color: rgb(230 226 217 / 13%);
+  background: rgb(230 226 217 / 6%);
+  color: #f4ebdd;
+}
+
+body.aivyn-windows .windows-send-button {
+  width: 39px;
+  height: 39px;
+  flex-basis: 39px;
+  border: 0;
+  border-radius: 0 13px 0 13px;
+  background: #d48a6d;
+  color: #21130f;
+}
+
+body.aivyn-windows .windows-send-button:hover:not(:disabled) {
+  background: #e19b7d;
+  color: #21130f;
+}
+
+body.aivyn-windows .windows-send-button:disabled {
+  background: #694b3e;
+  color: #160f0d;
+}
+
+body.aivyn-windows .windows-popover {
+  position: absolute;
+  z-index: 20;
+  display: none;
+  min-width: min(260px, calc(100vw - 24px));
+  max-width: min(360px, calc(100vw - 24px));
+  padding: 10px;
+  border: 1px solid rgb(230 226 217 / 18%);
+  border-radius: 15px 4px 15px 15px;
+  background: #191715;
+  color: #f4ebdd;
+  box-shadow: 0 18px 42px rgb(0 0 0 / 42%);
+}
+
+body.aivyn-windows .windows-popover-layer {
+  position: fixed;
+  z-index: 50;
+  inset: 0;
+  background: transparent;
+  pointer-events: auto;
+}
+
+body.aivyn-windows .windows-popover.windows-popover-in-layer {
+  position: fixed;
+  z-index: 1;
+  right: auto;
+  bottom: auto;
+  max-height: calc(100vh - 24px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  pointer-events: auto;
+}
+
+body.aivyn-windows .windows-popover.is-open {
+  display: block;
+}
+
+body.aivyn-windows .windows-popover h2 {
+  margin: 2px 4px 8px;
+  color: #f4ebdd;
+  font-size: .78rem;
+  font-weight: 650;
+  line-height: 1.4;
+}
+
+body.aivyn-windows .windows-popover p {
+  margin: 6px 4px 2px;
+  color: rgb(244 235 221 / 58%);
+  font-size: .67rem;
+  line-height: 1.45;
+}
+
+body.aivyn-windows .windows-popover button {
+  display: flex;
+  width: 100%;
+  min-height: 44px;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 9px 8px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  color: #f4ebdd;
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+}
+
+body.aivyn-windows .windows-popover button:hover:not(:disabled) {
+  border-color: rgb(230 226 217 / 12%);
+  background: rgb(230 226 217 / 6%);
+}
+
+body.aivyn-windows .windows-popover button:disabled {
+  color: rgb(244 235 221 / 63%);
+  cursor: not-allowed;
+}
+
+body.aivyn-windows .windows-popover button[aria-selected="true"],
+body.aivyn-windows .windows-popover button[aria-checked="true"] {
+  border-color: rgb(212 138 109 / 38%);
+  background: rgb(185 116 80 / 12%);
+}
+
+body.aivyn-windows .windows-popover button svg {
+  margin-top: 2px;
+  color: #d48a6d;
+}
+
+body.aivyn-windows .windows-option-copy {
+  display: grid;
+  min-width: 0;
+  gap: 3px;
+}
+
+body.aivyn-windows .windows-option-copy strong {
+  font-size: .72rem;
+  font-weight: 600;
+}
+
+body.aivyn-windows .windows-option-copy small {
+  color: rgb(244 235 221 / 55%);
+  font-size: .64rem;
+  line-height: 1.4;
+}
+
+body.aivyn-windows .windows-attachment-popover {
+  bottom: calc(100% + 9px);
+  left: 0;
+}
+
+body.aivyn-windows .windows-approval-popover {
+  left: 0;
+  bottom: calc(100% + 9px);
+  width: min(330px, calc(100vw - 24px));
+}
+
+body.aivyn-windows .windows-model-popover {
+  right: 0;
+  bottom: calc(100% + 9px);
+  width: min(330px, calc(100vw - 24px));
+}
+
+body.aivyn-windows .windows-approval-options {
+  display: grid;
+  gap: 2px;
+}
+
+body.aivyn-windows .windows-approval-options button {
+  min-height: 48px;
+}
+
+body.aivyn-windows .windows-approval-heading {
+  padding: 6px 4px 4px;
+  color: rgb(244 235 221 / 72%);
+  font-size: .67rem;
+  line-height: 1.5;
+}
+
+body.aivyn-windows .windows-model-header {
+  padding: 1px 1px 5px;
+}
+
+body.aivyn-windows .windows-model-toolbar {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) 32px;
+  min-height: 54px;
+  align-items: center;
+  gap: 4px;
+}
+
+body.aivyn-windows .windows-model-toolbar .windows-icon-button {
+  width: 32px;
+  height: 36px;
+  min-height: 36px;
+  flex: 0 0 32px;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border-color: transparent;
+  border-radius: 10px;
+  background: transparent;
+  color: rgb(244 235 221 / 70%);
+}
+
+body.aivyn-windows .windows-model-toolbar .windows-icon-button svg {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 18px;
+  margin: 0;
+}
+
+body.aivyn-windows .windows-model-toolbar .windows-model-speed.is-active {
+  background: rgb(212 138 109 / 12%);
+  color: #d48a6d;
+}
+
+body.aivyn-windows .windows-model-summary {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 1px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: #f4ebdd;
+  text-align: left;
+}
+
+body.aivyn-windows .windows-model-summary:hover:not(:disabled) {
+  border-color: transparent;
+  background: transparent;
+}
+
+body.aivyn-windows .windows-model-summary-copy {
+  display: grid;
+  min-width: 0;
+  justify-items: start;
+  gap: 3px;
+}
+
+body.aivyn-windows .windows-model-summary-reasoning {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: .78rem;
+  font-weight: 650;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+body.aivyn-windows .windows-model-summary-model {
+  max-width: 100%;
+  overflow: hidden;
+  color: rgb(244 235 221 / 55%);
+  font-size: .65rem;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+body.aivyn-windows .windows-model-summary > svg {
+  width: 13px;
+  height: 13px;
+  flex: 0 0 13px;
+  margin: 0 2px 0 auto;
+  color: rgb(244 235 221 / 55%);
+}
+
+body.aivyn-windows .windows-model-picker {
+  display: none;
+  gap: 2px;
+  padding: 3px 0 5px;
+}
+
+body.aivyn-windows .windows-model-popover.is-model-picker-open .windows-model-summary {
+  display: none;
+}
+
+body.aivyn-windows .windows-model-popover.is-model-picker-open .windows-model-header,
+body.aivyn-windows .windows-model-popover.is-model-picker-open .windows-effort {
+  display: none;
+}
+
+body.aivyn-windows .windows-model-popover.is-model-picker-open .windows-model-picker {
+  display: grid;
+}
+
+body.aivyn-windows .windows-effort {
+  margin: 8px 4px 2px;
+  padding-top: 10px;
+  border-top: 1px solid rgb(230 226 217 / 11%);
+}
+
+body.aivyn-windows .windows-effort-track {
+  position: relative;
+  height: 38px;
+  display: flex;
+  align-items: center;
+}
+
+body.aivyn-windows .windows-effort-track::before {
+  position: absolute;
+  top: calc(50% - 12px);
+  right: 14px;
+  left: 14px;
+  height: 24px;
+  border-radius: 999px;
+  background: rgb(244 235 221 / 10%);
+  content: "";
+}
+
+body.aivyn-windows .windows-effort-watercolor {
+  position: absolute;
+  z-index: 1;
+  left: 14px;
+  top: calc(50% - 12px);
+  width: var(--effort-fill-width, 0px);
+  height: 24px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: linear-gradient(108deg, #704734 0%, #956044 27%, #d48a6d 53%, #e7ac91 77%, #a9694f 100%);
+  box-shadow: 0 0 var(--effort-glow, 8px) rgb(212 138 109 / 28%);
+  filter: saturate(var(--effort-saturation, 1));
+  opacity: var(--effort-opacity, .82);
+  transition: width .2s ease, box-shadow .2s ease, opacity .2s ease, filter .2s ease;
+}
+
+body.aivyn-windows .windows-effort-watercolor::after {
+  position: absolute;
+  top: -30%;
+  bottom: -30%;
+  left: -40%;
+  width: 40%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, transparent, rgb(255 242 223 / 40%), transparent);
+  filter: blur(5px);
+  animation: windows-watercolor-shimmer var(--effort-duration, 5.7s) linear infinite;
+  content: "";
+}
+
+body.aivyn-windows .windows-effort-markers {
+  position: absolute;
+  z-index: 2;
+  top: 50%;
+  right: 14px;
+  left: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+body.aivyn-windows .windows-effort-marker {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: rgb(244 235 221 / 72%);
+  box-shadow: 0 0 2px rgb(20 18 16 / 50%);
+}
+
+body.aivyn-windows .windows-effort-marker.is-active {
+  background: #d48a6d;
+}
+
+body.aivyn-windows .windows-effort-thumb {
+  position: absolute;
+  z-index: 3;
+  top: 50%;
+  left: var(--effort-position, 9px);
+  width: 22px;
+  height: 22px;
+  border: 2px solid rgb(255 255 255 / 94%);
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 8px rgb(0 0 0 / 35%), 0 0 var(--effort-glow, 8px) rgb(244 235 221 / 22%);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+body.aivyn-windows .windows-effort-range {
+  position: absolute;
+  z-index: 4;
+  inset: 0;
+  width: 100%;
+  height: 38px;
+  margin: 0;
+  appearance: none;
+  border: 0;
+  background: transparent;
+  cursor: grab;
+  touch-action: none;
+}
+
+body.aivyn-windows .windows-effort-range:active {
+  cursor: grabbing;
+}
+
+body.aivyn-windows .windows-effort-range::-webkit-slider-runnable-track {
+  height: 38px;
+  background: transparent;
+}
+
+body.aivyn-windows .windows-effort-range::-webkit-slider-thumb {
+  width: 22px;
+  height: 22px;
+  margin-top: 8px;
+  appearance: none;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  box-shadow: none;
+  cursor: ew-resize;
+}
+
+body.aivyn-windows .windows-effort-range::-moz-range-track {
+  height: 38px;
+  background: transparent;
+}
+
+body.aivyn-windows .windows-effort-range::-moz-range-thumb {
+  width: 22px;
+  height: 22px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  box-shadow: none;
+  cursor: ew-resize;
+}
+
+@keyframes windows-watercolor-shimmer {
+  from {
+    transform: translateX(0);
+  }
+
+  to {
+    transform: translateX(400%);
+  }
+}
+
+body.aivyn-windows .windows-chat-status {
+  width: min(100%, 900px);
+  margin: 0 auto 7px;
+}
+
+body.aivyn-windows.windows-sidebar-collapsed .workspace-body {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+}
+
+body.aivyn-windows.windows-sidebar-collapsed .app-sidebar {
+  display: none;
+}
+
+body.aivyn-windows.windows-sidebar-collapsed .app-content {
+  width: 100%;
+}
+
+body.aivyn-windows .windows-toast {
+  position: absolute;
+  z-index: 30;
+  right: 8px;
+  bottom: 8px;
+  max-width: min(360px, calc(100% - 16px));
+  padding: 10px 13px;
+  border: 1px solid rgb(230 226 217 / 18%);
+  border-radius: 11px;
+  background: #1b1917;
+  color: #f4ebdd;
+  font-size: .72rem;
+  line-height: 1.45;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(5px);
+  transition: opacity .16s ease, transform .16s ease;
+}
+
+body.aivyn-windows .windows-toast.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+@media (max-width: 900px) {
+  body.aivyn-windows .workspace-body {
+    grid-template-columns: 154px minmax(0, 1fr);
+    gap: 14px;
+    padding: 0 14px 10px;
+  }
+
+  body.aivyn-windows .app-sidebar {
+    position: relative;
+    z-index: auto;
+    top: auto;
+    bottom: auto;
+    left: auto;
+    width: auto;
+    min-width: 0;
+    height: 100%;
+    padding: 12px 9px 12px 0;
+    border-right: 1px solid rgb(230 226 217 / 15%);
+    background: #141210;
+    box-shadow: none;
+  }
+
+  body.aivyn-windows .app-content {
+    position: relative;
+    z-index: auto;
+    width: 100%;
+    min-width: 0;
+    padding-inline: 0;
+  }
+
+}
+
+@media (max-width: 720px) {
+  body.aivyn-windows .workspace-body {
+    grid-template-columns: 142px minmax(0, 1fr);
+    gap: 12px;
+    padding: 0 12px 8px;
+  }
+
+  body.aivyn-windows .app-sidebar {
+    padding-right: 7px;
+  }
+
+  body.aivyn-windows .windows-chat-heading-main {
+    gap: 7px;
+  }
+
+  body.aivyn-windows .windows-chat-heading-actions {
+    gap: 2px;
+  }
+
+  body.aivyn-windows .windows-chat-heading-actions .windows-icon-button {
+    width: 34px;
+    height: 34px;
+    flex-basis: 34px;
+  }
+
+  body.aivyn-windows .windows-approval-control {
+    width: 40px;
+    min-width: 40px;
+    height: 40px;
+    min-height: 40px;
+    padding: 0 4px;
+    gap: 0;
+  }
+
+  body.aivyn-windows .windows-approval-control span {
+    display: none;
+  }
+}
+
+@media (max-width: 540px) {
+  body.aivyn-windows .windows-chat-heading-actions .windows-icon-button[aria-label="Compartilhar conversa"],
+  body.aivyn-windows .windows-chat-heading-actions .windows-icon-button[aria-label="Resumo indisponível no serviço atual"] {
+    display: none;
+  }
+
+  body.aivyn-windows .windows-chat-heading-main {
+    gap: 5px;
+  }
+
+  body.aivyn-windows .chat-heading h1 {
+    max-width: 35vw;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body.aivyn-windows *,
+  body.aivyn-windows *::before,
+  body.aivyn-windows *::after {
+    scroll-behavior: auto !important;
+    transition-duration: .01ms !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
+
+/* Sidebar, search and warm graphite surfaces for the Windows workspace. */
+body.aivyn-windows {
+  --windows-canvas: #171614;
+  --windows-sidebar: #211e1a;
+  --windows-surface: #24201c;
+  --windows-line: rgb(241 228 207 / 13%);
+  --windows-paper: #f1e4cf;
+  --windows-muted: #b9b2a6;
+  --windows-terracotta: #d48a6d;
+  font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  font-kerning: normal;
+  font-optical-sizing: auto;
+  background: var(--windows-canvas) !important;
+  color: var(--windows-paper);
+}
+
+body.aivyn-windows #app-main,
+body.aivyn-windows .workspace-screen,
+body.aivyn-windows .workspace-body,
+body.aivyn-windows .app-content {
+  background: var(--windows-canvas) !important;
+}
+
+body.aivyn-windows .workspace-body {
+  grid-template-columns: clamp(228px, 14vw, 296px) minmax(0, 1fr);
+  gap: 14px;
+  padding-inline: 14px;
+}
+
+body.aivyn-windows .app-sidebar {
+  display: flex;
+  min-width: 0;
+  height: 100%;
+  flex-direction: column;
+  gap: 0;
+  padding: 12px 10px 12px 0;
+  overflow: visible;
+  border-right-color: var(--windows-line);
+  background: var(--windows-sidebar);
+}
+
+body.aivyn-windows .windows-sidebar-header {
+  display: flex;
+  min-height: 38px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0 2px 16px 4px;
+}
+
+body.aivyn-windows .workspace-brand {
+  width: 94px;
+  min-width: 0;
+  margin: 0;
+}
+
+body.aivyn-windows .windows-sidebar-search {
+  width: 34px;
+  height: 34px;
+  flex: 0 0 34px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+}
+
+body.aivyn-windows .windows-sidebar-search:hover {
+  border-color: var(--windows-line);
+  background: rgb(241 228 207 / 7%);
+}
+
+body.aivyn-windows .windows-sidebar-actions {
+  display: grid;
+  flex: 0 0 auto;
+  gap: 3px;
+  margin: 0 2px 14px 0;
+}
+
+body.aivyn-windows .windows-sidebar-action {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  min-height: 38px;
+  align-items: center;
+  gap: 10px;
+  padding: 0 9px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--windows-muted);
+  cursor: pointer;
+  font: inherit;
+  font-size: .73rem;
+  text-align: left;
+  text-decoration: none;
+  transition: background-color .16s ease, border-color .16s ease, color .16s ease;
+}
+
+body.aivyn-windows .windows-sidebar-action:hover,
+body.aivyn-windows .windows-sidebar-action[aria-current="page"] {
+  border-color: rgb(241 228 207 / 7%);
+  background: rgb(241 228 207 / 7%);
+  color: var(--windows-paper);
+}
+
+body.aivyn-windows .windows-sidebar-action:focus-visible,
+body.aivyn-windows .windows-sidebar-search:focus-visible,
+body.aivyn-windows .windows-search-result:focus-visible,
+body.aivyn-windows .windows-search-tab:focus-visible {
+  outline: 2px solid var(--windows-terracotta);
+  outline-offset: 2px;
+}
+
+body.aivyn-windows .windows-sidebar-action svg,
+body.aivyn-windows .windows-sidebar-action img,
+body.aivyn-windows .windows-sidebar-search svg,
+body.aivyn-windows .windows-sidebar-project-empty svg,
+body.aivyn-windows .windows-search-leading-icon svg,
+body.aivyn-windows .windows-search-result-icon svg {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.65;
+}
+
+body.aivyn-windows .windows-sidebar-action img {
+  object-fit: contain;
+  opacity: .8;
+  filter: brightness(0) saturate(100%) invert(81%) sepia(8%) saturate(393%) hue-rotate(354deg) brightness(94%) contrast(87%);
+}
+
+body.aivyn-windows .windows-sidebar-new-chat {
+  background: rgb(212 138 109 / 11%);
+  color: var(--windows-paper);
+}
+
+body.aivyn-windows .windows-sidebar-new-chat:hover {
+  border-color: rgb(212 138 109 / 24%);
+  background: rgb(212 138 109 / 17%);
+}
+
+body.aivyn-windows .windows-sidebar-scroll {
+  display: flex;
+  min-height: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 16px;
+  padding: 2px 2px 8px 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-color: #73513d transparent;
+  scrollbar-width: thin;
+}
+
+body.aivyn-windows .windows-sidebar-scroll:focus-visible {
+  outline: 1px solid rgb(212 138 109 / 48%);
+  outline-offset: 2px;
+}
+
+body.aivyn-windows .windows-sidebar-projects,
+body.aivyn-windows .windows-sidebar-recent {
+  display: grid;
+  min-width: 0;
+  gap: 5px;
+}
+
+body.aivyn-windows .windows-sidebar-projects h2,
+body.aivyn-windows .windows-sidebar-recent h2 {
+  margin: 0 0 3px;
+  padding: 0 8px;
+  color: #c7b9a8;
+  font-size: .66rem;
+  font-weight: 600;
+  letter-spacing: .025em;
+}
+
+body.aivyn-windows .windows-sidebar-project-empty {
+  display: flex;
+  min-width: 0;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 6px 8px;
+  color: #a9a196;
+  font-size: .64rem;
+  line-height: 1.45;
+}
+
+body.aivyn-windows .windows-sidebar-project-empty svg {
+  margin-top: 1px;
+  color: var(--windows-terracotta);
+}
+
+body.aivyn-windows .windows-sidebar-recent .conversation-list {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+  margin: 0;
+}
+
+body.aivyn-windows .windows-sidebar-recent .conversation-row {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 2px;
+  padding: 0;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+}
+
+body.aivyn-windows .windows-sidebar-recent .conversation-open {
+  display: grid;
+  min-width: 0;
+  min-height: 36px;
+  flex: 1 1 auto;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 2px 8px;
+  padding: 6px 8px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  color: #d4cec3;
+}
+
+body.aivyn-windows .windows-sidebar-recent .conversation-open[aria-current="true"] {
+  border-color: rgb(212 138 109 / 16%);
+  background: rgb(212 138 109 / 9%);
+  color: var(--windows-paper);
+}
+
+body.aivyn-windows .windows-sidebar-recent .conversation-open strong {
+  min-width: 0;
+  overflow: hidden;
+  font-size: .68rem;
+  font-weight: 480;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+body.aivyn-windows .windows-sidebar-recent .conversation-open small {
+  display: none;
+}
+
+body.aivyn-windows .windows-sidebar-recent .conversation-open:hover strong {
+  color: var(--windows-paper);
+}
+
+body.aivyn-windows .windows-sidebar-recent .conversation-open:focus-visible {
+  outline: 2px solid var(--windows-terracotta);
+  outline-offset: -1px;
+}
+
+body.aivyn-windows .windows-sidebar-recent .conversation-delete {
+  min-height: 28px;
+  padding: 0 6px;
+  border-color: transparent;
+  opacity: 0;
+  font-size: .58rem;
+}
+
+body.aivyn-windows .windows-sidebar-recent .conversation-row:hover .conversation-delete,
+body.aivyn-windows .windows-sidebar-recent .conversation-row:focus-within .conversation-delete {
+  opacity: 1;
+}
+
+body.aivyn-windows .windows-sidebar-recent .empty-panel {
+  display: grid;
+  min-height: 0;
+  align-content: start;
+  justify-items: start;
+  gap: 4px;
+  padding: 5px 8px;
+  border: 0;
+  background: transparent;
+  text-align: left;
+}
+
+body.aivyn-windows .windows-sidebar-recent .empty-panel .empty-mark {
+  display: none;
+}
+
+body.aivyn-windows .windows-sidebar-recent .empty-panel h2 {
+  padding: 0;
+  color: var(--windows-paper);
+  font-size: .67rem;
+}
+
+body.aivyn-windows .windows-sidebar-recent .empty-panel p {
+  margin: 0;
+  font-size: .62rem;
+}
+
+body.aivyn-windows .windows-sidebar-recent .history-more {
+  min-height: 32px;
+  margin: 3px 0 0;
+  padding: 0 8px;
+  border-color: transparent;
+  font-size: .64rem;
+}
+
+body.aivyn-windows .windows-chat-spinner {
+  display: block;
+  width: 13px;
+  height: 13px;
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  border: 1.5px solid rgb(241 228 207 / 24%);
+  border-top-color: var(--windows-terracotta);
+  border-radius: 50%;
+  animation: windows-sidebar-spin .78s linear infinite;
+}
+
+@keyframes windows-sidebar-spin {
+  to { transform: rotate(360deg); }
+}
+
+body.aivyn-windows .workspace-account {
+  flex: 0 0 auto;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top-color: var(--windows-line);
+}
+
+body.aivyn-windows .app-content {
+  width: 100%;
+  padding: 10px 0 8px;
+}
+
+body.aivyn-windows .windows-history-note {
+  margin: 4px 0;
+  color: #b9b2a6;
+  font-size: .76rem;
+}
+
+body.aivyn-windows .chat-card {
+  width: 100%;
+  padding-inline: 2px;
+}
+
+body.aivyn-windows .chat-heading,
+body.aivyn-windows .chat-messages,
+body.aivyn-windows .windows-composer-wrap,
+body.aivyn-windows .windows-chat-status {
+  width: min(100%, 980px);
+}
+
+body.aivyn-windows .chat-heading {
+  padding-inline: 4px;
+}
+
+body.aivyn-windows .chat-messages {
+  padding-inline: 6px;
+}
+
+body.aivyn-windows.windows-sidebar-collapsed .app-content {
+  padding-inline: 8px;
+}
+
+body.aivyn-windows .windows-search-dialog {
+  position: fixed;
+  inset: 5vh auto auto 50%;
+  display: flex;
+  width: min(620px, calc(100vw - 28px));
+  max-width: none;
+  max-height: 88vh;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  transform: translateX(-50%);
+  border: 1px solid rgb(241 228 207 / 15%);
+  border-radius: 15px;
+  background: #1b1916;
+  color: var(--windows-paper);
+  box-shadow: 0 24px 80px rgb(0 0 0 / 52%);
+}
+
+body.aivyn-windows .windows-search-dialog:not([open]) {
+  display: none;
+}
+
+body.aivyn-windows .windows-search-dialog[open] {
+  display: flex;
+}
+
+body.aivyn-windows .windows-search-dialog::backdrop {
+  background: rgb(7 6 5 / 70%);
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+}
+
+body.aivyn-windows .windows-search-top {
+  display: flex;
+  min-height: 64px;
+  align-items: center;
+  gap: 9px;
+  padding: 9px 13px;
+  border-bottom: 1px solid rgb(241 228 207 / 10%);
+}
+
+body.aivyn-windows .windows-search-input-wrap {
+  display: flex;
+  min-width: 0;
+  height: 42px;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 9px;
+  padding: 0 11px;
+  border: 1px solid rgb(241 228 207 / 15%);
+  border-radius: 11px;
+  background: #171512;
+  color: #c9b9a6;
+}
+
+body.aivyn-windows .windows-search-input-wrap:focus-within {
+  border-color: var(--windows-terracotta);
+  box-shadow: 0 0 0 2px rgb(212 138 109 / 16%);
+}
+
+body.aivyn-windows .windows-search-leading-icon {
+  display: grid;
+  flex: 0 0 18px;
+  place-items: center;
+  color: #c9b9a6;
+}
+
+body.aivyn-windows .windows-search-leading-icon svg {
+  width: 18px;
+  height: 18px;
+}
+
+body.aivyn-windows .windows-search-top input {
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  flex: 1 1 auto;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--windows-paper);
+  font: inherit;
+  font-size: clamp(.9rem, calc(.82rem + .2vw), 1rem);
+  outline: none;
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+body.aivyn-windows .windows-search-top input::placeholder {
+  color: #9d978e;
+}
+
+body.aivyn-windows .windows-search-top input::-webkit-search-cancel-button {
+  filter: grayscale(1) brightness(1.7);
+}
+
+body.aivyn-windows .windows-search-close {
+  width: 32px;
+  height: 32px;
+  flex: 0 0 32px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  color: #aaa398;
+}
+
+body.aivyn-windows .windows-search-close:hover {
+  border-color: var(--windows-line);
+  background: rgb(241 228 207 / 7%);
+  color: var(--windows-paper);
+}
+
+body.aivyn-windows .windows-search-results {
+  min-height: 100px;
+  max-height: min(58vh, 470px);
+  padding: 10px 8px 12px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-color: #73513d transparent;
+  scrollbar-width: thin;
+}
+
+body.aivyn-windows .windows-search-group-title {
+  margin: 10px 8px 5px;
+  color: #b9b1a6;
+  font-size: .68rem;
+  font-weight: 550;
+}
+
+body.aivyn-windows .windows-search-result {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  min-height: 39px;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 9px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--windows-paper);
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+}
+
+body.aivyn-windows .windows-search-result:hover {
+  border-color: rgb(241 228 207 / 7%);
+  background: rgb(241 228 207 / 7%);
+}
+
+body.aivyn-windows .windows-search-result-icon {
+  display: grid;
+  width: 18px;
+  height: 18px;
+  flex: 0 0 18px;
+  place-items: center;
+  color: #c9b9a6;
+}
+
+body.aivyn-windows .windows-search-result-copy {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+}
+
+body.aivyn-windows .windows-search-result-copy strong,
+body.aivyn-windows .windows-search-result-copy small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+body.aivyn-windows .windows-search-result-copy strong {
+  font-size: .75rem;
+  font-weight: 500;
+}
+
+body.aivyn-windows .windows-search-result-copy small {
+  color: #a7a095;
+  font-size: .64rem;
+}
+
+body.aivyn-windows .windows-search-empty {
+  margin: 8px;
+  padding: 13px 8px;
+  color: #aba398;
+  font-size: .72rem;
+  line-height: 1.45;
+}
+
+body.aivyn-windows .windows-search-footer {
+  border-top: 1px solid rgb(241 228 207 / 10%);
+  padding: 6px 8px 8px;
+}
+
+body.aivyn-windows .windows-search-tabs {
+  display: flex;
+  gap: 2px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+body.aivyn-windows .windows-search-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+body.aivyn-windows .windows-search-tab {
+  min-height: 30px;
+  flex: 0 0 auto;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #aaa398;
+  cursor: pointer;
+  font: inherit;
+  font-size: .66rem;
+  font-weight: 550;
+}
+
+body.aivyn-windows .windows-search-tab:hover,
+body.aivyn-windows .windows-search-tab[aria-selected="true"] {
+  background: rgb(241 228 207 / 9%);
+  color: var(--windows-paper);
+}
+
+@media (max-width: 900px) {
+  body.aivyn-windows .workspace-body {
+    grid-template-columns: 208px minmax(0, 1fr);
+    gap: 12px;
+    padding-inline: 12px;
+  }
+
+  body.aivyn-windows .app-sidebar {
+    padding-right: 8px;
+  }
+}
+
+@media (max-width: 760px) {
+  body.aivyn-windows .workspace-body {
+    grid-template-columns: 184px minmax(0, 1fr);
+    gap: 10px;
+    padding-inline: 10px;
+  }
+
+  body.aivyn-windows .app-sidebar {
+    padding-right: 6px;
+  }
+
+  body.aivyn-windows .windows-sidebar-header {
+    margin-right: 0;
+  }
+
+  body.aivyn-windows .workspace-brand {
+    width: 82px;
+  }
+
+  body.aivyn-windows .windows-sidebar-action {
+    gap: 7px;
+    padding-inline: 7px;
+    font-size: .67rem;
+  }
+
+  body.aivyn-windows .windows-sidebar-recent .conversation-open {
+    padding-inline: 6px;
+  }
+
+  body.aivyn-windows .chat-heading h1 {
+    max-width: min(42vw, 360px);
+  }
+}
+
+body.aivyn-windows .windows-sidebar-section-toggle,
+body.aivyn-windows .windows-recent-section-toggle {
+  min-height: 39px;
+  justify-content: flex-start;
+  gap: 5px;
+  padding-inline: 8px;
+  color: var(--windows-paper);
+  font-size: .86rem;
+  font-weight: 700;
+}
+
+body.aivyn-windows .windows-sidebar-section-toggle > span:first-child,
+body.aivyn-windows .windows-recent-section-toggle > span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+body.aivyn-windows .windows-sidebar-section-chevron {
+  margin-left: 2px;
+}
+
+body.aivyn-windows .windows-sidebar-recent .conversation-open {
+  grid-template-columns: 14px minmax(0, 1fr) auto;
+}
+
+body.aivyn-windows .windows-chat-row-icon {
+  display: inline-grid;
+  width: 14px;
+  height: 14px;
+  grid-column: 1;
+  place-items: center;
+  color: #aa9d8d;
+}
+
+body.aivyn-windows .windows-chat-row-icon svg {
+  width: 13px;
+  height: 13px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.55;
+}
+
+body.aivyn-windows .windows-sidebar-recent .conversation-open strong {
+  grid-column: 2;
+}
+
+body.aivyn-windows .windows-chat-spinner {
+  grid-column: 3;
+  grid-row: 1;
+}
+
+body.aivyn-windows .windows-history-show-more {
+  min-height: 30px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: #c7a58d;
+  cursor: pointer;
+  font: inherit;
+  font-size: .68rem;
+  text-align: left;
+}
+
+body.aivyn-windows .windows-history-show-more:hover {
+  background: rgb(241 228 207 / 5%);
+  color: var(--windows-paper);
+}
+
+body.aivyn-windows .windows-sidebar-unavailable-badge {
+  margin-left: auto;
+  padding: 3px 6px;
+  border: 1px solid rgb(241 228 207 / 10%);
+  border-radius: 999px;
+  color: #a9a196;
+  font-size: .57rem;
+  line-height: 1;
+}
+
+body.aivyn-windows .windows-confirmation-dialog {
+  width: min(520px, calc(100vw - 28px));
+  max-height: min(84vh, 740px);
+  padding: 22px;
+  overflow: auto;
+  border: 1px solid rgb(241 228 207 / 14%);
+  border-radius: 18px;
+  background: #211e1b;
+  color: var(--windows-paper);
+  box-shadow: 0 24px 70px rgb(0 0 0 / 45%);
+}
+
+body.aivyn-windows .windows-confirmation-dialog h2 {
+  margin: 0 0 10px;
+  font-size: 1rem;
+  font-weight: 650;
+  letter-spacing: -.025em;
+}
+
+body.aivyn-windows .windows-confirmation-dialog p {
+  margin: 0;
+  color: #c3b9ad;
+  font-size: .78rem;
+  line-height: 1.55;
+}
+
+body.aivyn-windows .windows-confirmation-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 7px;
+  margin-top: 18px;
+}
+
+body.aivyn-windows .windows-confirmation-actions button {
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid rgb(241 228 207 / 12%);
+  border-radius: 9px;
+  background: rgb(241 228 207 / 5%);
+  color: var(--windows-paper);
+  cursor: pointer;
+  font: inherit;
+  font-size: .72rem;
+}
+
+body.aivyn-windows .windows-confirmation-actions .windows-confirmation-confirm {
+  border-color: rgb(212 138 109 / 42%);
+  background: #d48a6d;
+  color: #211711;
+  font-weight: 650;
+}
+
+body.aivyn-windows .windows-local-file-names {
+  display: grid;
+  max-height: 180px;
+  gap: 5px;
+  margin: 12px 0 0;
+  padding: 0 0 0 18px;
+  overflow: auto;
+  color: #d4c9bb;
+  font-size: .72rem;
+}
+
+body.aivyn-windows .windows-context-review-label {
+  display: grid;
+  gap: 7px;
+  margin-top: 14px;
+  color: #d4c9bb;
+  font-size: .72rem;
+}
+
+body.aivyn-windows .windows-context-review-textarea {
+  width: 100%;
+  min-height: 230px;
+  max-height: 44vh;
+  padding: 10px;
+  resize: vertical;
+  border: 1px solid rgb(241 228 207 / 14%);
+  border-radius: 9px;
+  outline-color: var(--windows-terracotta);
+  background: #141210;
+  color: var(--windows-paper);
+  font: .7rem/1.5 ui-monospace, Consolas, monospace;
+}
+
+body.aivyn-windows .windows-attachment-local-action {
+  min-height: 25px;
+  padding: 0 7px;
+  border: 1px solid rgb(212 138 109 / 25%);
+  border-radius: 7px;
+  background: rgb(212 138 109 / 8%);
+  color: #e7b59e;
+  cursor: pointer;
+  font: inherit;
+  font-size: .59rem;
+  white-space: nowrap;
+}
+
+body.aivyn-windows .windows-message-shared-local-context {
+  margin-top: 9px;
+  border: 1px solid rgb(212 138 109 / 18%);
+  border-radius: 8px;
+  background: rgb(0 0 0 / 13%);
+}
+
+body.aivyn-windows .windows-message-shared-local-context summary {
+  padding: 7px 9px;
+  color: #e0aa91;
+  cursor: pointer;
+  font-size: .69rem;
+}
+
+body.aivyn-windows .windows-message-shared-local-context-content {
+  max-height: 280px;
+  padding: 0 9px 9px;
+  overflow: auto;
+  font-size: .69rem;
+}
+
+/* Native-looking project scope and crisp, opaque action surfaces. */
+body.aivyn-windows,
+body.aivyn-windows * {
+  -webkit-user-select: none !important;
+  user-select: none !important;
+}
+
+body.aivyn-windows input,
+body.aivyn-windows textarea,
+body.aivyn-windows [contenteditable="true"] {
+  -webkit-user-select: text !important;
+  user-select: text !important;
+}
+
+body.aivyn-windows .windows-conversation-menu,
+body.aivyn-windows .windows-conversation-submenu,
+body.aivyn-windows .windows-work-context,
+body.aivyn-windows .windows-create-project-dialog {
+  font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  text-rendering: auto;
+  font-kerning: normal;
+  font-synthesis: none;
+  -webkit-font-smoothing: auto;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  transform: none !important;
+}
+
+body.aivyn-windows .windows-sidebar-section-toggle,
+body.aivyn-windows .windows-recent-section-toggle {
+  display: flex;
+  width: 100%;
+  min-height: 29px;
+  align-items: center;
+  gap: 7px;
+  padding: 0 7px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: #c7b9a8;
+  cursor: pointer;
+  font: inherit;
+  font-size: .68rem;
+  font-weight: 620;
+  text-align: left;
+}
+
+body.aivyn-windows .windows-sidebar-section-toggle:hover,
+body.aivyn-windows .windows-recent-section-toggle:hover {
+  background: rgb(241 228 207 / 5%);
+  color: var(--windows-paper);
+}
+
+body.aivyn-windows .windows-sidebar-section-chevron {
+  display: inline-grid;
+  width: 14px;
+  height: 14px;
+  flex: 0 0 14px;
+  place-items: center;
+  color: #a9a196;
+  transition: transform .14s ease;
+}
+
+body.aivyn-windows .windows-sidebar-section-chevron svg {
+  width: 12px;
+  height: 12px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.8;
+}
+
+body.aivyn-windows .windows-sidebar-section-toggle[aria-expanded="true"] .windows-sidebar-section-chevron,
+body.aivyn-windows .windows-recent-section-toggle[aria-expanded="true"] .windows-sidebar-section-chevron {
+  transform: rotate(90deg);
+}
+
+body.aivyn-windows .windows-sidebar-section-toggle:focus-visible,
+body.aivyn-windows .windows-recent-section-toggle:focus-visible,
+body.aivyn-windows .windows-sidebar-project:focus-visible,
+body.aivyn-windows .windows-work-context-button:focus-visible,
+body.aivyn-windows .windows-work-popover-choice:focus-visible,
+body.aivyn-windows .windows-create-project-dialog button:focus-visible {
+  outline: 2px solid var(--windows-terracotta);
+  outline-offset: 2px;
+}
+
+body.aivyn-windows .windows-sidebar-section-content {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+}
+
+body.aivyn-windows .windows-sidebar-section-content[hidden] {
+  display: none !important;
+}
+
+body.aivyn-windows .windows-sidebar-project-list {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+}
+
+body.aivyn-windows .windows-sidebar-project {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  min-height: 32px;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px 4px 10px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: #d4cec3;
+  cursor: pointer;
+  font: inherit;
+  font-size: .68rem;
+  text-align: left;
+}
+
+body.aivyn-windows .windows-sidebar-project:hover,
+body.aivyn-windows .windows-sidebar-project[aria-pressed="true"] {
+  border-color: rgb(212 138 109 / 17%);
+  background: rgb(212 138 109 / 8%);
+  color: var(--windows-paper);
+}
+
+body.aivyn-windows .windows-sidebar-project svg {
+  width: 14px;
+  height: 14px;
+  flex: 0 0 14px;
+  fill: none;
+  stroke: var(--windows-terracotta);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.55;
+}
+
+body.aivyn-windows .windows-sidebar-project span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+body.aivyn-windows .windows-sidebar-project-empty {
+  margin: 0;
+  padding: 5px 8px 7px 10px;
+  color: #a9a196;
+  font-size: .64rem;
+  line-height: 1.4;
+}
+
+body.aivyn-windows .windows-recent-section {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+}
+
+body.aivyn-windows .windows-recent-section-toggle {
+  min-height: 34px;
+  padding-left: 12px;
+  color: #c7b9a8;
+  font-size: .79rem;
+  font-weight: 700;
+}
+
+body.aivyn-windows .windows-recent-section-items {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+}
+
+body.aivyn-windows .windows-recent-section-items[hidden] {
+  display: none !important;
+}
+
+body.aivyn-windows .windows-conversation-menu {
+  width: min(252px, calc(100vw - 16px));
+  padding: 7px;
+  border-color: rgb(241 228 207 / 16%);
+  border-radius: 11px;
+  background: #25221f;
+  box-shadow: 0 16px 42px rgb(0 0 0 / 44%);
+  font-size: .81rem;
+  line-height: 1.38;
+}
+
+body.aivyn-windows .windows-conversation-menu-item {
+  min-height: 38px;
+  gap: 10px;
+  border-radius: 7px;
+  font-family: inherit;
+  font-size: .8rem;
+  letter-spacing: 0;
+}
+
+body.aivyn-windows .windows-conversation-menu-shortcut {
+  min-width: 20px;
+  padding: 2px 5px;
+  border: 1px solid rgb(241 228 207 / 9%);
+  border-radius: 5px;
+  color: #c6bdae;
+  font-family: "Segoe UI", system-ui, sans-serif;
+  font-size: .7rem;
+  line-height: 1.2;
+  text-align: center;
+}
+
+body.aivyn-windows .windows-conversation-menu-icon svg,
+body.aivyn-windows .windows-work-context svg,
+body.aivyn-windows .windows-work-popover-choice svg,
+body.aivyn-windows .windows-create-project-dialog svg,
+body.aivyn-windows .windows-chat-attachment svg {
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+body.aivyn-windows .windows-conversation-submenu {
+  position: fixed;
+  z-index: 1001;
+  display: grid;
+  width: min(226px, calc(100vw - 16px));
+  max-height: min(420px, calc(100vh - 16px));
+  gap: 2px;
+  padding: 7px;
+  overflow-y: auto;
+  border: 1px solid rgb(241 228 207 / 15%);
+  border-radius: 10px;
+  background: #25221f;
+  box-shadow: 0 16px 42px rgb(0 0 0 / 44%);
+  font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  font-size: .8rem;
+  line-height: 1.38;
+  scrollbar-color: #73513d transparent;
+  scrollbar-width: thin;
+}
+
+body.aivyn-windows .windows-conversation-menu-check {
+  display: inline-grid;
+  width: 15px;
+  height: 15px;
+  place-items: center;
+  color: var(--windows-terracotta);
+}
+
+body.aivyn-windows .windows-conversation-menu-check svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+}
+
+body.aivyn-windows .windows-work-context {
+  position: relative;
+  width: fit-content;
+  max-width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+body.aivyn-windows .windows-work-context[hidden] {
+  display: none !important;
+}
+
+body.aivyn-windows .windows-work-context-controls {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0;
+}
+
+body.aivyn-windows .windows-work-context-button {
+  display: inline-flex;
+  min-width: 0;
+  min-height: 32px;
+  align-items: center;
+  gap: 7px;
+  padding: 0 10px;
+  border: 1px solid rgb(241 228 207 / 9%);
+  border-radius: 0 12px 12px 12px;
+  background: #282520;
+  color: #d7d0c5;
+  cursor: pointer;
+  font: inherit;
+  font-size: .7rem;
+}
+
+body.aivyn-windows .windows-work-context-button:hover,
+body.aivyn-windows .windows-work-context-button[aria-expanded="true"] {
+  border-color: rgb(212 138 109 / 27%);
+  background: rgb(212 138 109 / 9%);
+  color: var(--windows-paper);
+}
+
+body.aivyn-windows .windows-work-context-button svg {
+  width: 15px;
+  height: 15px;
+  flex: 0 0 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+}
+
+body.aivyn-windows .windows-work-context-button > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+body.aivyn-windows .windows-work-place-button {
+  max-width: min(44vw, 260px);
+  border-color: transparent;
+  background: #2b2823;
+}
+
+body.aivyn-windows .windows-work-project-button {
+  border-radius: 12px 12px 0 12px;
+  background: transparent;
+  color: #a9a196;
+}
+
+body.aivyn-windows .windows-work-place-popover,
+body.aivyn-windows .windows-work-project-popover {
+  min-width: min(270px, calc(100vw - 24px));
+  max-width: min(360px, calc(100vw - 24px));
+  padding: 10px;
+  border-radius: 13px;
+  background: #211f1d;
+}
+
+body.aivyn-windows .windows-work-popover-search {
+  width: 100%;
+  min-height: 36px;
+  margin: 0 0 6px;
+  padding: 0 10px;
+  border: 1px solid rgb(241 228 207 / 9%);
+  border-radius: 8px;
+  background: #191817;
+  color: var(--windows-paper);
+  font: inherit;
+  font-size: .75rem;
+}
+
+body.aivyn-windows .windows-work-popover-search::placeholder {
+  color: #8c867d;
+}
+
+body.aivyn-windows .windows-work-popover-search:focus-visible {
+  outline: 2px solid var(--windows-terracotta);
+  outline-offset: 1px;
+}
+
+body.aivyn-windows .windows-work-popover-search:disabled {
+  display: none;
+}
+
+body.aivyn-windows .windows-work-popover-choice {
+  display: flex;
+  width: 100%;
+  min-height: 34px;
+  align-items: center;
+  gap: 9px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #e8e1d7;
+  cursor: pointer;
+  font: inherit;
+  font-size: .75rem;
+  text-align: left;
+}
+
+body.aivyn-windows .windows-work-popover-choice:hover,
+body.aivyn-windows .windows-work-popover-choice[aria-checked="true"] {
+  background: rgb(241 228 207 / 8%);
+  color: var(--windows-paper);
+}
+
+body.aivyn-windows .windows-work-popover-choice svg {
+  width: 15px;
+  height: 15px;
+  flex: 0 0 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+}
+
+body.aivyn-windows .windows-work-popover-choice > span:nth-child(2) {
+  min-width: 0;
+  flex: 1 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+body.aivyn-windows .windows-work-choice-check {
+  display: inline-grid;
+  width: 15px;
+  height: 15px;
+  flex: 0 0 15px;
+  place-items: center;
+  opacity: .8;
+}
+
+body.aivyn-windows .windows-work-popover-choice:not([aria-checked="true"]) .windows-work-choice-check {
+  opacity: 0;
+}
+
+body.aivyn-windows .windows-work-project-choices {
+  display: grid;
+  max-height: 280px;
+  gap: 2px;
+  margin: 2px 0 5px;
+  overflow-y: auto;
+}
+
+body.aivyn-windows .windows-work-add-project {
+  border-top: 1px solid rgb(241 228 207 / 9%);
+  border-radius: 0;
+  color: var(--windows-muted);
+}
+
+body.aivyn-windows .windows-work-project-empty {
+  display: flex;
+  min-height: 76px;
+  align-items: center;
+  gap: 10px;
+  margin: 2px 0 6px;
+  padding: 12px;
+  border: 1px solid rgb(241 228 207 / 8%);
+  border-radius: 10px;
+  background: rgb(241 228 207 / 3%);
+  color: #a9a196;
+  font-size: .7rem;
+}
+
+body.aivyn-windows .windows-work-project-empty > svg {
+  width: 21px;
+  height: 21px;
+  flex: 0 0 21px;
+  fill: none;
+  stroke: var(--windows-terracotta);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.5;
+}
+
+body.aivyn-windows .windows-work-project-empty-copy {
+  display: grid;
+  min-width: 0;
+  gap: 3px;
+}
+
+body.aivyn-windows .windows-work-project-empty-copy strong {
+  color: var(--windows-paper);
+  font-size: .72rem;
+  font-weight: 620;
+}
+
+body.aivyn-windows .windows-work-project-empty-copy span {
+  color: #a9a196;
+  line-height: 1.4;
+}
+
+body.aivyn-windows .windows-create-project-dialog {
+  width: min(540px, calc(100vw - 32px));
+  max-width: none;
+  padding: 18px;
+  border: 1px solid rgb(241 228 207 / 13%);
+  border-radius: 16px;
+  background: #211f1d;
+  color: var(--windows-paper);
+  box-shadow: 0 24px 70px rgb(0 0 0 / 48%);
+}
+
+body.aivyn-windows .windows-create-project-dialog::backdrop {
+  background: rgb(6 6 5 / 61%);
+}
+
+body.aivyn-windows .windows-create-project-dialog > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+
+body.aivyn-windows .windows-create-project-dialog h2 {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 650;
+}
+
+body.aivyn-windows .windows-create-project-dialog label {
+  display: flex;
+  min-height: 42px;
+  align-items: center;
+  gap: 10px;
+  padding: 0 11px;
+  border: 1px solid rgb(241 228 207 / 12%);
+  border-radius: 10px;
+  color: var(--windows-muted);
+  font-size: .73rem;
+}
+
+body.aivyn-windows .windows-create-project-dialog label.windows-create-project-name-field {
+  gap: 11px;
+  color: #bdb4a8;
+}
+
+body.aivyn-windows .windows-create-project-name-field > svg {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.6;
+}
+
+body.aivyn-windows .windows-create-project-dialog input {
+  width: 100%;
+  min-width: 0;
+  min-height: 40px;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--windows-paper);
+  font: inherit;
+  font-size: .79rem;
+}
+
+body.aivyn-windows .windows-create-project-dialog h3 {
+  margin: 14px 0 7px;
+  font-size: .73rem;
+  font-weight: 640;
+}
+
+body.aivyn-windows .windows-create-project-source {
+  display: flex;
+  min-height: 110px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 11px;
+  padding: 14px;
+  border: 1px solid rgb(241 228 207 / 10%);
+  border-radius: 11px;
+  background: #1b1a18;
+}
+
+body.aivyn-windows .windows-create-project-folder-name {
+  max-width: 100%;
+  margin: 0;
+  overflow: hidden;
+  color: #bcb5ab;
+  font-size: .72rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+body.aivyn-windows .windows-create-project-add-folder {
+  display: inline-flex;
+  min-height: 32px;
+  align-items: center;
+  gap: 7px;
+  padding: 0 10px;
+  border: 1px solid rgb(241 228 207 / 10%);
+  border-radius: 16px;
+  background: #292723;
+  color: #e8e1d7;
+  cursor: pointer;
+  font: inherit;
+  font-size: .72rem;
+}
+
+body.aivyn-windows .windows-create-project-dialog .windows-create-project-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 9px;
+  margin-top: 16px;
+}
+
+body.aivyn-windows .windows-create-project-dialog .windows-create-project-actions button {
+  min-height: 36px;
+  padding: 0 13px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: transparent;
+  color: #bcb5ab;
+  cursor: pointer;
+  font: inherit;
+  font-size: .75rem;
+}
+
+body.aivyn-windows .windows-create-project-dialog .windows-create-project-actions button[type="submit"] {
+  background: #eee9e1;
+  color: #24211e;
+  font-weight: 650;
+}
+
+body.aivyn-windows .windows-create-project-dialog .windows-create-project-actions button:disabled {
+  opacity: .45;
+  cursor: not-allowed;
+}
+
+body.aivyn-windows .chat-card.is-file-drop-active::after {
+  position: absolute;
+  z-index: 30;
+  inset: 10px;
+  display: grid;
+  place-items: center;
+  border: 1px dashed rgb(212 138 109 / 70%);
+  border-radius: 18px;
+  background: rgb(24 20 17 / 94%);
+  color: var(--windows-paper);
+  content: "Solte os arquivos para anexá-los";
+  font-size: .9rem;
+  font-weight: 600;
+  pointer-events: none;
+}
+
+body.aivyn-windows .windows-chat-attachment-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 4px;
+}
+
+body.aivyn-windows .windows-chat-attachment-list[hidden] {
+  display: none !important;
+}
+
+body.aivyn-windows .windows-work-place-choices {
+  display: grid;
+  max-height: min(260px, 38vh);
+  gap: 3px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+body.aivyn-windows .windows-work-popover-choice[aria-checked="true"] .windows-work-choice-check {
+  visibility: visible;
+}
+
+body.aivyn-windows .windows-work-popover-choice .windows-work-choice-check {
+  visibility: hidden;
+}
+
+body.aivyn-windows .windows-chat-attachment {
+  display: inline-flex;
+  max-width: min(300px, 100%);
+  min-height: 34px;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px;
+  border: 1px solid rgb(241 228 207 / 12%);
+  border-radius: 9px;
+  background: #24211d;
+  color: #ded7cc;
+  font: inherit;
+  font-size: .67rem;
+}
+
+body.aivyn-windows .windows-chat-attachment svg {
+  width: 15px;
+  height: 15px;
+  flex: 0 0 15px;
+  fill: none;
+  stroke: var(--windows-terracotta);
+  stroke-width: 1.6;
+}
+
+body.aivyn-windows .windows-chat-attachment-name {
+  min-width: 0;
+  flex: 1 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+body.aivyn-windows .windows-chat-attachment-remove {
+  display: inline-grid;
+  width: 23px;
+  height: 23px;
+  flex: 0 0 23px;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #a9a196;
+  cursor: pointer;
+}
+
+body.aivyn-windows .windows-chat-attachment-remove:hover {
+  background: rgb(241 228 207 / 8%);
+  color: var(--windows-paper);
+}
+
+body.aivyn-windows .windows-message-attachments {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 9px;
+}
+
+body.aivyn-windows .windows-message-attachments .windows-chat-attachment {
+  background: rgb(241 228 207 / 5%);
+}
+
+@media (max-width: 540px) {
+  body.aivyn-windows .windows-work-context {
+    padding-inline: 0;
+  }
+
+  body.aivyn-windows .windows-work-context-controls {
+    gap: 0;
+  }
+
+  body.aivyn-windows .windows-work-context-button {
+    gap: 5px;
+    padding-inline: 8px;
+    font-size: .66rem;
+  }
+}
+
+@media (max-height: 620px) {
+  body.aivyn-windows .windows-sidebar-header {
+    margin-bottom: 9px;
+  }
+
+  body.aivyn-windows .windows-sidebar-actions {
+    margin-bottom: 8px;
+  }
+
+  body.aivyn-windows .windows-sidebar-scroll {
+    gap: 10px;
+  }
+}
+
+/* Keep the desktop rail stable when the in-app browser takes space. */
+body.aivyn-windows .workspace-body {
+  grid-template-columns: 228px minmax(0, 1fr);
+  gap: 14px;
+  padding-left: 0;
+  padding-right: 14px;
+}
+
+body.aivyn-windows .app-sidebar {
+  width: auto;
+  min-width: 228px;
+  padding-left: 12px;
+  border-right: 0;
+  background: var(--windows-sidebar);
+  box-shadow: none;
+}
+
+body.aivyn-windows .chat-heading {
+  width: 100%;
+  max-width: none;
+  justify-content: space-between;
+}
+
+body.aivyn-windows .windows-sidebar-recent .conversation-delete {
+  display: none !important;
+}
+
+body.aivyn-windows .windows-sidebar-recent .conversation-row.is-pinned .conversation-open {
+  border-left-color: rgb(212 138 109 / 45%);
+}
+
+body.aivyn-windows .windows-sidebar-recent .conversation-row.is-unread .conversation-open {
+  box-shadow: inset 2px 0 0 var(--windows-terracotta);
+}
+
+body.aivyn-windows .windows-conversation-menu {
+  position: fixed;
+  z-index: 1000;
+  display: grid;
+  width: min(248px, calc(100vw - 16px));
+  max-height: calc(100vh - 16px);
+  gap: 2px;
+  padding: 6px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  border: 1px solid rgb(241 228 207 / 12%);
+  border-radius: 12px;
+  background: #25221f;
+  color: var(--windows-paper);
+  box-shadow: 0 18px 54px rgb(0 0 0 / 48%);
+  overscroll-behavior: contain;
+  scrollbar-color: #73513d transparent;
+  scrollbar-width: thin;
+}
+
+body.aivyn-windows .windows-conversation-menu:focus {
+  outline: none;
+}
+
+body.aivyn-windows .windows-conversation-menu-item {
+  display: flex;
+  min-width: 0;
+  min-height: 38px;
+  align-items: center;
+  gap: 9px;
+  padding: 0 7px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: #eee7dc;
+  cursor: pointer;
+  font: inherit;
+  font-size: .8rem;
+  text-align: left;
+}
+
+body.aivyn-windows .windows-conversation-menu-item:not(:disabled):hover,
+body.aivyn-windows .windows-conversation-menu-item:not(:disabled):focus-visible {
+  outline: none;
+  background: rgb(241 228 207 / 9%);
+  color: #fff8ec;
+}
+
+body.aivyn-windows .windows-conversation-menu-icon {
+  display: inline-grid;
+  width: 16px;
+  height: 16px;
+  flex: 0 0 16px;
+  place-items: center;
+  color: #c8c0b4;
+}
+
+body.aivyn-windows .windows-conversation-menu-icon svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.7;
+}
+
+body.aivyn-windows .windows-conversation-menu-label {
+  min-width: 0;
+  flex: 1 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+body.aivyn-windows .windows-conversation-menu-shortcut,
+body.aivyn-windows .windows-conversation-menu-chevron {
+  flex: 0 0 auto;
+  color: #9c958c;
+  font-size: .68rem;
+}
+
+body.aivyn-windows .windows-conversation-menu-shortcut {
+  min-width: 20px;
+  padding: 2px 5px;
+  border: 1px solid rgb(241 228 207 / 9%);
+  border-radius: 5px;
+  color: #c6bdae;
+  font-family: "Segoe UI", system-ui, sans-serif;
+  font-size: .7rem;
+  line-height: 1.2;
+  text-align: center;
+}
+
+body.aivyn-windows .windows-conversation-menu-chevron {
+  padding-right: 3px;
+  font-size: 1.1rem;
+  line-height: 1;
+}
+
+body.aivyn-windows .windows-conversation-menu-item:disabled {
+  color: #807a72;
+  cursor: default;
+}
+
+body.aivyn-windows .windows-conversation-menu-item:disabled .windows-conversation-menu-icon {
+  color: #777169;
+}
+
+body.aivyn-windows .windows-conversation-menu-item[data-action="delete"] {
+  color: #e58a78;
+}
+
+body.aivyn-windows .windows-conversation-menu-item[data-action="delete"] .windows-conversation-menu-icon {
+  color: currentColor;
+}
+
+body.aivyn-windows .windows-conversation-menu-separator {
+  height: 1px;
+  margin: 4px 5px;
+  background: rgb(241 228 207 / 9%);
+}
+
+body.aivyn-windows .windows-rename-dialog {
+  width: min(360px, calc(100vw - 32px));
+  max-width: none;
+  padding: 18px;
+  border: 1px solid rgb(241 228 207 / 14%);
+  border-radius: 14px;
+  background: #211e1a;
+  color: var(--windows-paper);
+  box-shadow: 0 24px 70px rgb(0 0 0 / 48%);
+}
+
+body.aivyn-windows .windows-rename-dialog::backdrop {
+  background: rgb(8 7 6 / 54%);
+  backdrop-filter: blur(2px);
+}
+
+body.aivyn-windows .windows-rename-dialog h2 {
+  margin: 0;
+  font-size: .92rem;
+  font-weight: 620;
+}
+
+body.aivyn-windows .windows-rename-dialog p {
+  margin: 5px 0 14px;
+  color: var(--windows-muted);
+  font-size: .72rem;
+}
+
+body.aivyn-windows .windows-rename-dialog input {
+  width: 100%;
+  min-height: 38px;
+  padding: 0 10px;
+  border: 1px solid rgb(241 228 207 / 17%);
+  border-radius: 8px;
+  background: #171614;
+  color: var(--windows-paper);
+  font: inherit;
+}
+
+body.aivyn-windows .windows-rename-dialog input:focus-visible {
+  outline: 2px solid var(--windows-terracotta);
+  outline-offset: 1px;
+}
+
+body.aivyn-windows .windows-rename-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 13px;
+}
+
+body.aivyn-windows .windows-rename-actions button {
+  min-height: 34px;
+  padding: 0 11px;
+  border: 1px solid rgb(241 228 207 / 14%);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--windows-paper);
+  cursor: pointer;
+  font: inherit;
+  font-size: .73rem;
+}
+
+body.aivyn-windows .windows-rename-actions button[type="submit"] {
+  border-color: rgb(212 138 109 / 38%);
+  background: rgb(212 138 109 / 18%);
+}
+
+@media (max-width: 900px) {
+  body.aivyn-windows .workspace-body {
+    grid-template-columns: 228px minmax(0, 1fr);
+    padding-left: 0;
+    padding-right: 14px;
+  }
+
+  body.aivyn-windows .app-sidebar {
+    min-width: 228px;
+    padding-left: 12px;
+    border-right: 0;
+    background: var(--windows-sidebar);
+  }
+}
+
+@media (max-width: 760px) {
+  body.aivyn-windows .workspace-body {
+    grid-template-columns: 228px minmax(0, 1fr);
+    padding-left: 0;
+    padding-right: 14px;
+  }
+
+  body.aivyn-windows .app-sidebar {
+    min-width: 228px;
+    padding-left: 12px;
+  }
+}
+
+/* Windows desktop readability and one-field search controls. */
+body.aivyn-windows .windows-sidebar-action {
+  font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  font-size: clamp(.84rem, calc(.76rem + .22vw), 1rem);
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+body.aivyn-windows .windows-sidebar-section-toggle,
+body.aivyn-windows .windows-recent-section-toggle {
+  min-height: 42px;
+  gap: 7px;
+  padding-inline: 10px;
+  color: var(--windows-paper);
+  font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  font-size: clamp(.9rem, calc(.82rem + .3vw), 1.1rem);
+  font-synthesis: weight;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+body.aivyn-windows .windows-sidebar-recent .conversation-open {
+  min-height: 39px;
+}
+
+body.aivyn-windows .windows-sidebar-recent .conversation-open strong {
+  font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  font-size: clamp(.84rem, calc(.76rem + .22vw), 1rem);
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+body.aivyn-windows .windows-sidebar-project {
+  min-height: 37px;
+  font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  font-size: clamp(.84rem, calc(.76rem + .22vw), 1rem);
+  line-height: 1.35;
+}
+
+body.aivyn-windows .windows-history-show-more {
+  min-height: 35px;
+  font-size: clamp(.8rem, calc(.72rem + .2vw), .94rem);
+}
+
+body.aivyn-windows .library-toolbar {
+  align-items: center;
+}
+
+body.aivyn-windows .library-search {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  height: 40px;
+  align-items: center;
+  gap: 9px;
+  margin: 0;
+  padding: 0 12px;
+  border: 1px solid rgb(241 228 207 / 15%);
+  border-radius: 12px;
+  background: #191715;
+  color: #b9b2a6;
+}
+
+body.aivyn-windows .library-search:focus-within {
+  border-color: var(--windows-terracotta);
+  box-shadow: 0 0 0 2px rgb(212 138 109 / 16%);
+}
+
+body.aivyn-windows .library-search > svg {
+  width: 17px;
+  height: 17px;
+  flex: 0 0 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.65;
+  pointer-events: none;
+}
+
+body.aivyn-windows .library-search input[type="search"] {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  flex: 1 1 auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  outline: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--windows-paper);
+  font-family: inherit;
+  font-size: clamp(.84rem, calc(.76rem + .2vw), 1rem);
+  line-height: 1.35;
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+body.aivyn-windows .library-search input[type="search"]::placeholder {
+  color: #a9a196;
+  opacity: 1;
+}
+
+body.aivyn-windows .library-search input[type="search"]:focus-visible {
+  outline: 0;
+}
+
+body.aivyn-windows .agent-search {
+  border-radius: 0 12px 0 12px;
+}
+
+body.aivyn-windows .agent-search input[type="search"] {
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  height: 38px;
+  flex: 1 1 auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  outline: 0;
+  background: transparent;
+  box-shadow: none;
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+/* Let the desktop canvas use the full WebView instead of the site's web max width. */
+body.aivyn-windows #app-main,
+body.aivyn-windows .workspace-screen,
+body.aivyn-windows .workspace-body,
+body.aivyn-windows .app-content {
+  width: 100%;
+  max-width: none;
+}
+
+body.aivyn-windows #app-main,
+body.aivyn-windows .workspace-body,
+body.aivyn-windows .app-content {
+  margin-inline: 0;
+}
+
+/* Empty groups stay compact; the account footer remains anchored to the bottom. */
+body.aivyn-windows .windows-sidebar-scroll {
+  justify-content: flex-start;
+  align-content: flex-start;
+  gap: 7px;
+}
+
+body.aivyn-windows .windows-sidebar-projects,
+body.aivyn-windows .windows-sidebar-recent {
+  flex: 0 0 auto;
+  align-self: stretch;
+  margin: 0;
+}
+
+body.aivyn-windows .windows-sidebar-project-empty {
+  margin: 0;
+}
+
+/* One Windows radius scale and explicit group positions avoid selector-engine
+   differences between WebView versions and stop component CSS from drifting. */
+body.aivyn-windows {
+  --aivyn-corner-radius: 0 10px 0 10px;
+  --aivyn-connected-radius: 10px;
+}
+
+body.aivyn-windows :is(
+  button:not(.update-indicator),
+  input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="range"]):not([type="search"]),
+  textarea,
+  select,
+  [role="button"],
+  a.button,
+  .windows-sidebar-action,
+  .windows-search-result,
+  .windows-conversation-menu-item,
+  .windows-sidebar-project,
+  .library-search,
+  .agent-search,
+  .windows-composer,
+  .windows-popover,
+  .windows-search-input-wrap,
+  .windows-conversation-menu,
+  .windows-conversation-submenu,
+  .windows-work-place-popover,
+  .windows-work-project-popover,
+  .windows-work-project-empty,
+  .windows-create-project-source,
+  .windows-create-project-add-folder,
+  .windows-chat-attachment,
+  .windows-message-shared-local-context,
+  .windows-toast,
+  .windows-search-dialog,
+  .windows-confirmation-dialog,
+  .library-card,
+  .library-empty,
+  .library-popover,
+  .library-editor-dialog,
+  .library-notice,
+  .agent-empty,
+  .agent-dialog,
+  .agent-example-row,
+  .empty-panel,
+  .settings-panel,
+  .memory-summary,
+  .memory-entry,
+  .conversation-row,
+  .pair-device-card,
+  .chat-message,
+  .chat-form,
+  .account-popover,
+  .windows-toast,
+  .windows-search-dialog,
+  .windows-confirmation-dialog,
+  .windows-create-project-dialog,
+  .windows-rename-dialog
+) {
+  border-radius: var(--aivyn-corner-radius) !important;
+}
+
+body.aivyn-windows [data-aivyn-corner-group] > [data-aivyn-corner-item],
+body.aivyn-windows [data-aivyn-corner-group] > [data-aivyn-corner-item] > [data-aivyn-corner-surface] {
+  border-radius: var(--aivyn-connected-radius) !important;
+}
+body.aivyn-windows [data-aivyn-corner-group] > [data-aivyn-corner-item][data-aivyn-corner-position="first"],
+body.aivyn-windows [data-aivyn-corner-group] > [data-aivyn-corner-item] > [data-aivyn-corner-surface][data-aivyn-corner-position="first"] {
+  border-radius: 0 var(--aivyn-connected-radius) var(--aivyn-connected-radius) var(--aivyn-connected-radius) !important;
+}
+body.aivyn-windows [data-aivyn-corner-group] > [data-aivyn-corner-item][data-aivyn-corner-position="middle"],
+body.aivyn-windows [data-aivyn-corner-group] > [data-aivyn-corner-item] > [data-aivyn-corner-surface][data-aivyn-corner-position="middle"] {
+  border-radius: 0 !important;
+}
+body.aivyn-windows [data-aivyn-corner-group] > [data-aivyn-corner-item][data-aivyn-corner-position="last"],
+body.aivyn-windows [data-aivyn-corner-group] > [data-aivyn-corner-item] > [data-aivyn-corner-surface][data-aivyn-corner-position="last"] {
+  border-radius: var(--aivyn-connected-radius) var(--aivyn-connected-radius) 0 var(--aivyn-connected-radius) !important;
+}
+body.aivyn-windows [data-aivyn-corner-group] > [data-aivyn-corner-item][data-aivyn-corner-position="single"],
+body.aivyn-windows [data-aivyn-corner-group] > [data-aivyn-corner-item] > [data-aivyn-corner-surface][data-aivyn-corner-position="single"] {
+  border-radius: var(--aivyn-corner-radius) !important;
+}
+
+body.aivyn-windows .agent-empty-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+}
+
+body.aivyn-windows .windows-work-context-item {
+  position: relative;
+  display: flex;
+  min-width: 0;
+}

@@ -1,0 +1,28 @@
+/* Pointer clicks stay quiet; keyboard navigation keeps a clear indicator. */
+:where(a, button, input, textarea, select, [role="button"]):focus:not(:focus-visible) {
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+html.using-pointer :where(a, button, input, textarea, select, [role="button"]):focus-visible {
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+:where(a, button, [role="button"]):focus-visible {
+  outline: 2px solid #d28b61 !important;
+  outline-offset: 2px !important;
+  box-shadow: none !important;
+}
+
+html.using-keyboard :where(input, textarea, select):focus-visible {
+  outline: 1px solid #d28b61 !important;
+  outline-offset: 1px !important;
+  box-shadow: none !important;
+  border-color: #d28b61 !important;
+}
+
+html.using-keyboard :where(.email-field, .email-input):has(:focus-visible) {
+  border-color: #d28b61 !important;
+  box-shadow: none !important;
+}

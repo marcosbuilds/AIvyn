@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="pt-BR" data-type="software" data-site-kind="software">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#050505" />
+    <meta name="description" content="Crie sua conta AIvyn." />
+    <link rel="icon" type="image/png" href="/assets/brand/symbol/network-icon.png" />
+    <link rel="stylesheet" href="/styles/site.css?v=20261214-1" />
+    <link rel="stylesheet" href="/styles/watercolor.css?v=20261215-3" />
+    <link rel="stylesheet" href="/styles/controls.css?v=20261214-1" />
+    <link rel="stylesheet" href="/styles/focus.css?v=20261213-3" />
+    <link rel="stylesheet" href="/signup/signup.css?v=20261215-2" />
+    <title>Criar conta · AIvyn</title>
+  </head>
+  <body class="watercolor-login signup-page">
+    <main id="app-main">
+      <section class="signup-screen" aria-labelledby="signup-title">
+        <header class="signup-header wrap">
+          <a class="signup-brand" href="/" aria-label="AIvyn início"><img src="/assets/brand/wordmark/AIvyn-primary-dark.svg" alt="AIvyn" width="170" height="65" /></a>
+          <a class="signup-back" href="/app/">Já tenho uma conta</a>
+        </header>
+        <div class="signup-layout wrap">
+          <div class="signup-card">
+            <span class="signup-eyebrow">SEU ESPAÇO, SUAS ESCOLHAS</span>
+            <h1 id="signup-title">Crie sua conta AIvyn.</h1>
+            <p class="signup-lead">Esta conta é gerenciada pelo AIvyn. Se preferir, você também pode entrar com itsaivyn e usar o SSO, sem criar outra senha.</p>
+            <p class="signup-status" id="signup-status" role="alert" aria-live="assertive" hidden></p>
+            <form id="signup-form" novalidate>
+              <label for="signup-name">Como podemos chamar você?</label>
+              <input id="signup-name" name="display_name" autocomplete="name" maxlength="80" required />
+              <label for="signup-email">E-mail da conta AIvyn</label>
+              <input id="signup-email" name="email" type="email" inputmode="email" autocomplete="email" maxlength="254" placeholder="voce@exemplo.com" required />
+              <p class="signup-help">Use um e-mail que você controla para entrar na sua conta AIvyn.</p>
+              <label for="signup-password">Crie uma senha AIvyn</label>
+              <input id="signup-password" name="password" type="password" autocomplete="new-password" minlength="12" maxlength="128" required />
+              <p class="signup-help">Use pelo menos 12 caracteres.</p>
+              <label class="signup-check"><input id="signup-terms" name="terms_accepted" type="checkbox" required /><span>Li e aceito os <a href="/terms/" target="_blank" rel="noopener noreferrer">termos AIvyn</a> e a <a href="/privacy/" target="_blank" rel="noopener noreferrer">política de privacidade</a>.</span></label>
+              <div class="signup-turnstile" id="signup-turnstile" hidden></div>
+              <p class="signup-help" id="signup-turnstile-status" role="status" aria-live="polite">Carregando verificação…</p>
+              <button class="signup-submit" id="signup-submit" type="submit" disabled>Criar conta AIvyn</button>
+            </form>
+            <p class="signup-switch">Já criou sua conta? <a href="/app/">Entrar</a></p>
+          </div>
+        </div>
+        <footer class="signup-footer wrap"><span>AI that helps you Visualize Your Mind.</span><span>AIvyn</span></footer>
+      </section>
+    </main>
+    <script src="/config.js?v=20261214-2"></script>
+    <script src="/signup/signup.js?v=20261215-1" type="module"></script>
+  </body>
+</html>

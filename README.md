@@ -1,42 +1,21 @@
-# aivyn
+# AIvyn
 
-AI that helps you Visualize Your Mind.
+AIvyn is the product platform and this repository owns its website, API,
+Windows client, product documentation and maintenance tools.
 
-![Ilustração em aquarela sobre continuidade entre computador, telefone e caderno](docs/brand/illustrations/aivyn-workspace-continuity.png)
+## Project map
 
-Este repositório publica o código do aivyn para estudo e inspeção da implementação. A aprovação de um novo dispositivo sempre fica com a pessoa no PC.
+- `frontend/`: static web product.
+- `backend/`: API and gateway.
+- `app/`: Windows client, local agent and development scripts.
+- `docs/`: product decisions, architecture, security, experience and operations.
+- `tools/`: shared workspace utilities when they are genuinely product tools.
 
-## Projetos
+Brain is an independent project with a separate repository and release process.
+See [the integration boundary](docs/architecture/brain-integration.md).
 
-- **AIvyn**: este repositório reúne a aplicação e o código do produto. O código está sob [Apache-2.0](LICENSE); veja [LICENSING.md](LICENSING.md) para o escopo.
-- **Brain**: [brain](https://github.com/marcosbuilds/brain) é um projeto público e separado, mantido por [@itsmarcos](https://github.com/itsmarcos). Ele segue em pesquisa e avaliação; esta linha pública do AIvyn não o integra em produção.
+## Local state
 
-## Organização
-
-- `backend/`: API e gateway; raiz de deploy ACLClouds.
-- `frontend/`: site e PWA estáticos; raiz de deploy Netlify.
-- `app/`: clientes de plataforma, agente local e scripts.
-- `shared/`: contratos pequenos compartilhados entre clientes e backend.
-- `docs/`: arquitetura atual, fluxos de uso e identidade visual.
-- `local/`: estado de máquina ignorado pelo Git e mantido fora dos commits e artefatos de deploy.
-
-## Verificação local
-
-Backend (com o ambiente virtual do projeto ativo):
-
-```powershell
-Set-Location backend
-python -m pytest -q
-```
-
-Cliente Windows:
-
-```powershell
-dotnet build app\windows\Aivyn.Windows.csproj
-```
-
-Os comandos abaixo verificam apenas esta cópia do código. Eles não confirmam o estado de um serviço publicado.
-
-## Licença e termos
-
-O código usa Apache-2.0. Os termos de uso do produto são separados dessa licença. Registros de licença locais, identificadores por máquina, credenciais, bancos e arquivos de treino não fazem parte do conteúdo publicado.
+Keep environments, databases, model files, logs and generated output under
+ignored `local/`. In the aggregate workspace, local state is at the workspace
+root; in a standalone AIvyn clone, it is at this repository root.

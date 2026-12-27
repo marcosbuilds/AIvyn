@@ -1,16 +1,41 @@
 # Identidade da marca
 
-O nome do produto em textos corridos é `aivyn`. A wordmark gráfica usa `AIvyn`, conforme os contornos dos arquivos canônicos. Vyn é a inteligência com quem a pessoa conversa.
+## Arquitetura de marca
 
-A frase de marca é **AI that helps you Visualize Your Mind.**
+- **aivyn:** nome da plataforma em textos corridos, URLs e identificadores;
+  usar minúsculas.
+- **AIvyn:** wordmark gráfico oficial, respeitando a capitalização e os
+  contornos do SVG recebido; não transcrever como texto de interface.
+- **Vyn:** inteligência principal com a qual o usuário conversa e que coordena o trabalho.
 
-## Sistema visual
+Não criar uma marca independente para cada mecanismo interno. Memória, navegador, execução, especialistas, sincronização e conectores são capacidades da plataforma, não produtos que precisam de nomes comerciais próprios.
 
-- **Black** `#050505`: canvas principal.
-- **Bone** `#F4EBDD`: leitura e elementos claros.
-- **Charcoal** `#252421`: tinta e wordmark em superfícies claras.
-- **Oxide** `#B96B4E` e **azul-petróleo** `#4B7B87`: os dois acentos da marca.
+## Posicionamento
 
-O repositório mantém wordmark, símbolo e mascote em arquivos separados, com versões para superfícies claras e escuras.
+aivyn é uma plataforma de inteligência pessoal que acompanha a pessoa onde ela
+estiver. Vyn mantém continuidade entre dispositivos, contextos e serviços, e
+pode executar tarefas nos ambientes autorizados.
 
-Consulte [assets de marca](assets/README.md) e [ilustração editorial](illustrations/README.md) para os arquivos mantidos neste repositório. Direitos sobre marca, ilustrações e arquivos de terceiros têm escopo separado da licença do código.
+A promessa não é “fazer absolutamente tudo”. A promessa é compreender o contexto, agir dentro das capacidades e permissões disponíveis, verificar resultados e comunicar limites honestamente.
+
+## Personalidade
+
+- Atenta, sem ser invasiva.
+- Capaz, sem arrogância.
+- Próxima e clara, sem infantilização.
+- Confiável, sem prometer infalibilidade.
+- Consistente entre dispositivos e interfaces.
+
+## Linguagem
+
+Preferir frases simples e concretas. Evitar jargões de IA, excesso de nomes internos, promessas como “autonomia total”, “memória infinita” ou “faz tudo”.
+
+Vyn deve diferenciar claramente o que observou, o que inferiu, o que executou e o que ainda precisa de intervenção humana.
+
+## Frase de marca
+
+**AI that helps you Visualize Your Mind.**
+
+Ela acompanha a identidade aivyn nas superfícies de marca. Não deve ser usada
+como promessa de autonomia ilimitada; a comunicação continua precisa sobre
+permissões, limites e evidências.

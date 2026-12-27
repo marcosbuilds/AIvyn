@@ -5,63 +5,19 @@ import hashlib
 import hmac
 import re
 import secrets
+from email_validator import EmailNotValidError, validate_email
 
 
-ACCOUNT_DOMAIN = "itsaivyn.com"
 PASSWORD_MIN_LENGTH = 12
 PASSWORD_MAX_LENGTH = 128
-_LOCAL_PART_RE = re.compile(r"^[a-z0-9](?:[a-z0-9._-]{1,62}[a-z0-9])?$")
-RESERVED_USERNAMES = frozenset(
-    {
-        "abuse",
-        "account",
-        "accounts",
-        "admin",
-        "administrator",
-        "aivyn",
-        "api",
-        "app",
-        "billing",
-        "contact",
-        "download",
-        "help",
-        "helper",
-        "hello",
-        "login",
-        "mail",
-        "no-reply",
-        "noreply",
-        "platform",
-        "platforms",
-        "postmaster",
-        "recovery",
-        "root",
-        "security",
-        "status",
-        "support",
-        "team",
-        "www",
-    }
-)
-
-
-def normalize_username(value: str) -> str:
-    username = str(value or "").strip().lower()
-    if not _LOCAL_PART_RE.fullmatch(username):
-        raise ValueError("Use letras, números, ponto, hífen ou sublinhado.")
-    if username in RESERVED_USERNAMES:
-        raise ValueError("Esse nome de usuário está reservado para a Aivyn.")
-    return username
-
-
 def normalize_email(value: str) -> str:
-    email = str(value or "").strip().lower()
-    if len(email) > 254 or email.count("@") != 1:
-        raise ValueError("Use um endereço @itsaivyn.com válido.")
-    local, domain = email.rsplit("@", 1)
-    if domain != ACCOUNT_DOMAIN or not _LOCAL_PART_RE.fullmatch(local):
-        raise ValueError("Use um endereço @itsaivyn.com válido.")
-    return email
+    raw = str(value or "").strip()
+    if len(raw) > 254:
+        raise ValueError("Informe um endereço de e-mail válido.")
+    try:
+        return validate_email(raw, check_deliverability=False).normalized.lower()
+    except EmailNotValidError as exc:
+        raise ValueError("Informe um endereço de e-mail válido.") from exc
 
 
 def validate_password(value: str) -> str:

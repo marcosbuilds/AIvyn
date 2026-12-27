@@ -1,13 +1,137 @@
-# AIvyn para Windows
+# AIvyn for Windows
 
-Esta pasta contém o cliente desktop para Windows. Ele é mantido separadamente da experiência web/PWA e do agente local.
+Esta pasta contém a primeira superfície desktop do AIvyn. Ela é independente do
+agente local em `app/agent/`. Depois de autenticar, a janela hospeda a área do
+site `frontend/app/` com WebView2 para reaproveitar navegação e fluxos existentes.
 
-## Build
+## Responsabilidades
 
-Na raiz do repositório, compile o cliente com o SDK do .NET:
+- `MainWindow.xaml` e `MainWindow.xaml.cs`: janela, início, login, navegação e área autenticada do site.
+- `services/`: clientes e pontes locais do fluxo de autenticação.
+- `models/`: contratos mínimos da sessão.
+- `assets/`: backgrounds e marca, além do estilo e da camada de interação próprios do app Windows.
+
+O app não cria contas. O cadastro continua no site. A caixa postal `@itsaivyn.com`
+e a conta da plataforma AIvyn continuam conceitos diferentes, embora o login
+aceite exclusivamente esse domínio.
+
+## Build local
+
+Use o SDK presente no disco D:
 
 ```powershell
-dotnet build app\windows\Aivyn.Windows.csproj
+& D:\dotnet\dotnet.exe build app\windows\Aivyn.Windows.csproj
+& D:\dotnet\dotnet.exe run --project app\windows\Aivyn.Windows.csproj
 ```
 
-A presença dos arquivos do projeto não confirma que exista uma versão assinada ou publicada. Consulte a fonte de release antes de descrever um download ou deploy.
+O projeto usa o SDK WPF do WebView2 e precisa do Microsoft Edge WebView2 Runtime
+instalado no Windows. O perfil dedicado fica em `%LOCALAPPDATA%\Aivyn\WebView2`.
+
+## Endpoints locais e conta de teste
+
+Os builds `Debug` usam por padrão o preview `http://127.0.0.1:4178/app/` e a
+API local `http://127.0.0.1:4179`. Esses são os endpoints do sandbox descrito
+em `docs/operations/deployment.md`. O app abre o preview no navegador padrão
+para autenticar; se já houver uma sessão ativa ali, ela é reaproveitada pelo
+código de uso único do fluxo desktop. Depois da autorização, `Conversa` abre
+dentro da janela Windows. O app não cria uma segunda conta.
+
+Na área autenticada, o Windows aplica uma camada visual local sobre a mesma
+interface e os mesmos fluxos do site. Essa camada unifica o canvas, organiza a
+janela e a conversa e mantém as mudanças fora do deploy web. As escolhas de
+aprovação, modelo e raciocínio ficam salvas no perfil local do app; a API atual
+não recebe essas preferências. O app mostra anexos escolhidos localmente e pode
+inserir um trecho de texto revisado na mensagem; não envia os bytes originais
+nem metadados de anexos à API. Resumo de conversa ainda não está disponível.
+
+Em `Debug`, `AIVYN_APP_URL` e `AIVYN_API_ORIGIN` aceitam somente loopback ou os
+hosts oficiais configurados para desenvolvimento. Em `Release`, os destinos
+ficam limitados aos hosts HTTPS oficiais compilados no app. A API ainda não
+recebe as escolhas locais de modelo, velocidade ou raciocínio.
+
+O login do app Windows acontece no site. O cliente removeu o formulário local
+de senha e não tem bypass de CAPTCHA. O código de retorno precisa corresponder
+ao `state` gerado pelo app; depois da troca, a sessão é validada novamente na
+API antes de ser protegida por DPAPI e abrir a área autenticada.
+
+## Navegador integrado
+
+O botão de navegador da conversa abre ou minimiza o painel manualmente. Em
+janelas largas, ele divide a área com o chat; em janelas compactas, ocupa toda
+a área e inclui uma aba Chat para voltar à conversa. As abas têm rolagem
+horizontal, e o botão de nova aba fica após a última aba. A nova aba mostra
+busca central, histórico recente e marca AIvyn. Ctrl+T, Ctrl+W, Ctrl+Shift+T,
+Ctrl+L, Ctrl+Tab, Ctrl+1–9, F5 e Alt+setas funcionam com o navegador aberto.
+
+O perfil WebView2 fica separado da sessão autenticada do AIvyn em
+`%LOCALAPPDATA%\Aivyn\Browser`; cookies e dados dos sites são mantidos ali.
+
+O app guarda nesse perfil até 40 endereços visitados recentemente e até oito
+abas abertas para restaurar o workspace. Os endereços completos ficam em texto
+legível em `workspace-state.json`, apenas no perfil local do Windows; não são
+enviados ao backend. `Limpar histórico` remove a lista recente, mas mantém as
+abas abertas salvas e os dados de sites do perfil WebView2, como cookies e
+armazenamento dos sites. As abas podem ser fechadas individualmente; ainda não
+há um comando para limpar os dados de sites.
+
+`IBrowserWorkspaceController` é a interface própria do app para as abas,
+navegação, observação da página e interação com controles. `MainWindow.BrowserController`
+expõe essa superfície para o runtime final consumir o mesmo navegador quando o
+modelo for compilado e instalado. A interface permanece dentro do app: não
+importa o pacote de laboratório, abre portas ou aponta para outro checkout.
+Campos de senha continuam sob controle manual da pessoa.
+
+O projeto inclui `skills/` no build e na publicação do Windows. As skills de
+uso do computador, navegador interno, arquivos locais e comandos definem
+limites e capacidades pretendidas; o manifesto marca essa integração como
+parcial. Elas ainda não são carregadas pelo modelo de conversa. O navegador
+também ainda não recebe tarefas do modelo: a observação e as ações DOM estão
+disponíveis pela interface C#, mas não há captura visual nem controle do cursor
+nativo. O agente de desktop conectado ao serviço pede uma confirmação nativa
+para cada ação de aplicativo ou sistema, sempre com “Não” como opção padrão.
+
+O modo de aprovação de arquivos vale para esta janela. “Solicitar aprovação”
+confirma cada leitura/extração; “Aprovar por mim” permite leituras comuns,
+mantendo confirmação para conteúdo sensível e extrações ZIP; “Acesso completo”
+dispensa confirmações comuns para arquivos anexados e extrações locais depois
+da confirmação nativa. Os arquivos permanecem no PC. Um trecho só vai ao modelo
+remoto depois que a pessoa revisa e confirma o texto exibido na conversa.
+Nome, tipo, tamanho e marcadores de anexos ficam no `localStorage` do WebView2;
+não são enviados à API, mas não há limpeza específica por conversa. O prazo
+desses metadados locais ainda não foi definido.
+
+## Retorno do navegador
+
+O botão `Continuar com AIvyn` abre o endereço definido por
+`AIVYN_APP_URL` (ou o endereço padrão do tipo de build) com `desktop=1` e uma
+`return_uri` loopback contendo um `state`. Para completar o fluxo, a superfície
+web deve redirecionar essa URI somente depois de autenticar a conta, usando um
+código de uso único:
+
+```text
+http://127.0.0.1:<porta>/auth/callback/?state=<state>&code=<one-time-code>
+```
+
+O app não aceita token de sessão na URL. O frontend autenticado chama
+`POST /api/auth/desktop/code` com a sessão web e `{ return_uri, state }`. O
+backend emite um código aleatório curto, vinculado ao hash da sessão web, ao
+`return_uri` exato e ao `state`; depois do redirecionamento, o app chama
+`POST /api/auth/desktop/exchange` com `{ code, return_uri, state }`. O código é
+consumido atomicamente e só pode ser trocado uma vez. A resposta contém uma
+nova sessão de conta, que o app grava apenas protegida pela DPAPI do usuário em
+`%LOCALAPPDATA%\Aivyn\account.session`. Ao abrir o site dentro do app, a sessão
+também é aplicada como cookie `HttpOnly` no domínio da API do WebView2; ela não
+fica disponível ao JavaScript da página nem é colocada na URL. O logout remove
+o cookie do WebView2 e a sessão local protegida por DPAPI. Navegações para outra
+origem são bloqueadas; links externos `https` são abertos no navegador padrão.
+
+O cliente registra eventos de autenticação, validação de sessão, navegação,
+mensagens da ponte local e permissões de arquivo em
+`%LOCALAPPDATA%\Aivyn\logs\security-audit-<data>.jsonl`. Os registros incluem
+horário UTC, identificador da instância, sequência, evento e resultado; não
+incluem token, código, e-mail, URL completa, caminho, nome ou conteúdo de
+arquivo. São logs locais para investigação e não são invioláveis: uma conta
+com acesso ao perfil do Windows pode alterá-los. O backend registra em seu
+fluxo normal cada acesso à API e o resultado de login, validação de sessão e
+troca de código, correlacionados pelo `request_id`, sem gravar corpos, tokens,
+códigos ou credenciais.

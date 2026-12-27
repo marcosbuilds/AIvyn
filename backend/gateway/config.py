@@ -6,14 +6,22 @@ from urllib.parse import urlparse
 
 
 ROOT_DIR = Path(__file__).resolve().parents[1]
-DATA_DIR = ROOT_DIR / "data"
-LOG_DIR = ROOT_DIR / "logs"
-FRONTEND_DIR = Path(os.getenv("AIVYN_FRONTEND_DIR", str(ROOT_DIR.parent / "frontend")))
-MODEL_DIR = ROOT_DIR / "models"
-RUNTIME_DIR = ROOT_DIR / "runtime"
+WORKSPACE_DIR = ROOT_DIR.parent
+_workspace_candidate = WORKSPACE_DIR.parent.parent
+REPOSITORY_ROOT = (
+    _workspace_candidate
+    if (_workspace_candidate / "products").is_dir() and (_workspace_candidate / "research").is_dir()
+    else WORKSPACE_DIR
+)
+LOCAL_DIR = Path(os.getenv("AIVYN_LOCAL_DIR", str(REPOSITORY_ROOT / "local"))).resolve()
+DATA_DIR = Path(os.getenv("AIVYN_DATA_DIR", str(LOCAL_DIR / "data"))).resolve()
+LOG_DIR = Path(os.getenv("AIVYN_LOG_DIR", str(LOCAL_DIR / "logs"))).resolve()
+FRONTEND_DIR = Path(os.getenv("AIVYN_FRONTEND_DIR", str(WORKSPACE_DIR / "frontend")))
+MODEL_DIR = Path(os.getenv("AIVYN_MODEL_DIR", str(LOCAL_DIR / "models"))).resolve()
+RUNTIME_DIR = Path(os.getenv("AIVYN_RUNTIME_DIR", str(LOCAL_DIR / "runtime"))).resolve()
 
-DB_PATH = DATA_DIR / "orbit.db"
-AGENT_TOKEN_PATH = DATA_DIR / "agent-token"
+DB_PATH = Path(os.getenv("AIVYN_DB_PATH", str(DATA_DIR / "orbit.db"))).resolve()
+AGENT_TOKEN_PATH = Path(os.getenv("AIVYN_AGENT_TOKEN_PATH", str(DATA_DIR / "agent-token"))).resolve()
 
 PROTOCOL_VERSION = os.getenv("ORBIT_PROTOCOL_VERSION", "1")
 HOST = os.getenv("ORBIT_HOST", "0.0.0.0")
@@ -24,6 +32,7 @@ PAIRING_TTL_SECONDS = int(os.getenv("ORBIT_PAIRING_TTL_SECONDS", "180"))
 # precisa fazer novo pareamento e aprovação.
 SESSION_TTL_SECONDS = int(os.getenv("ORBIT_SESSION_TTL_SECONDS", "2592000"))
 ACCOUNT_SESSION_TTL_SECONDS = int(os.getenv("AIVYN_ACCOUNT_SESSION_TTL_SECONDS", "2592000"))
+AIVYN_TERMS_VERSION = os.getenv("AIVYN_TERMS_VERSION", "2026-12-14-draft").strip()
 DESKTOP_AUTH_CODE_TTL_SECONDS = int(os.getenv("AIVYN_DESKTOP_AUTH_CODE_TTL_SECONDS", "300"))
 DESKTOP_AUTH_MAX_PENDING_CODES = int(os.getenv("AIVYN_DESKTOP_AUTH_MAX_PENDING_CODES", "4"))
 # Turnstile may only be bypassed when both switches explicitly identify a local
@@ -40,24 +49,46 @@ ALLOW_INSECURE_TURNSTILE = os.getenv("AIVYN_ALLOW_INSECURE_TURNSTILE", "").strip
 LOGIN_MAX_ATTEMPTS = int(os.getenv("AIVYN_LOGIN_MAX_ATTEMPTS", "8"))
 LOGIN_RATE_WINDOW_SECONDS = int(os.getenv("AIVYN_LOGIN_RATE_WINDOW_SECONDS", "600"))
 TURNSTILE_SECRET_KEY = os.getenv("AIVYN_TURNSTILE_SECRET_KEY", "").strip()
+IDENTITY_OIDC_ISSUER = os.getenv("AIVYN_IDENTITY_OIDC_ISSUER", "").strip().rstrip("/")
+IDENTITY_OIDC_CLIENT_ID = os.getenv("AIVYN_IDENTITY_OIDC_CLIENT_ID", "").strip()
+IDENTITY_OIDC_CLIENT_SECRET = os.getenv("AIVYN_IDENTITY_OIDC_CLIENT_SECRET", "").strip()
+IDENTITY_OIDC_CALLBACK_URI = os.getenv("AIVYN_IDENTITY_OIDC_CALLBACK_URI", "").strip()
+IDENTITY_OIDC_SESSION_SECRET = os.getenv("AIVYN_IDENTITY_OIDC_SESSION_SECRET", "").strip()
+IDENTITY_OIDC_APP_URL = os.getenv("AIVYN_IDENTITY_OIDC_APP_URL", "https://app.itsaivyn.com").strip().rstrip("/")
+IDENTITY_OIDC_ENABLED = all(
+    (
+        IDENTITY_OIDC_ISSUER,
+        IDENTITY_OIDC_CLIENT_ID,
+        IDENTITY_OIDC_CLIENT_SECRET,
+        IDENTITY_OIDC_CALLBACK_URI,
+        IDENTITY_OIDC_SESSION_SECRET,
+    )
+)
 LOCAL_AI_URL = os.getenv("ORBIT_LOCAL_AI_URL", "http://127.0.0.1:8000/v1").rstrip("/")
 LOCAL_AI_MODEL = os.getenv(
     "ORBIT_LOCAL_AI_MODEL", "bartowski/Qwen_Qwen3.5-9B-GGUF"
 )
 NVIDIA_API_URL = os.getenv("ORBIT_NVIDIA_API_URL", "https://integrate.api.nvidia.com/v1").rstrip("/")
 NVIDIA_MODEL = os.getenv("ORBIT_NVIDIA_MODEL", "nvidia/nemotron-3-ultra-550b-a55b")
+FREE_PLAN_FIVE_HOUR_TOKEN_LIMIT = int(os.getenv("AIVYN_FREE_5H_TOKEN_LIMIT", "20000"))
+FREE_PLAN_WEEKLY_TOKEN_LIMIT = int(os.getenv("AIVYN_FREE_WEEKLY_TOKEN_LIMIT", "100000"))
 
 
 def allowed_origins() -> list[str]:
     raw = os.getenv(
         "AIVYN_ALLOWED_ORIGINS",
-        "https://aivyn.netlify.app,https://itsaivyn.com,https://www.itsaivyn.com,https://app.itsaivyn.com,https://account.itsaivyn.com,https://help.itsaivyn.com",
+        "https://aivyn.netlify.app,https://itsaivyn.com,https://www.itsaivyn.com,https://app.itsaivyn.com,https://help.itsaivyn.com",
     )
     return [origin.strip().rstrip("/") for origin in raw.split(",") if origin.strip()]
 
 
 def allowed_origin_regex() -> str:
-    return os.getenv("AIVYN_ALLOWED_ORIGIN_REGEX", r"^https://[a-z0-9-]+\.netlify\.app$")
+    value = os.getenv("AIVYN_ALLOWED_ORIGIN_REGEX", r"^$").strip() or r"^$"
+    if ENVIRONMENT != "development" and value != r"^$":
+        raise RuntimeError(
+            "AIVYN_ALLOWED_ORIGIN_REGEX must remain disabled outside development; list exact origins instead"
+        )
+    return value
 
 
 def nvidia_api_key_path() -> Path:
@@ -84,6 +115,8 @@ def validate_local_ai_url(url: str = LOCAL_AI_URL) -> str:
 def ensure_directories() -> None:
     for path in (DATA_DIR, LOG_DIR, MODEL_DIR, RUNTIME_DIR):
         path.mkdir(parents=True, exist_ok=True)
+    DB_PATH.parent.mkdir(parents=True, exist_ok=True)
+    AGENT_TOKEN_PATH.parent.mkdir(parents=True, exist_ok=True)
 
 
 def ensure_agent_token() -> str:

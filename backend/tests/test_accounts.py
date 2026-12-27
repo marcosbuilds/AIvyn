@@ -14,12 +14,12 @@ def _setup(tmp_path, monkeypatch):
     main.login_failures.clear()
 
 
-def test_account_signup_login_and_logout_are_domain_bound(tmp_path, monkeypatch):
+def test_native_account_signup_login_and_logout_use_aivyn_email(tmp_path, monkeypatch):
     _setup(tmp_path, monkeypatch)
     with TestClient(app) as client:
         invalid = client.post(
             "/api/auth/signup",
-            json={"email": "person@gmail.com", "password": "a-strong-password-123", "display_name": "Pessoa"},
+            json={"email": "not-an-email", "password": "a-strong-password-123", "display_name": "Pessoa", "terms_accepted": True},
         )
         assert invalid.status_code == 422
 
@@ -38,29 +38,28 @@ def test_account_signup_login_and_logout_are_domain_bound(tmp_path, monkeypatch)
         created = client.post(
             "/api/auth/signup",
             json={
-                "email": "marcos@itsaivyn.com",
+                "email": "Marcos.Pereira@example.org",
                 "password": "a-strong-password-123",
                 "display_name": "Marcos Pereira",
                 "first_name": "Marcos",
                 "last_name": "Pereira",
+                "terms_accepted": True,
             },
         )
         assert created.status_code == 200
         payload = created.json()
-        assert payload["account"]["email"] == "marcos@itsaivyn.com"
-        assert payload["account"]["domain"] == "itsaivyn.com"
+        assert payload["account"]["email"] == "marcos.pereira@example.org"
+        assert "domain" not in payload["account"]
         assert "birth_date" not in payload["account"]["profile"]
         assert "gender" not in payload["account"]["profile"]
 
-        assert client.get("/api/auth/username-availability?username=support").json()["available"] is False
-        assert client.get("/api/auth/username-availability?username=marcos").json()["available"] is False
-        assert client.get("/api/auth/username-availability?username=novo.nome").json()["available"] is True
+        assert client.get("/api/auth/username-availability?username=marcos").status_code == 404
 
         session = payload["session_token"]
         assert client.get("/api/auth/me", headers={"Authorization": f"Bearer {session}"}).status_code == 200
         assert client.post(
             "/api/auth/login",
-            json={"email": "marcos@itsaivyn.com", "password": "a-strong-password-123"},
+            json={"email": "marcos.pereira@example.org", "password": "a-strong-password-123"},
         ).status_code == 200
         assert client.post("/api/auth/logout", headers={"Authorization": f"Bearer {session}"}).status_code == 200
         assert client.get("/api/auth/me", headers={"Authorization": f"Bearer {session}"}).status_code == 401
@@ -75,6 +74,7 @@ def test_account_login_requires_server_verified_turnstile_when_configured(tmp_pa
                 "email": "captcha@itsaivyn.com",
                 "password": "a-strong-password-123",
                 "display_name": "Captcha",
+                "terms_accepted": True,
             },
         )
         assert created.status_code == 200
@@ -121,8 +121,6 @@ def test_account_login_requires_server_verified_turnstile_when_configured(tmp_pa
 
 def test_account_login_fails_closed_without_turnstile_outside_explicit_development(tmp_path, monkeypatch):
     _setup(tmp_path, monkeypatch)
-    monkeypatch.setattr(config, "ENVIRONMENT", "production")
-    monkeypatch.setattr(config, "ALLOW_INSECURE_TURNSTILE", False)
     with TestClient(app) as client:
         created = client.post(
             "/api/auth/signup",
@@ -130,9 +128,12 @@ def test_account_login_fails_closed_without_turnstile_outside_explicit_developme
                 "email": "closed@itsaivyn.com",
                 "password": "a-strong-password-123",
                 "display_name": "Closed",
+                "terms_accepted": True,
             },
         )
         assert created.status_code == 200
+        monkeypatch.setattr(config, "ENVIRONMENT", "production")
+        monkeypatch.setattr(config, "ALLOW_INSECURE_TURNSTILE", False)
         response = client.post(
             "/api/auth/login",
             json={"email": "closed@itsaivyn.com", "password": "a-strong-password-123"},
@@ -151,6 +152,7 @@ def test_account_login_is_rate_limited_without_trusting_forwarded_for(tmp_path, 
                 "email": "limited@itsaivyn.com",
                 "password": "a-strong-password-123",
                 "display_name": "Limited",
+                "terms_accepted": True,
             },
         )
         assert created.status_code == 200

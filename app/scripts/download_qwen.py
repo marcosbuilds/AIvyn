@@ -7,9 +7,17 @@ from pathlib import Path
 from huggingface_hub import hf_hub_download
 
 
-ROOT = Path(__file__).resolve().parents[1]
-MODEL_DIR = ROOT / "models" / "Qwen3.5-9B-Q4_K_M"
-CACHE_DIR = ROOT / ".cache" / "huggingface"
+APP_ROOT = Path(__file__).resolve().parents[1]
+WORKSPACE = APP_ROOT.parent
+_workspace_candidate = WORKSPACE.parents[1]
+REPOSITORY_ROOT = (
+    _workspace_candidate
+    if (_workspace_candidate / "products").is_dir() and (_workspace_candidate / "research").is_dir()
+    else WORKSPACE
+)
+LOCAL_ROOT = Path(os.getenv("AIVYN_LOCAL_DIR", str(REPOSITORY_ROOT / "local"))).resolve()
+MODEL_DIR = LOCAL_ROOT / "models" / "Qwen3.5-9B-Q4_K_M"
+CACHE_DIR = LOCAL_ROOT / "cache" / "huggingface"
 FILENAME = "Qwen_Qwen3.5-9B-Q4_K_M.gguf"
 
 
