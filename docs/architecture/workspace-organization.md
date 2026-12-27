@@ -1,22 +1,34 @@
 # Organização do workspace
 
+**Estado observado em 27/12/2026.** O checkout usa um único repositório Git
+raiz para AIvyn e a pasta de trabalho `brain/`; os repositórios públicos são
+separados. Portanto, commits do checkout não devem ser enviados diretamente
+como se fossem commits exclusivos de um dos projetos. A publicação de cada
+projeto precisa selecionar e revisar somente seu conteúdo.
+
+`its AIvyn` é o nome da empresa/workspace. `AIvyn` é a plataforma; `Brain` é
+um projeto independente de runtime e pesquisa; `Loran` é o primeiro modelo do
+Brain planejado para o lançamento da plataforma, sem promoção até passar pelos
+gates de qualidade e integração.
+
 ## Limites
 
 ```text
 backend/    servidor e raiz de deploy ACLClouds
 frontend/   site estático e raiz de deploy Netlify
-app/        clientes Windows/Android/iOS, agente local e scripts
-brain/      runtime de pesquisa e laboratório do Brain; sem deploy ou import em produção
+app/        cliente Windows prioritário; áreas mobile não são prioridade atual
+brain/      projeto Brain: runtime e laboratório; sem deploy ou import em produção
 shared/     contratos pequenos compartilhados
 docs/       arquitetura, decisões, marca, operação e segurança
 tools/      ferramentas de manutenção agrupadas por responsabilidade
 local/      estado ignorado da máquina; nunca é fonte de deploy
 ```
 
-Cada diretório de código guarda somente o material necessário para construir
-ou operar aquela superfície. Modelos, runtimes, bancos, logs, caches, prévias e
-arquivos históricos preservados ficam em `local/`, separados do código e do
-Git.
+Cada diretório de código deve guardar somente o material necessário para
+construir ou operar aquela superfície. O checkout ainda contém saídas de build
+e estado local em algumas subárvores; sua presença não é uma decisão de
+arquitetura. Identifique ownership e regras de ignore antes de removê-las ou
+movê-las para `local/`.
 
 ## Frontend
 

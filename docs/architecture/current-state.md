@@ -1,8 +1,12 @@
-# Estado atual do checkout
+# Snapshot do checkout
 
-**Revisado em:** 24/12/2026.
-**Escopo:** código presente no checkout, incluindo alterações ainda não commitadas.
-**Não confirma:** publicação, operação em produção ou auditoria independente.
+**Última inspeção registrada:** 24/12/2026. Este snapshot ainda não foi
+revalidado após o checkpoint global de 27/12/2026 e não deve ser usado como
+inventário atual sem conferir o código.
+**Escopo original:** checkout local daquela inspeção, incluindo alterações
+ainda não commitadas na ocasião.
+**Não confirma:** estado atual, publicação, operação em produção ou auditoria
+independente.
 
 Este registro separa implementação local, integração entre componentes e estado
 publicado. A versão disponível nos provedores não foi verificada nesta revisão.

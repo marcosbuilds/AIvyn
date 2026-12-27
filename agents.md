@@ -1,44 +1,55 @@
-# Aivyn workspace
+# its AIvyn workspace
 
-## Ownership
+## Project map
 
-- `backend/` is the deploy root for ACLClouds. Its entry point is `main.py`.
-- `frontend/` is the deploy root for Netlify. It is static and must not contain server secrets.
-- `app/` contains platform clients (`windows/`, `android/`, `ios/`), the local
-  agent (`agent/`) and scripts. Do not ship local state in a deploy ZIP.
-- `brain/` contains the canonical Brain research package for Vyn. It is not a
-  deploy root and must not be imported into a production path without an
-  explicit integration contract.
-- Within `brain/`, `vynbrain/` is the active Python runtime and
-  `experiments/baselines/v04/` is the intentionally preserved textual baseline.
-  Universal identity facts and behavior policy are separate namespaces.
-- brain/runtime/ is an inactive Rust prototype; vynbrain/ remains the canonical active runtime.
-- `local/` contains ignored machine state: caches, models, runtimes, logs,
-  databases, previews and archives. It is never a deploy source.
-- `shared/` may only contain small, dependency-light contracts used by both backend and app.
-- `docs/` is repository-wide documentation.
+- `its AIvyn` is the company and workspace. `AIvyn` is its official product
+  platform. The independent `brain/` project develops agent runtime and
+  research; Loran is its first model intended for AIvyn's launch, subject to
+  quality and integration gates.
+- `frontend/`, `backend/`, and `app/windows/` are AIvyn product code. Current
+  delivery priority is the website and Windows app.
+- `brain/` is the Brain project working tree. Keep its runtime, experiments,
+  research, and model work inside this boundary. Do not add product identity,
+  persona, or package names from AIvyn or Vyn to Brain. Integration with AIvyn
+  must use an explicit neutral contract.
+- `shared/` is only for small dependency-light contracts actually consumed by
+  both projects. Avoid using it to blur ownership.
+- `docs/` documents the AIvyn product and workspace. Brain owns its project
+  documentation under `brain/docs/`.
+- `local/` contains ignored machine state and is never a deploy source.
+- `tools/` contains repository maintenance and asset tools, grouped by
+  responsibility.
 
-The Brain lab originated in the v0.4 research workspace. Its own documents
-distinguish direction, base rules, laboratory decisions, hypotheses and
-pending production decisions. Preserve that distinction when connecting it to
-the aivyn backend.
+## Repository boundaries
 
-## Product rules
+This workspace currently has one Git root at its top level; `brain/` is not a
+nested Git repository in this checkout. Preserve that fact when committing:
+the workspace checkpoint may include both projects, but publishing AIvyn and
+Brain must use their respective public repositories and reviewed project-only
+changes. Never push a mixed workspace commit to either project repository.
 
-- The product name is `aivyn`.
-- The brand phrase is `AI that helps you Visualize Your Mind.`
-- The PC always makes the final approval decision for a new device.
-- Frontend copy should stay human, short, and non-technical. Do not expose protocol names, backend URLs, provider names, local paths, or implementation details in the main visual flow.
-- Connection states must be honest: loading, finding the PC, waiting for approval, connected, unavailable, and retrying.
-- Never show “forget this device” before a device is actually connected.
+## Product and safety rules
+
+- Product name: `AIvyn`. Company/workspace name: `its AIvyn`.
+- Brand phrase: `AI that helps you Visualize Your Mind.`
+- The PC makes the final approval decision for a new device.
+- Frontend copy stays human, short, and non-technical. Keep protocol names,
+  backend URLs, provider names, local paths, and implementation details out of
+  the main visual flow.
+- Connection states must be honest: loading, finding the PC, waiting for
+  approval, connected, unavailable, and retrying.
+- Never show “forget this device” before a device is connected.
+- Android and iOS are not current implementation priorities; do not create
+  placeholder work as if those clients were available.
 
 ## Verification
 
-- Run backend tests from `backend/` with the project virtual environment.
-- Run Brain tests from `brain/` with the project virtual environment; Windows
-  requires the IANA timezone data dependency declared by `brain/requirements.txt`.
-- Inspect the frontend at desktop and compact widths after UI changes.
+- Backend tests run from `backend/` with the project virtual environment.
+- Brain tests run from `brain/` with the project virtual environment; Windows
+  requires the IANA timezone dependency in `brain/requirements.txt`.
+- Inspect frontend changes at desktop and compact widths.
 - Keep two accent colors plus the black canvas as the visual system.
-- Keep deploy artifacts under `backend/deploys/<date>/` and `frontend/deploys/<date>/`.
-- Keep each source directory named after one responsibility. Generated or
-  machine-specific material belongs in `local/`, not beside application code.
+- Keep deploy artifacts under `backend/deploys/<date>/` and
+  `frontend/deploys/<date>/`.
+- Generated and machine-specific material belongs in `local/`, not beside
+  application source.

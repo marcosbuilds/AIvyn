@@ -1,12 +1,15 @@
-# aivyn
+# its AIvyn
 
 AI that helps you Visualize Your Mind.
 
 ![Ilustração em aquarela sobre continuidade entre computador, telefone e caderno](docs/brand/illustrations/aivyn-workspace-continuity.png)
 
-aivyn é um projeto de inteligência pessoal com clientes web e Windows, um
-backend de desenvolvimento e um laboratório de pesquisa separado. Este
-repositório descreve o código local; ele não confirma o que está publicado.
+its AIvyn é a empresa e este workspace reúne dois projetos com fronteiras
+distintas. **AIvyn** é a plataforma oficial, com site e cliente Windows.
+**Brain** é o projeto independente de runtime e pesquisa de agentes; **Loran**
+é seu primeiro modelo planejado para o lançamento do AIvyn, condicionado a
+avaliação e integração aprovadas. Este repositório descreve o checkout local;
+não confirma o que está publicado.
 
 ## Componentes
 
@@ -15,9 +18,9 @@ repositório descreve o código local; ele não confirma o que está publicado.
 - `backend/`: API FastAPI e gateway. A raiz de deploy definida é ACLClouds.
 - `app/`: cliente Windows, agente local e scripts. Android e iOS são áreas
   reservadas.
-- `brain/`: laboratório experimental da Vyn. `vynbrain/` é o runtime Python
-  canônico; `runtime/` é um protótipo Rust separado. Nenhum está integrado ao
-  caminho de produção.
+- `brain/`: projeto de runtime e pesquisa do Brain, com documentação e
+  experimentos próprios. Loran continua em avaliação e não está integrado ao
+  caminho de produção até cumprir seus gates.
 - `shared/`: contratos pequenos compartilhados entre backend e app.
 - `docs/`: estado observado, decisões, arquitetura, produto, segurança e
   operação.
@@ -40,7 +43,7 @@ disponível em produção.
 
 ## Desenvolvimento local
 
-Os scripts de inicialização ficam em `app/scripts/`:
+Os scripts de inicialização ficam em `app/scripts/` (quando presentes):
 
 ```powershell
 app\scripts\bootstrap.ps1

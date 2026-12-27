@@ -1,4 +1,4 @@
-# Documentação do aivyn
+# Documentação do AIvyn
 
 Esta pasta registra a direção do produto, as decisões e a arquitetura. O código
 é a fonte para comportamento presente; [estado atual](architecture/current-state.md)
@@ -18,8 +18,11 @@ resume o que foi observado neste checkout e o que ainda não foi verificado.
 | Encontrar marca e direção visual | [Identidade da marca](brand/identity.md) |
 | Ler termos e privacidade | [Rascunhos legais](legal/README.md) |
 
-O Brain tem documentação própria em [brain/README.md](../brain/README.md). Ele é
-um laboratório separado, não uma integração de produção.
+its AIvyn reúne a plataforma **AIvyn** e o projeto separado **Brain**. O Brain
+mantém a documentação em [brain/README.md](../brain/README.md); Loran é o
+primeiro modelo do Brain planejado para a plataforma, mas ainda depende de
+gates de avaliação e integração. Essa relação não torna o Brain parte do
+caminho de produção atual.
 
 ## Estados usados nesta documentação
 
